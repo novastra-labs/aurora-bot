@@ -1,0 +1,1844 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Aurora Bot Phantom</title>
+    <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0b0e1a;
+        --bg-2: #12172b;
+        --card: #171d33;
+        --card-2: #1d2440;
+        --text: #f4f6ff;
+        --muted: #a7aed0;
+        --line: rgba(167, 174, 208, 0.22);
+        --emerald: #1fd68a;
+        --emerald-dark: #0a3d2a;
+        --violet: #8b7cff;
+        --amber: #ffb454;
+        --red: #ff6b7a;
+        --btn-text: #04150d;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #eef1fb;
+          --bg-2: #e2e8fa;
+          --card: #ffffff;
+          --card-2: #f3f5ff;
+          --text: #141a30;
+          --muted: #5a6285;
+          --line: rgba(20, 26, 48, 0.14);
+          --emerald: #0a9d63;
+          --emerald-dark: #e2f7ec;
+          --violet: #6557e8;
+          --amber: #b96f00;
+          --red: #d92d40;
+          --btn-text: #ffffff;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        background:
+          radial-gradient(120% 55% at 85% -5%, rgba(139, 124, 255, 0.35), transparent 60%),
+          radial-gradient(110% 50% at 5% 0%, rgba(31, 214, 138, 0.28), transparent 55%),
+          linear-gradient(180deg, var(--bg-2), var(--bg) 55%);
+        background-color: var(--bg);
+        color: var(--text);
+        min-height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-tap-highlight-color: transparent;
+      }
+      main {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 22px 18px 34px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      h1 { font-size: 30px; line-height: 1.05; margin: 0; letter-spacing: -0.02em; font-weight: 800; }
+      h1 .aurora {
+        background: linear-gradient(92deg, var(--emerald), var(--violet));
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .sub { color: var(--muted); font-size: 14px; margin-top: 5px; }
+      .pill {
+        flex: none; display: inline-flex; align-items: center; gap: 7px;
+        font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--card); color: var(--muted);
+        max-width: 46%;
+      }
+      .pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); flex: none; }
+      .pill.ok { color: var(--emerald); }
+      .pill.ok .dot { background: var(--emerald); box-shadow: 0 0 0 4px rgba(31, 214, 138, 0.18); }
+      .pill.bad { color: var(--red); }
+      .pill.bad .dot { background: var(--red); }
+      .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+      .card {
+        background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+        padding: 18px;
+      }
+      .label { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+      .balance { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+      .balance small { font-size: 19px; color: var(--muted); font-weight: 700; }
+      .addr { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; word-break: break-all; }
+      .limits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+      .limit { background: var(--card-2); border: 1px solid var(--line); border-radius: 16px; padding: 11px 10px; text-align: center; }
+      .limit b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+      .limit span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.25; }
+      .chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; }
+      .chip {
+        min-height: 44px; border-radius: 14px; font-size: 16px; font-weight: 800;
+        background: var(--card-2); color: var(--muted); border: 1px solid var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      .chip.active { background: var(--emerald-dark); color: var(--emerald); border-color: rgba(31, 214, 138, 0.55); }
+      .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+      .field { background: var(--card-2); border: 1px solid var(--line); border-radius: 16px; padding: 9px 10px 11px; text-align: center; }
+      .field label { display: block; font-size: 12px; color: var(--muted); line-height: 1.25; margin-bottom: 5px; }
+      .field .input-row { display: flex; align-items: baseline; justify-content: center; gap: 3px; }
+      .field .prefix { font-size: 14px; font-weight: 700; color: var(--muted); }
+      .field input {
+        width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text);
+        font: inherit; font-size: 20px; font-weight: 800; text-align: center; padding: 2px 0;
+        font-variant-numeric: tabular-nums; outline: none;
+      }
+      .field:focus-within { border-color: rgba(31, 214, 138, 0.65); }
+      .field.invalid { border-color: rgba(255, 107, 122, 0.75); }
+      .warn-line { display: none; margin-top: 12px; font-size: 14.5px; line-height: 1.45; color: var(--amber); }
+      .warn-line.show { display: block; }
+
+      button {
+        font: inherit; border: 0; cursor: pointer; border-radius: 20px;
+        min-height: 36px; width: 100%;
+      }
+      button:disabled { opacity: 0.45; cursor: default; }
+      #startBtn {
+        min-height: 84px; font-size: 24px; font-weight: 900; letter-spacing: 0.01em;
+        color: var(--btn-text);
+        background: linear-gradient(94deg, var(--emerald), #37e0b0 55%, var(--violet));
+        box-shadow: 0 14px 34px rgba(31, 214, 138, 0.28);
+      }
+      #startBtn:active:not(:disabled), #signBtn:active:not(:disabled) { transform: scale(0.99); }
+      #pauseBtn {
+        min-height: 58px; font-size: 18px; font-weight: 800;
+        background: var(--card); color: var(--text); border: 1px solid var(--line);
+      }
+
+      .status {
+        display: flex; gap: 10px; align-items: flex-start;
+        font-size: 16px; line-height: 1.45; padding: 2px 4px; min-height: 24px;
+      }
+      .status .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--muted); flex: none; margin-top: 6px; }
+      .status.running .dot { background: var(--emerald); animation: pulse 1.6s ease-in-out infinite; }
+      .status.warn .dot { background: var(--amber); }
+      .status.error .dot { background: var(--red); }
+      @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(31,214,138,.45);} 50% { box-shadow: 0 0 0 7px rgba(31,214,138,0);} }
+      @media (prefers-reduced-motion: reduce) { .status.running .dot { animation: none; } }
+
+      #noWallet { border-color: rgba(255, 180, 84, 0.55); }
+      #noWallet h2 { margin: 0 0 8px; font-size: 20px; }
+      #noWallet ol { margin: 0; padding-left: 22px; line-height: 1.6; font-size: 16px; }
+      #noWallet p { margin: 10px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+      #opp { display: none; border-color: rgba(31, 214, 138, 0.55); }
+      #opp.show { display: block; }
+      .opp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+      .opp-head h2 { margin: 4px 0 0; font-size: 28px; letter-spacing: -0.01em; word-break: break-word; }
+      .score {
+        flex: none; text-align: center; background: var(--emerald-dark); color: var(--emerald);
+        border-radius: 16px; padding: 8px 14px; font-weight: 900; font-size: 24px; line-height: 1;
+      }
+      .score span { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; margin-top: 4px; }
+      .opp-name { color: var(--muted); font-size: 14px; margin-top: 2px; word-break: break-word; }
+      .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+      .stat { background: var(--card-2); border: 1px solid var(--line); border-radius: 16px; padding: 11px 13px; }
+      .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+      .stat span { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+      #signBtn {
+        min-height: 76px; font-size: 21px; font-weight: 900; color: var(--btn-text);
+        background: linear-gradient(94deg, var(--emerald), #37e0b0);
+        box-shadow: 0 12px 30px rgba(31, 214, 138, 0.3);
+      }
+      .opp-links { display: flex; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
+      .opp-links a, .txlink {
+        color: var(--violet); font-weight: 700; font-size: 15px; text-decoration: none;
+        display: inline-flex; align-items: center; min-height: 36px;
+      }
+      #positions { display: none; }
+      #positions.show { display: block; }
+      .pos-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+      .pos-row:first-of-type { border-top: 0; }
+      .pos-row b { font-size: 18px; }
+      .pos-row .pos-sub { color: var(--muted); font-size: 13.5px; margin-top: 2px; line-height: 1.4; }
+      .pos-pnl { text-align: right; font-weight: 900; font-size: 18px; font-variant-numeric: tabular-nums; flex: none; }
+      .pos-pnl.up { color: var(--emerald); }
+      .pos-pnl.down { color: var(--red); }
+      .pos-pnl span { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+      details.advanced { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px 18px; }
+      details.advanced summary { font-weight: 800; font-size: 16px; cursor: pointer; min-height: 36px; display: flex; align-items: center; }
+      .adv-body { margin-top: 8px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.5; }
+      .adv-warn { border: 1px solid rgba(255, 180, 84, 0.6); border-radius: 16px; padding: 12px 14px; color: var(--amber); font-weight: 700; }
+      .mode-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .mode-row label { display: inline-flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; font-weight: 700; cursor: pointer; }
+      .mode-row input { width: 18px; height: 18px; accent-color: var(--emerald); }
+      .small-btn { width: auto; min-height: 46px; padding: 10px 16px; border-radius: 14px; font-weight: 800; font-size: 15px; background: var(--card-2); color: var(--text); border: 1px solid var(--line); }
+      .small-btn.primary { background: var(--emerald-dark); color: var(--emerald); border-color: rgba(31,214,138,.55); }
+      .small-btn.danger { color: var(--red); border-color: rgba(255,107,122,.55); }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .key-input { width: 100%; min-height: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); font: inherit; font-size: 15px; padding: 10px 14px; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; word-break: break-all; color: var(--muted); }
+      .fine { color: var(--muted); font-size: 13.5px; line-height: 1.55; padding: 0 4px; }
+      .fine b { color: var(--text); }
+      .lead { font-size: 16px; line-height: 1.55; margin: 10px 0 16px; }
+      .lead b { color: var(--emerald); }
+      #createWalletBtn, #confirmBackupBtn {
+        min-height: 76px; font-size: 21px; font-weight: 900; color: var(--btn-text);
+        background: linear-gradient(94deg, var(--emerald), #37e0b0 55%, var(--violet));
+        box-shadow: 0 14px 34px rgba(31, 214, 138, 0.28);
+      }
+      #confirmBackupBtn { margin-top: 12px; font-size: 17px; min-height: 64px; }
+      .steps { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+      .step { flex: 1 1 30%; min-width: 96px; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px; font-size: 13px; color: var(--muted); line-height: 1.35; }
+      .step b { display: block; color: var(--text); font-size: 14px; margin-bottom: 2px; }
+      .import-box { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.5; }
+      .backup-warn { border: 1px solid rgba(255, 107, 122, 0.65); background: rgba(255, 107, 122, 0.08); border-radius: 16px; padding: 14px; line-height: 1.55; font-size: 15.5px; margin: 12px 0; }
+      .backup-warn b { color: var(--red); }
+      .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 18px 0 6px; text-align: center; }
+      #qrBox { background: #fff; border-radius: 18px; padding: 14px; width: 208px; height: 208px; display: flex; align-items: center; justify-content: center; }
+      #qrBox svg { width: 180px; height: 180px; display: block; }
+      .addr-box { width: 100%; background: var(--card-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+      .amount-row { display: flex; gap: 10px; margin-top: 12px; }
+      .amount-row .key-input { flex: 1 1 auto; min-width: 0; }
+      .amount-row .small-btn { flex: none; }
+      .deposit-note, .phantom-line { color: var(--muted); font-size: 14px; line-height: 1.55; margin-top: 12px; }
+      #withdrawBtn { min-height: 64px; font-size: 18px; font-weight: 900; margin-top: 14px; background: var(--card-2); color: var(--text); border: 1px solid var(--line); }
+      #withdrawBtn.armed { background: rgba(255, 180, 84, 0.16); color: var(--amber); border-color: rgba(255, 180, 84, 0.65); }
+      .field-label { display: block; font-size: 14px; font-weight: 700; margin-top: 14px; margin-bottom: 7px; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1><span class="aurora">Aurora</span> Bot</h1>
+          <div class="sub">Carteira do bot · Solana · operação automática</div>
+        </div>
+        <div class="pill" id="walletPill"><i class="dot"></i><span id="walletPillText">Sem carteira do bot</span></div>
+      </header>
+
+      <section class="card" aria-label="Carteira do bot">
+        <div class="label">Carteira do bot</div>
+
+        <div id="unlockWrap" hidden>
+          <p class="lead">Bem-vindo de volta. Sua carteira do bot está guardada <b>criptografada neste aparelho</b>.
+            Digite sua senha para desbloquear e operar.</p>
+          <div class="addr" id="vaultAddr"></div>
+          <label class="field-label" for="unlockPasswordInput">Sua senha</label>
+          <input class="key-input" id="unlockPasswordInput" type="password" autocomplete="current-password" placeholder="Senha do cofre" />
+          <button id="unlockBtn" type="button" style="min-height:64px;font-size:18px;font-weight:900;margin-top:12px;color:var(--btn-text);background:linear-gradient(94deg,var(--emerald),#37e0b0 55%,var(--violet))">DESBLOQUEAR CARTEIRA DO BOT</button>
+          <p class="deposit-note">Esqueceu a senha? Não há recuperação pela senha: importe a chave privada do seu
+            backup offline abaixo. A senha nunca sai deste aparelho.</p>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="small-btn danger" id="deleteVaultBtn" type="button">Apagar cofre deste aparelho</button>
+          </div>
+        </div>
+
+        <div id="noBotWallet">
+          <p class="lead">Crie uma carteira <b>só para o bot</b>, deposite nela o valor que você quer operar
+            e ele compra e vende sozinho. Sua Phantom fica fora da operação — ela só deposita e recebe o saque.</p>
+          <p class="lead" style="margin-top:0">Esta página é pública, mas <b>cada pessoa opera separado</b>:
+            você cria ou importa a <b>sua própria</b> carteira do bot, deposita o <b>seu</b> valor e edita os
+            <b>seus</b> limites. Não há conta compartilhada nem carteira de outra pessoa aqui — você cria uma
+            senha e a chave fica guardada <b>criptografada só no seu aparelho</b>, nunca em texto puro e nunca
+            enviada para servidor. A responsabilidade pela senha, pelo backup e pelo valor depositado é sua.</p>
+          <button id="createWalletBtn" type="button">CRIAR CARTEIRA DO BOT</button>
+          <div class="steps">
+            <div class="step"><b>1 · Criar</b>A carteira nasce aqui, no seu navegador.</div>
+            <div class="step"><b>2 · Senha + backup</b>Crie sua senha e guarde a chave offline.</div>
+            <div class="step"><b>3 · Depositar e iniciar</b>Você lança o valor e o bot opera.</div>
+          </div>
+          <div class="import-box">
+            <label for="importKeyInput"><b>Já tem a carteira do bot?</b> Importe a chave privada dela para operar de novo
+              nesta sessão (base58 ou lista JSON — nunca frase secreta, nunca a chave da carteira principal).
+              Ela fica só na memória desta página.</label>
+            <input class="key-input" id="importKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Chave privada da carteira do bot" />
+            <div class="btn-row">
+              <button class="small-btn primary" id="importKeyBtn" type="button">Importar carteira do bot</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="backupWrap" hidden>
+          <div class="backup-warn">
+            <b>Antes de depositar, guarde a chave privada fora do celular.</b> Ela é a única forma de recuperar
+            esta carteira: sem ela, o saldo fica preso para sempre. Anote em papel ou em cofre offline —
+            não tire foto, não mande por mensagem, não cole em outro site. Ela aparece só aqui, uma vez,
+            nunca é salva em texto puro nem enviada para lugar nenhum — no aparelho fica só o cofre criptografado com sua senha.
+          </div>
+          <input class="key-input" id="botSecretOut" type="password" readonly autocomplete="off" aria-label="Chave privada da carteira do bot" />
+          <div class="btn-row" style="margin-top:10px">
+            <button class="small-btn" id="toggleSecretBtn" type="button">Mostrar chave</button>
+            <button class="small-btn" id="copySecretBtn" type="button">Copiar chave</button>
+          </div>
+          <label class="field-label" for="newPasswordInput">Crie sua senha do cofre (mínimo 8 caracteres)</label>
+          <input class="key-input" id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Sua senha" />
+          <label class="field-label" for="confirmPasswordInput">Repita a senha</label>
+          <input class="key-input" id="confirmPasswordInput" type="password" autocomplete="new-password" placeholder="Repita sua senha" />
+          <p class="deposit-note">Com essa senha você desbloqueia a carteira ao voltar. Só o cofre criptografado
+            fica neste aparelho. <b>Esquecer a senha exige o backup da chave</b> — por isso o backup acima é obrigatório.
+            Limpar os dados do navegador apaga o cofre.</p>
+          <button id="confirmBackupBtn" type="button" disabled>GUARDEI OFFLINE E CRIEI A SENHA — LIBERAR DEPÓSITO</button>
+          <p class="deposit-note">O endereço de depósito só aparece depois dessa confirmação.</p>
+        </div>
+
+        <div id="botReady" hidden>
+          <div class="balance" id="balanceUsd">US$ —</div>
+          <div class="addr" id="balanceSol">Lendo saldo…</div>
+          <div class="qr-wrap">
+            <div id="qrBox" role="img" aria-label="QR code do endereço de depósito da carteira do bot"></div>
+            <div class="addr-box">
+              <div class="label">Endereço de depósito (SOL)</div>
+              <div class="mono" id="botAddress" style="margin-top:6px"></div>
+            </div>
+            <button class="small-btn primary" id="copyAddrBtn" type="button">Copiar endereço de depósito</button>
+          </div>
+          <label class="field-label" for="depositSolInput">Depositar da Phantom (SOL)</label>
+          <div class="amount-row">
+            <input class="key-input" id="depositSolInput" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 0,30" />
+            <button class="small-btn primary" id="depositPhantomBtn" type="button">Depositar</button>
+          </div>
+          <div class="phantom-line" id="phantomLine">Phantom não conectada nesta página. Você também pode enviar SOL pelo app da Phantom escaneando o QR ou colando o endereço acima.</div>
+          <div class="btn-row" style="margin-top:10px">
+            <button class="small-btn" id="connectPhantomBtn" type="button">Conectar Phantom (só depósito/saque)</button>
+          </div>
+          <p class="deposit-note">Deposite só o valor que você aceita arriscar, deixando uma folga para as taxas da rede.
+            O saldo acima atualiza sozinho.</p>
+          <div id="saveVaultWrap" hidden>
+            <label class="field-label" for="saveVaultPasswordInput">Salvar esta carteira no cofre deste aparelho</label>
+            <input class="key-input" id="saveVaultPasswordInput" type="password" autocomplete="new-password" placeholder="Crie uma senha (mínimo 8 caracteres)" />
+            <label class="field-label" for="saveVaultConfirmInput">Repita a senha</label>
+            <input class="key-input" id="saveVaultConfirmInput" type="password" autocomplete="new-password" placeholder="Repita sua senha" />
+            <div class="btn-row" style="margin-top:10px">
+              <button class="small-btn primary" id="saveVaultBtn" type="button">Salvar no cofre com senha</button>
+            </div>
+            <p class="deposit-note">Assim, ao voltar, você desbloqueia com a senha em vez de importar a chave de novo.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="Valores da operação">
+        <div class="label">Valores da operação</div>
+        <div class="chips" role="group" aria-label="Valor rápido por operação">
+          <button class="chip active" type="button" data-trade="5">US$ 5</button>
+          <button class="chip" type="button" data-trade="10">US$ 10</button>
+          <button class="chip" type="button" data-trade="15">US$ 15</button>
+          <button class="chip" type="button" data-trade="20">US$ 20</button>
+          <button class="chip" type="button" data-trade="30">US$ 30</button>
+        </div>
+        <div class="fields">
+          <div class="field" id="tradeField">
+            <label for="tradeInput">por operação</label>
+            <div class="input-row"><span class="prefix">US$</span><input id="tradeInput" type="number" inputmode="decimal" min="1" step="1" value="5" /></div>
+          </div>
+          <div class="field" id="capField">
+            <label for="capInput">teto por dia</label>
+            <div class="input-row"><span class="prefix">US$</span><input id="capInput" type="number" inputmode="decimal" min="1" step="5" value="100" /></div>
+          </div>
+          <div class="field" id="targetField">
+            <label for="targetInput">meta de parada</label>
+            <div class="input-row"><span class="prefix">US$</span><input id="targetInput" type="number" inputmode="decimal" min="1" step="10" value="200" /></div>
+          </div>
+        </div>
+        <div class="warn-line" id="valuesWarn" role="alert"></div>
+        <div class="addr" id="spentLine" style="margin-top:12px">Comprado nesta sessão: US$ 0 de US$ 100. Reabrir a página zera este contador — respeite o teto de US$ 100 no dia.</div>
+      </section>
+
+      <button id="startBtn" type="button">INICIAR OPERAÇÃO</button>
+      <button id="pauseBtn" type="button" disabled>PAUSAR BOT</button>
+
+      <div class="status" id="status" role="status" aria-live="polite">
+        <i class="dot"></i><div id="statusText">Crie a carteira do bot, guarde a chave, deposite e aperte INICIAR OPERAÇÃO.</div>
+      </div>
+
+      <section class="card" id="noWallet" hidden>
+        <h2>Phantom não detectada aqui</h2>
+        <ol>
+          <li>Para depositar direto, abra esta página no <b>navegador da Phantom</b> (ícone de globo no app).</li>
+          <li>Ou envie SOL pelo app da Phantom escaneando o <b>QR code</b> ou colando o endereço de depósito.</li>
+        </ol>
+        <p>A carteira do bot funciona sem a Phantom nesta página: ela só é necessária para depositar por aqui e receber o saque.</p>
+      </section>
+
+      <section class="card" id="opp" aria-label="Melhor oportunidade">
+        <div class="label">Melhor oportunidade agora</div>
+        <div class="opp-head">
+          <h2 id="oppSymbol">—</h2>
+          <div class="score"><span id="oppScore">0</span><span>SCORE / 100</span></div>
+        </div>
+        <div class="opp-name" id="oppName"></div>
+        <div class="stats">
+          <div class="stat"><b id="oppLiq">—</b><span>Liquidez</span></div>
+          <div class="stat"><b id="oppVol">—</b><span>Volume (1h)</span></div>
+          <div class="stat"><b id="oppAge">—</b><span>Idade do par</span></div>
+          <div class="stat"><b id="oppFlow">—</b><span>Compras / vendas (1h)</span></div>
+          <div class="stat"><b id="oppChange">—</b><span>Variação (1h)</span></div>
+          <div class="stat"><b id="oppPrice">—</b><span>Preço</span></div>
+        </div>
+        <button id="signBtn" type="button">ASSINAR COMPRA DE US$ 5 AGORA</button>
+        <div class="opp-links">
+          <a id="oppDex" href="#" target="_blank" rel="noopener">Ver no DexScreener</a>
+          <a id="oppSolscan" href="#" target="_blank" rel="noopener">Ver token no Solscan</a>
+        </div>
+      </section>
+
+      <section class="card" id="positions" aria-label="Posições abertas">
+        <div class="label">Posições abertas · venda automática no take profit (+30%) ou stop (−20%)</div>
+        <div id="positionsList"></div>
+      </section>
+
+      <div id="txArea"></div>
+
+      <section class="card" id="withdrawCard" hidden aria-label="Sacar da carteira do bot">
+        <div class="label">Sacar para sua Phantom</div>
+        <label class="field-label" for="withdrawDestInput">Endereço da sua Phantom</label>
+        <input class="key-input" id="withdrawDestInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole o endereço público da sua Phantom" />
+        <label class="field-label" for="withdrawSolInput">Valor do saque (SOL)</label>
+        <div class="amount-row">
+          <input class="key-input" id="withdrawSolInput" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 0,20" />
+          <button class="small-btn" id="withdrawMaxBtn" type="button">Tudo</button>
+        </div>
+        <button id="withdrawBtn" type="button">SACAR DA CARTEIRA DO BOT</button>
+        <p class="deposit-note">O saque sai da carteira do bot direto para o endereço acima e pausa novas entradas.
+          Confira o endereço com calma: transferência na Solana não tem volta. Tokens de posições abertas não são sacados por aqui.</p>
+      </section>
+
+      <details class="advanced" id="advancedBox">
+        <summary>Apagar ou trocar a carteira do bot</summary>
+        <div class="adv-body">
+          <div>Enquanto você opera, a chave vive só na memória desta página. No aparelho fica apenas o cofre
+            criptografado com sua senha — bloquear ou fechar a página exige desbloquear de novo.
+            Nunca importe frase secreta nem a chave da sua carteira principal.</div>
+          <div class="btn-row">
+            <button class="small-btn" id="lockBtn" type="button">Bloquear carteira (pedir senha)</button>
+            <button class="small-btn danger" id="wipeKeyBtn" type="button">Apagar chave da memória</button>
+          </div>
+        </div>
+      </details>
+
+      <p class="fine">
+        <b>Como funciona:</b> a carteira do bot é criada no seu navegador e opera sozinha com o saldo que você
+        depositar — compra e venda assinadas localmente, dentro do valor por operação, do teto diário, da meta
+        e do take profit (+30%) / stop (−20%). A Phantom só deposita e recebe o saque; nenhuma chave dela é pedida.
+        Cada usuário tem o próprio cofre, a própria carteira, o próprio depósito e os próprios limites no
+        próprio aparelho — nada é compartilhado entre quem usa esta página, e senha e chave nunca saem do
+        navegador. Guardar a chave offline é obrigatório: esquecer a senha ou limpar o navegador sem o
+        backup significa perder o acesso. Memecoin é risco alto e pode zerar; não há promessa de lucro, e operar
+        é decisão e responsabilidade de cada usuário.
+      </p>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var tradeUsd = 5;
+        var dailyCapUsd = 100;
+        var targetUsd = 200;
+        var SCAN_EVERY_MS = 45000;
+        var MONITOR_EVERY_MS = 20000;
+        var TAKE_PROFIT_PCT = 30;
+        var STOP_LOSS_PCT = -20;
+        var SOL_MINT = "So11111111111111111111111111111111111111112";
+        var EXCLUDED = {};
+        [
+          SOL_MINT,
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // USDC
+          "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", // USDT
+          "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So", // mSOL
+          "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn", // jitoSOL
+          "bSo13r4TkiE4KumL71LsHTPpL4euBYLFx6h9HP3piy1", // bSOL
+          "7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj", // stSOL
+          "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", // BONK
+          "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"  // JUP
+        ].forEach(function (m) { EXCLUDED[m] = true; });
+        var RPCS = [
+          "https://solana-rpc.publicnode.com",
+          "https://api.mainnet-beta.solana.com"
+        ];
+
+        var provider = null;
+        var publicKey = null;
+        var running = false;
+        var scanning = false;
+        var signing = false;
+        var connecting = false;
+        var scanTimer = null;
+        var solPriceUsd = null;
+        var balanceSol = null;
+        var spentUsd = 0;
+        var currentOpp = null;
+        var positions = [];
+        var buyCooldown = {};
+        var monitoring = false;
+        var walletMode = "auto";    /* o bot opera com a carteira própria dele */
+        var botKeypair = null;      /* só em memória; nunca salvo nem enviado */
+        var backupPending = false;  /* depósito liberado só após guardar a chave */
+        var backupSeen = false;
+        var qrForAddress = null;
+        var withdrawArmed = false;
+        var transferring = false;
+        var overwriteArmed = false;
+        var deleteVaultArmed = false;
+        var VAULT_KEY = "auroraBotVaultV1";
+        var LIMITS_KEY = "auroraBotLimitsV1";
+
+        var $ = function (id) { return document.getElementById(id); };
+        var pill = $("walletPill"), pillText = $("walletPillText");
+        var statusBox = $("status"), statusText = $("statusText");
+        var startBtn = $("startBtn"), pauseBtn = $("pauseBtn"), signBtn = $("signBtn");
+
+        function setStatus(text, kind) {
+          statusText.textContent = text;
+          statusBox.className = "status" + (kind ? " " + kind : "");
+        }
+        function fmtUsd(v) {
+          if (v == null || !isFinite(v)) return "US$ —";
+          return "US$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function fmtCompactUsd(v) {
+          if (v == null || !isFinite(v)) return "—";
+          if (v >= 1000000) return "US$ " + (v / 1000000).toFixed(2).replace(".", ",") + " mi";
+          if (v >= 1000) return "US$ " + (v / 1000).toFixed(1).replace(".", ",") + " mil";
+          return fmtUsd(v);
+        }
+        function shortAddr(a) { return a ? a.slice(0, 4) + "…" + a.slice(-4) : ""; }
+        function ageText(ms) {
+          var min = Math.floor(ms / 60000);
+          if (min < 60) return min + " min";
+          var h = Math.floor(min / 60);
+          if (h < 48) return h + " h";
+          return Math.floor(h / 24) + " dias";
+        }
+
+        function activePublicKey() {
+          if (walletMode === "auto") return botKeypair ? botKeypair.publicKey.toString() : null;
+          return publicKey;
+        }
+        var B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+        function base58Encode(bytes) {
+          var zeros = 0;
+          while (zeros < bytes.length && bytes[zeros] === 0) zeros++;
+          var digits = [0];
+          for (var i = zeros; i < bytes.length; i++) {
+            var carry = bytes[i];
+            for (var j = 0; j < digits.length; j++) {
+              carry += digits[j] << 8;
+              digits[j] = carry % 58;
+              carry = (carry / 58) | 0;
+            }
+            while (carry) { digits.push(carry % 58); carry = (carry / 58) | 0; }
+          }
+          var out = "";
+          for (var k = 0; k < zeros; k++) out += "1";
+          for (var d = digits.length - 1; d >= 0; d--) out += B58[digits[d]];
+          return out;
+        }
+        function base58Decode(str) {
+          var zeros = 0;
+          while (zeros < str.length && str[zeros] === "1") zeros++;
+          var bytes = [0];
+          for (var i = zeros; i < str.length; i++) {
+            var idx = B58.indexOf(str[i]);
+            if (idx < 0) throw new Error("base58 inválido");
+            var carry = idx;
+            for (var j = 0; j < bytes.length; j++) {
+              carry += bytes[j] * 58;
+              bytes[j] = carry & 255;
+              carry >>= 8;
+            }
+            while (carry) { bytes.push(carry & 255); carry >>= 8; }
+          }
+          var out = new Uint8Array(zeros + bytes.length);
+          for (var b = 0; b < bytes.length; b++) out[zeros + b] = bytes[bytes.length - 1 - b];
+          return out;
+        }
+
+        var wiredProvider = null;
+        function getProvider() {
+          var p = null;
+          if (window.phantom && window.phantom.solana && window.phantom.solana.isPhantom) p = window.phantom.solana;
+          else if (window.solana && window.solana.isPhantom) p = window.solana;
+          else if (window.solana) p = window.solana;
+          if (p && p !== wiredProvider) {
+            wiredProvider = p;
+            attachProviderEvents(p);
+          }
+          return p;
+        }
+
+        function attachProviderEvents(p) {
+          if (!p || typeof p.on !== "function") return;
+          p.on("connect", function (pk) {
+            var key = pk || p.publicKey;
+            if (key) {
+              publicKey = key.toString();
+              refreshPill();
+              renderBalance();
+              loadBalance().catch(function () {});
+            }
+          });
+          p.on("disconnect", function () {
+            publicKey = null;
+            balanceSol = null;
+            refreshPill();
+            renderBalance();
+            renderBotWallet();
+          });
+          p.on("accountChanged", function (pk) {
+            if (!pk) {
+              publicKey = null;
+              balanceSol = null;
+              refreshPill();
+              renderBalance();
+              renderBotWallet();
+              return;
+            }
+            publicKey = pk.toString();
+            balanceSol = null;
+            refreshPill();
+            renderBalance();
+            renderBotWallet();
+          });
+        }
+
+        function refreshPill() {
+          if (botKeypair && backupPending) {
+            pill.className = "pill";
+            pillText.textContent = "Guarde a chave";
+          } else if (botKeypair) {
+            pill.className = "pill ok";
+            pillText.textContent = "Bot " + shortAddr(activePublicKey());
+          } else {
+            pill.className = "pill bad";
+            pillText.textContent = "Sem carteira";
+          }
+        }
+
+        function updateSpent() {
+          $("spentLine").textContent =
+            "Comprado nesta sessão: " + fmtUsd(spentUsd) + " de " + fmtUsd(dailyCapUsd) +
+            ". Reabrir a página zera este contador — respeite o teto de " + fmtUsd(dailyCapUsd) + " no dia.";
+        }
+
+        function fmtShortUsd(v) {
+          if (v == null || !isFinite(v)) return "US$ —";
+          var opts = Number.isInteger(v)
+            ? { maximumFractionDigits: 0 }
+            : { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+          return "US$ " + v.toLocaleString("pt-BR", opts);
+        }
+        function signLabel() {
+          return (walletMode === "auto" ? "COMPRAR " : "ASSINAR COMPRA DE ") + fmtShortUsd(tradeUsd) + " AGORA";
+        }
+        function parseValue(input) {
+          var v = parseFloat(String(input.value).replace(",", "."));
+          return isFinite(v) ? v : NaN;
+        }
+        /* Lê os campos editáveis, valida e reflete nos botões. Sem armazenamento:
+           os valores vivem só nesta sessão da página. */
+        function refreshSettings() {
+          var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput");
+          var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn);
+          var warn = "";
+          $("tradeField").className = "field" + (t > 0 ? "" : " invalid");
+          $("capField").className = "field" + (c > 0 && c >= t ? "" : " invalid");
+          $("targetField").className = "field" + (g > 0 ? "" : " invalid");
+          if (!(t > 0)) warn = "Informe um valor por operação maior que zero.";
+          else if (!(c > 0)) warn = "Informe um teto por dia maior que zero.";
+          else if (c < t) warn = "O teto por dia precisa ser pelo menos o valor por operação (" + fmtShortUsd(t) + ").";
+          else if (!(g > 0)) warn = "Informe uma meta de parada maior que zero.";
+          var valid = !warn;
+          if (valid) {
+            tradeUsd = t; dailyCapUsd = c; targetUsd = g;
+            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g })); } catch (e) {}
+            if (balanceSol != null && solPriceUsd) {
+              var neededSol = tradeUsd / solPriceUsd + 0.005; /* compra + reserva p/ taxas */
+              if (balanceSol < neededSol) {
+                warn = "Saldo insuficiente para uma operação de " + fmtShortUsd(tradeUsd) +
+                  " mais as taxas da rede: seu saldo é " + fmtUsd(balanceSol * solPriceUsd) +
+                  ". Reduza o valor por operação ou deposite mais SOL.";
+              }
+            }
+          }
+          var warnBox = $("valuesWarn");
+          warnBox.textContent = warn;
+          warnBox.className = "warn-line" + (warn ? " show" : "");
+          document.querySelectorAll(".chip").forEach(function (chip) {
+            chip.className = "chip" + (parseFloat(chip.getAttribute("data-trade")) === t ? " active" : "");
+          });
+          if (!signing) signBtn.textContent = signLabel();
+          signBtn.disabled = !valid || !running || signing || !currentOpp;
+          if (!running && !connecting) startBtn.disabled = !valid;
+          updateSpent();
+          return valid;
+        }
+
+        function renderBalance() {
+          if (balanceSol == null) {
+            $("balanceUsd").textContent = "US$ —";
+            $("balanceSol").textContent = "Carteira " + shortAddr(activePublicKey()) + " · lendo saldo…";
+            return;
+          }
+          var usd = solPriceUsd ? balanceSol * solPriceUsd : null;
+          $("balanceUsd").textContent = usd != null ? fmtUsd(usd) : "US$ —";
+          $("balanceSol").textContent =
+            balanceSol.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) +
+            " SOL · carteira do bot " + shortAddr(activePublicKey());
+          refreshSettings();
+        }
+
+
+        /* ---------- Cofre local: PBKDF2 + AES-GCM (WebCrypto) ----------
+           Só o cofre criptografado fica no aparelho. Senha e chave em texto
+           puro nunca são salvas nem enviadas. */
+        function readVault() {
+          try {
+            var raw = localStorage.getItem(VAULT_KEY);
+            if (!raw) return null;
+            var v = JSON.parse(raw);
+            return (v && v.ciphertext && v.salt && v.iv && v.publicKey) ? v : null;
+          } catch (e) { return null; }
+        }
+        function deriveVaultKey(password, salt, iterations) {
+          var enc = new TextEncoder();
+          return crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"])
+            .then(function (base) {
+              return crypto.subtle.deriveKey(
+                { name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" },
+                base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+            });
+        }
+        function saveVault(kp, password) {
+          if (!window.crypto || !crypto.subtle) {
+            return Promise.reject(new Error("Este navegador não oferece criptografia segura aqui (abra a página em https)."));
+          }
+          var salt = crypto.getRandomValues(new Uint8Array(16));
+          var iv = crypto.getRandomValues(new Uint8Array(12));
+          var iterations = 310000;
+          return deriveVaultKey(password, salt, iterations).then(function (key) {
+            return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, kp.secretKey);
+          }).then(function (cipher) {
+            localStorage.setItem(VAULT_KEY, JSON.stringify({
+              v: 1, kdf: "PBKDF2-SHA256", iterations: iterations,
+              salt: bytesToBase64(salt), iv: bytesToBase64(iv),
+              ciphertext: bytesToBase64(new Uint8Array(cipher)),
+              publicKey: kp.publicKey.toString()
+            }));
+          });
+        }
+        function unlockVault(password) {
+          var v = readVault();
+          if (!v) return Promise.reject(new Error("Nenhum cofre neste aparelho."));
+          if (!window.crypto || !crypto.subtle) {
+            return Promise.reject(new Error("Este navegador não oferece criptografia segura aqui (abra a página em https)."));
+          }
+          return deriveVaultKey(password, base64ToBytes(v.salt), v.iterations || 310000)
+            .then(function (key) {
+              return crypto.subtle.decrypt({ name: "AES-GCM", iv: base64ToBytes(v.iv) }, key, base64ToBytes(v.ciphertext));
+            })
+            .then(function (plain) {
+              var kp = window.solanaWeb3.Keypair.fromSecretKey(new Uint8Array(plain));
+              if (kp.publicKey.toString() !== v.publicKey) throw new Error("cofre inconsistente");
+              return kp;
+            })
+            .catch(function (e) {
+              if (e && /criptografia segura/.test(e.message)) throw e;
+              throw new Error("Senha incorreta ou cofre danificado. Confira a senha ou importe o backup da chave.");
+            });
+        }
+        function validPasswordPair(aId, bId) {
+          var a = $(aId).value, b = $(bId).value;
+          if (a.length < 8) { setStatus("A senha precisa ter pelo menos 8 caracteres.", "warn"); return null; }
+          if (a !== b) { setStatus("As senhas não conferem. Digite a mesma senha nos dois campos.", "warn"); return null; }
+          return a;
+        }
+
+        function renderQr(address) {
+          if (qrForAddress === address) return;
+          qrForAddress = address;
+          var box = $("qrBox");
+          box.innerHTML = "";
+          try {
+            var qr = qrcode(0, "M");
+            qr.addData(address);
+            qr.make();
+            box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+          } catch (e) {
+            box.textContent = "QR indisponível — copie o endereço abaixo.";
+            box.style.color = "#141a30";
+            box.style.fontSize = "14px";
+            box.style.padding = "20px";
+          }
+        }
+
+        function renderBotWallet() {
+          var has = !!botKeypair;
+          var vault = readVault();
+          $("unlockWrap").hidden = has || !vault;
+          if (vault && !has) $("vaultAddr").textContent = "Carteira do bot neste aparelho: " + shortAddr(vault.publicKey);
+          $("noBotWallet").hidden = has;
+          $("backupWrap").hidden = !(has && backupPending);
+          $("botReady").hidden = !(has && !backupPending);
+          $("withdrawCard").hidden = !(has && !backupPending);
+          if (has && !backupPending) {
+            var addr = botKeypair.publicKey.toString();
+            $("botAddress").textContent = addr;
+            renderQr(addr);
+            $("saveVaultWrap").hidden = !!(vault && vault.publicKey === addr);
+          }
+          var line = $("phantomLine");
+          if (line) {
+            line.textContent = publicKey
+              ? "Phantom conectada: " + shortAddr(publicKey) + " — depósito sai dela e o saque volta para ela."
+              : "Phantom não conectada nesta página. Você também pode enviar SOL pelo app da Phantom escaneando o QR ou colando o endereço acima.";
+          }
+          var dest = $("withdrawDestInput");
+          if (dest && publicKey && !dest.value) dest.value = publicKey;
+          refreshPill();
+        }
+
+        function fetchJson(url, options) {
+          return fetch(url, options).then(function (r) {
+            if (!r.ok) throw new Error("HTTP " + r.status + " em " + url.split("/")[2]);
+            return r.json();
+          });
+        }
+
+        function rpcCall(method, params) {
+          var body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params });
+          var attempt = function (i) {
+            if (i >= RPCS.length) return Promise.reject(new Error("RPC da Solana indisponível agora."));
+            return fetch(RPCS[i], {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: body
+            }).then(function (r) {
+              if (!r.ok) throw new Error("RPC HTTP " + r.status);
+              return r.json();
+            }).then(function (j) {
+              if (j.error) throw new Error(j.error.message || "Erro no RPC");
+              return j.result;
+            }).catch(function (e) {
+              if (i + 1 < RPCS.length) return attempt(i + 1);
+              throw e;
+            });
+          };
+          return attempt(0);
+        }
+
+        function loadSolPrice() {
+          return fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + SOL_MINT)
+            .then(function (data) {
+              var pairs = (data.pairs || []).filter(function (p) {
+                return p.chainId === "solana" && p.priceUsd && p.liquidity && p.liquidity.usd;
+              });
+              pairs.sort(function (a, b) { return b.liquidity.usd - a.liquidity.usd; });
+              if (pairs.length) solPriceUsd = parseFloat(pairs[0].priceUsd);
+              return solPriceUsd;
+            })
+            .catch(function () { return solPriceUsd; });
+        }
+
+        function loadBalance() {
+          if (!activePublicKey()) return Promise.resolve();
+          return Promise.all([
+            rpcCall("getBalance", [activePublicKey()]),
+            loadSolPrice()
+          ]).then(function (res) {
+            balanceSol = res[0].value / 1000000000;
+            renderBalance();
+          }).catch(function (e) {
+            renderBalance();
+            throw e;
+          });
+        }
+
+        function connect(onlyTrusted) {
+          provider = getProvider();
+          refreshPill();
+          if (!provider) return Promise.reject(new Error("no-wallet"));
+          var opts = { onlyIfTrusted: !!onlyTrusted };
+          return provider.connect(opts).then(function (resp) {
+            var pk = (resp && resp.publicKey) || provider.publicKey;
+            publicKey = pk ? pk.toString() : null;
+            refreshPill();
+            renderBalance();
+            return loadBalance().catch(function () { /* saldo tenta de novo na varredura */ });
+          });
+        }
+
+        /* ---------- Varredura DexScreener ---------- */
+
+        function candidateMints() {
+          var urls = [
+            "https://api.dexscreener.com/token-profiles/latest/v1",
+            "https://api.dexscreener.com/token-boosts/top/v1",
+            "https://api.dexscreener.com/token-boosts/latest/v1"
+          ];
+          return Promise.all(urls.map(function (u) {
+            return fetchJson(u).catch(function () { return []; });
+          })).then(function (lists) {
+            var seen = {}, out = [];
+            lists.forEach(function (list) {
+              (list || []).forEach(function (item) {
+                if (item.chainId !== "solana" || !item.tokenAddress) return;
+                if (EXCLUDED[item.tokenAddress] || seen[item.tokenAddress]) return;
+                seen[item.tokenAddress] = true;
+                out.push(item.tokenAddress);
+              });
+            });
+            return out.slice(0, 30);
+          });
+        }
+
+        function scorePair(p, ageMs) {
+          var liq = p.liquidity.usd;
+          var volH1 = (p.volume && p.volume.h1) || 0;
+          var tx = (p.txns && p.txns.h1) || { buys: 0, sells: 0 };
+          var ratio = (tx.buys + tx.sells) > 0 ? tx.buys / (tx.buys + tx.sells) : 0.5;
+          var change = (p.priceChange && p.priceChange.h1) || 0;
+          var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+
+          var sLiq = clamp((Math.log10(liq) - 4.5) / 1.5, 0, 1) * 30;
+          var sVol = clamp((Math.log10(Math.max(volH1, 1)) - 4) / 1.7, 0, 1) * 25;
+          var sFlow = clamp((ratio - 0.5) * 2, 0, 1) * 20;
+          var hours = ageMs / 3600000;
+          var sAge = hours < 1 ? 6 : hours <= 24 ? 15 : hours <= 72 ? 12 : 8;
+          var sMom = change >= 0 && change <= 30 ? 10 : change > 30 && change <= 80 ? 6 : change >= -10 ? 4 : 0;
+          return Math.round(sLiq + sVol + sFlow + sAge + sMom);
+        }
+
+        function passesFilters(p, ageMs) {
+          var liq = p.liquidity && p.liquidity.usd;
+          var volH1 = (p.volume && p.volume.h1) || 0;
+          var tx = (p.txns && p.txns.h1) || { buys: 0, sells: 0 };
+          var change = (p.priceChange && p.priceChange.h1) || 0;
+          if (!liq || liq < 30000) return false;                    // liquidez mínima
+          if (volH1 < 15000) return false;                          // volume real na última hora
+          if (ageMs < 30 * 60000) return false;                     // par novo demais
+          if (ageMs > 7 * 24 * 3600000) return false;               // fora da janela de memecoin
+          if (tx.buys + tx.sells < 50) return false;                // movimento de verdade
+          if (tx.buys <= tx.sells) return false;                    // mais compra que venda
+          if (change < -20 || change > 80) return false;            // nem queda livre, nem topo de pump
+          return true;
+        }
+
+        function scan() {
+          if (!running || scanning || signing) return Promise.resolve();
+          scanning = true;
+          setStatus("Varrendo tokens reais da Solana (liquidez, volume, idade e fluxo de compras)…", "running");
+          return candidateMints().then(function (mints) {
+            if (!mints.length) throw new Error("DexScreener não retornou candidatos agora.");
+            return fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + mints.join(","));
+          }).then(function (data) {
+            if (!running) return;
+            var now = Date.now();
+            var bestByToken = {};
+            (data.pairs || []).forEach(function (p) {
+              if (p.chainId !== "solana" || !p.baseToken || EXCLUDED[p.baseToken.address]) return;
+              var cur = bestByToken[p.baseToken.address];
+              var liq = (p.liquidity && p.liquidity.usd) || 0;
+              if (!cur || liq > ((cur.liquidity && cur.liquidity.usd) || 0)) bestByToken[p.baseToken.address] = p;
+            });
+            var ranked = Object.keys(bestByToken).map(function (k) { return bestByToken[k]; })
+              .filter(function (p) { return p.pairCreatedAt && passesFilters(p, now - p.pairCreatedAt); })
+              .map(function (p) { return { pair: p, score: scorePair(p, now - p.pairCreatedAt), ageMs: now - p.pairCreatedAt }; })
+              .sort(function (a, b) { return b.score - a.score; });
+
+            return loadBalance().catch(function () {}).then(function () {
+              if (!running) return;
+              if (spentUsd > 0 && !positions.length && balanceSol != null && solPriceUsd && balanceSol * solPriceUsd >= targetUsd) {
+                pauseBot("Meta de " + fmtUsd(targetUsd) + " atingida no saldo. Bot pausado para proteger o ganho.");
+                return;
+              }
+              var eligible = ranked.filter(function (e) {
+                var m = e.pair.baseToken.address;
+                if (positions.some(function (pos) { return pos.mint === m; })) return false;
+                if (buyCooldown[m] && buyCooldown[m] > Date.now()) return false;
+                return true;
+              });
+              if (eligible.length && eligible[0].score >= 55) {
+                showOpportunity(eligible[0]);
+                if (spentUsd + tradeUsd > dailyCapUsd) {
+                  pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas.");
+                  return;
+                }
+                /* Operação automática: monta a compra e chama a Phantom sem outro clique. */
+                setTimeout(function () { if (running && !signing) buy(); }, 600);
+              } else {
+                currentOpp = null;
+                $("opp").className = "card";
+                setStatus(positions.length ? "Monitorando posição aberta e varrendo novas oportunidades — próxima varredura em 45s." : "Nenhuma oportunidade passou no filtro conservador agora. Continuando a varredura — próxima em 45s.", "running");
+              }
+            });
+          }).catch(function (e) {
+            if (running) setStatus("Falha na varredura: " + e.message + " Tentando de novo em 45s.", "warn");
+          }).then(function () { scanning = false; });
+        }
+
+        function showOpportunity(entry) {
+          var p = entry.pair;
+          currentOpp = entry;
+          var tx = (p.txns && p.txns.h1) || { buys: 0, sells: 0 };
+          var change = (p.priceChange && p.priceChange.h1) || 0;
+          $("oppSymbol").textContent = "$" + (p.baseToken.symbol || "?");
+          $("oppName").textContent = (p.baseToken.name || "") + " · " + (p.dexId || "");
+          $("oppScore").textContent = entry.score;
+          $("oppLiq").textContent = fmtCompactUsd(p.liquidity.usd);
+          $("oppVol").textContent = fmtCompactUsd(p.volume && p.volume.h1);
+          $("oppAge").textContent = ageText(entry.ageMs);
+          $("oppFlow").textContent = tx.buys + " / " + tx.sells;
+          $("oppChange").textContent = (change > 0 ? "+" : "") + change.toFixed(1).replace(".", ",") + "%";
+          var price = parseFloat(p.priceUsd);
+          $("oppPrice").textContent = isFinite(price)
+            ? "US$ " + price.toLocaleString("pt-BR", { maximumSignificantDigits: 4 })
+            : "—";
+          $("oppDex").href = p.url || ("https://dexscreener.com/solana/" + p.pairAddress);
+          $("oppSolscan").href = "https://solscan.io/token/" + p.baseToken.address;
+          $("opp").className = "card show";
+          refreshSettings();
+          setStatus("Oportunidade encontrada: $" + (p.baseToken.symbol || "") +
+            " (score " + entry.score + "/100). Comprando " + fmtUsd(tradeUsd) +
+            " com a carteira do bot…", "running");
+        }
+
+        /* ---------- Compra via Jupiter, assinada na Phantom ---------- */
+
+        function base64ToBytes(b64) {
+          var bin = atob(b64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return bytes;
+        }
+        function bytesToBase64(bytes) {
+          var bin = "";
+          bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+          return btoa(bin);
+        }
+
+
+        function tokenBalance(mint) {
+          return rpcCall("getTokenAccountsByOwner", [activePublicKey(), { mint: mint }, { encoding: "jsonParsed" }])
+            .then(function (res) {
+              var raw = 0n, decimals = null;
+              (res.value || []).forEach(function (acc) {
+                var info = acc.account.data.parsed.info;
+                raw += BigInt(info.tokenAmount.amount);
+                decimals = info.tokenAmount.decimals;
+              });
+              return { raw: raw.toString(), decimals: decimals };
+            });
+        }
+
+        /* Espera a rede confirmar: "confirmed", "failed" ou "timeout" (60s). */
+        function confirmSignature(signature) {
+          if (!signature) return Promise.resolve("timeout");
+          var deadline = Date.now() + 60000;
+          var poll = function () {
+            return rpcCall("getSignatureStatuses", [[signature], { searchTransactionHistory: true }])
+              .then(function (res) {
+                var st = res && res.value && res.value[0];
+                if (st && st.err) return "failed";
+                if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return "confirmed";
+                if (Date.now() > deadline) return "timeout";
+                return new Promise(function (r) { setTimeout(r, 3000); }).then(poll);
+              })
+              .catch(function () {
+                if (Date.now() > deadline) return "timeout";
+                return new Promise(function (r) { setTimeout(r, 3000); }).then(poll);
+              });
+          };
+          return poll();
+        }
+
+        function buildSwapTx(quote) {
+          return fetchJson("https://lite-api.jup.ag/swap/v1/swap", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              quoteResponse: quote,
+              userPublicKey: activePublicKey(),
+              wrapAndUnwrapSol: true,
+              dynamicComputeUnitLimit: true,
+              prioritizationFeeLamports: "auto"
+            })
+          }).then(function (swap) {
+            if (!swap || !swap.swapTransaction) throw new Error("Jupiter não retornou a transação.");
+            return window.solanaWeb3.VersionedTransaction.deserialize(base64ToBytes(swap.swapTransaction));
+          });
+        }
+
+        /* Execução: Phantom (assinatura do usuário) ou carteira dedicada em memória.
+           A chave privada nunca sai da página: só a transação já assinada é enviada. */
+        function signAndSend(tx) {
+          if (walletMode === "auto") {
+            if (!botKeypair) return Promise.reject(new Error("Carteira do bot não carregada nesta sessão."));
+            tx.sign([botKeypair]);
+            return rpcCall("sendTransaction", [bytesToBase64(tx.serialize()), { encoding: "base64", maxRetries: 3 }]);
+          }
+          if (typeof provider.signAndSendTransaction === "function") {
+            return provider.signAndSendTransaction(tx).then(function (res) {
+              return (res && (res.signature || res)) || "";
+            });
+          }
+          return provider.signTransaction(tx).then(function (signed) {
+            return rpcCall("sendTransaction", [bytesToBase64(signed.serialize()), { encoding: "base64", maxRetries: 3 }]);
+          });
+        }
+
+        function txCard(title, bodyText, signature) {
+          var area = $("txArea");
+          area.innerHTML = "";
+          var card = document.createElement("section");
+          card.className = "card";
+          var t = document.createElement("div");
+          t.className = "label";
+          t.textContent = title;
+          var b = document.createElement("p");
+          b.style.margin = "8px 0 0";
+          b.style.lineHeight = "1.5";
+          b.textContent = bodyText;
+          card.appendChild(t);
+          card.appendChild(b);
+          if (signature) {
+            var link = document.createElement("a");
+            link.className = "txlink";
+            link.href = "https://solscan.io/tx/" + signature;
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = "Ver transação no Solscan";
+            card.appendChild(link);
+          }
+          area.appendChild(card);
+        }
+
+        function renderPositions() {
+          var box = $("positions"), list = $("positionsList");
+          list.innerHTML = "";
+          box.className = "card" + (positions.length ? " show" : "");
+          positions.forEach(function (pos) {
+            var row = document.createElement("div");
+            row.className = "pos-row";
+            var left = document.createElement("div");
+            var name = document.createElement("b");
+            name.textContent = "$" + pos.symbol;
+            var sub = document.createElement("div");
+            sub.className = "pos-sub";
+            sub.textContent = "Entrou com " + fmtUsd(pos.investedUsd) +
+              (pos.currentValueUsd != null ? " · agora vale " + fmtUsd(pos.currentValueUsd) : " · lendo preço…") +
+              " · vende no +30% ou −20%";
+            left.appendChild(name);
+            left.appendChild(sub);
+            var pnl = document.createElement("div");
+            var pct = pos.pnlPct;
+            pnl.className = "pos-pnl" + (pct == null ? "" : pct >= 0 ? " up" : " down");
+            pnl.textContent = pct == null ? "—" : (pct > 0 ? "+" : "") + pct.toFixed(1).replace(".", ",") + "%";
+            var cap = document.createElement("span");
+            cap.textContent = "desde a entrada";
+            pnl.appendChild(cap);
+            row.appendChild(left);
+            row.appendChild(pnl);
+            list.appendChild(row);
+          });
+        }
+
+        function buy() {
+          if (!currentOpp || signing) return;
+          if (!refreshSettings()) { setStatus("Confira os valores acima antes de assinar.", "error"); return; }
+          var amountUsd = tradeUsd;
+          if (!activePublicKey() || backupPending) { setStatus("Crie a carteira do bot, confirme o backup e deposite antes de operar.", "error"); return; }
+          if (spentUsd + amountUsd > dailyCapUsd) {
+            pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Bot pausado.");
+            return;
+          }
+          if (!window.solanaWeb3 || !window.solanaWeb3.VersionedTransaction) {
+            setStatus("Biblioteca da Solana não carregou nesta página. Feche e abra de novo dentro da Phantom.", "error");
+            return;
+          }
+          signing = true;
+          signBtn.disabled = true;
+          signBtn.textContent = "PREPARANDO COMPRA…";
+          var mint = currentOpp.pair.baseToken.address;
+          var symbol = currentOpp.pair.baseToken.symbol || "";
+          var oppPrice = parseFloat(currentOpp.pair.priceUsd);
+          var preRaw = "0", preDecimals = null, quoteOutAmount = null;
+
+          tokenBalance(mint).catch(function () { return { raw: "0", decimals: null }; })
+          .then(function (tb) {
+            preRaw = tb.raw; preDecimals = tb.decimals;
+            return loadSolPrice();
+          }).then(function (price) {
+            if (!price) throw new Error("Preço do SOL indisponível agora; tente de novo.");
+            var lamports = Math.floor((amountUsd / price) * 1000000000);
+            if (balanceSol != null && balanceSol * 1000000000 < lamports + 5000000) {
+              throw new Error("Saldo insuficiente: a compra de " + fmtUsd(amountUsd) +
+                " mais a taxa da rede passa do seu saldo de " +
+                balanceSol.toFixed(4).replace(".", ",") + " SOL. Deposite um pouco mais de SOL e tente de novo.");
+            }
+            var quoteUrl = "https://lite-api.jup.ag/swap/v1/quote?inputMint=" + SOL_MINT +
+              "&outputMint=" + mint + "&amount=" + lamports + "&slippageBps=300";
+            return fetchJson(quoteUrl);
+          }).then(function (quote) {
+            var impact = parseFloat(quote.priceImpactPct || "0");
+            if (isFinite(impact) && impact > 3) {
+              throw new Error("Impacto de preço alto demais (" + impact.toFixed(2).replace(".", ",") +
+                "%). Compra cancelada por segurança; o bot volta a varrer.");
+            }
+            quoteOutAmount = quote.outAmount;
+            setStatus(walletMode === "auto" ? "Cotação pronta no Jupiter. Assinando com a carteira dedicada do bot…" : "Cotação pronta no Jupiter. Chamando sua assinatura na Phantom…", "running");
+            return buildSwapTx(quote);
+          }).then(function (tx) {
+            setStatus(walletMode === "auto" ? "Assinando a compra de " + fmtUsd(amountUsd) + " de $" + symbol + " com a carteira do bot…" : "Confira na Phantom e assine para comprar " + fmtUsd(amountUsd) + " de $" + symbol + ". Sem assinar, nada é comprado.", "running");
+            return signAndSend(tx);
+          }).then(function (signature) {
+            setStatus("Compra assinada e enviada. Aguardando confirmação da rede…", "running");
+            return confirmSignature(signature).then(function (state) {
+              if (state === "failed") throw new Error("A transação de compra falhou na rede. Nada foi comprado; o bot volta a varrer.");
+              return tokenBalance(mint).catch(function () { return { raw: "0", decimals: preDecimals }; })
+                .then(function (tb) { return { signature: signature, state: state, post: tb }; });
+            });
+          }).then(function (res) {
+            var signature = res.signature;
+            spentUsd += amountUsd;
+            updateSpent();
+            currentOpp = null;
+            $("opp").className = "card";
+            var decimals = res.post.decimals != null ? res.post.decimals : (preDecimals != null ? preDecimals : 6);
+            var delta = BigInt(res.post.raw) - BigInt(preRaw);
+            var rawAmount = delta > 0n ? delta.toString() : String(quoteOutAmount || "0");
+            var uiAmount = Number(rawAmount) / Math.pow(10, decimals);
+            positions.push({
+              mint: mint, symbol: symbol, investedUsd: amountUsd,
+              rawAmount: rawAmount, decimals: decimals,
+              entryPriceUsd: uiAmount > 0 ? amountUsd / uiAmount : oppPrice,
+              currentValueUsd: null, pnlPct: null, sellCooldownUntil: 0,
+              signature: signature, wallet: activePublicKey()
+            });
+            renderPositions();
+            txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
+              fmtUsd(amountUsd) + " de $" + symbol + (walletMode === "auto" ? " assinado pela carteira dedicada do bot" : " assinado na sua Phantom") +
+              (res.state === "confirmed" ? " e confirmado na rede." : ". A confirmação demorou — confira no Solscan.") +
+              " Posição monitorada: venda automática no take profit (+30%), stop (−20%) ou meta" + (walletMode === "auto" ? "." : ", sempre com sua assinatura."),
+              signature);
+            setStatus("Posição aberta em $" + symbol + ". Monitorando preço a cada 20s" +
+              (running ? " e varrendo novas oportunidades." : "."), "running");
+            loadBalance().catch(function () {});
+            setTimeout(monitorPositions, 4000);
+          }).catch(function (e) {
+            var msg = (e && e.message) || String(e);
+            if (e && e.code === 4001) {
+              msg = "Assinatura recusada na Phantom. Nada foi comprado. Não chamo esse token de novo por 10 minutos.";
+              buyCooldown[mint] = Date.now() + 600000;
+            } else if (msg.indexOf("Saldo insuficiente") === 0) {
+              buyCooldown[mint] = Date.now() + 600000;
+              setStatus(msg, "error");
+              pauseBot("Novas entradas pausadas por saldo insuficiente para " + fmtUsd(amountUsd) + " mais taxas. Reduza o valor por operação ou deposite mais SOL e inicie de novo.");
+              return;
+            } else {
+              buyCooldown[mint] = Date.now() + 180000;
+            }
+            setStatus(msg, "error");
+          }).then(function () {
+            signing = false;
+            refreshSettings();
+            if (running && !currentOpp) setTimeout(scan, 3000);
+          });
+        }
+
+
+        function sell(pos, reason) {
+          if (signing || !activePublicKey()) return;
+          if (pos.wallet !== activePublicKey()) {
+            setStatus("Posição em $" + pos.symbol + " é de outra carteira (" + shortAddr(pos.wallet) + "). Volte para aquela carteira para o bot vender.", "warn");
+            return;
+          }
+          signing = true;
+          refreshSettings();
+          setStatus(reason + " em $" + pos.symbol + " (" + (pos.pnlPct != null ? pos.pnlPct.toFixed(1).replace(".", ",") + "%" : "") +
+            "). Montando a venda e " + (walletMode === "auto" ? "assinando com a carteira dedicada do bot…" : "chamando sua assinatura na Phantom…"), "running");
+          tokenBalance(pos.mint).then(function (tb) {
+            var current = BigInt(tb.raw);
+            if (current <= 0n) {
+              positions = positions.filter(function (x) { return x !== pos; });
+              renderPositions();
+              throw new Error("Você não tem mais $" + pos.symbol + " nesta carteira. Posição removida do monitoramento.");
+            }
+            var amount = BigInt(pos.rawAmount) < current ? pos.rawAmount : tb.raw;
+            var quoteUrl = "https://lite-api.jup.ag/swap/v1/quote?inputMint=" + pos.mint +
+              "&outputMint=" + SOL_MINT + "&amount=" + amount + "&slippageBps=300";
+            return fetchJson(quoteUrl);
+          }).then(function (quote) {
+            var impact = parseFloat(quote.priceImpactPct || "0");
+            if (isFinite(impact) && impact > 10) {
+              throw new Error("Impacto de preço da venda alto demais (" + impact.toFixed(2).replace(".", ",") + "%). Venda adiada; sigo monitorando.");
+            }
+            return buildSwapTx(quote);
+          }).then(function (tx) {
+            setStatus(walletMode === "auto"
+              ? "Assinando a venda de $" + pos.symbol + " com a carteira dedicada do bot…"
+              : "Confira na Phantom e assine a venda de $" + pos.symbol + ". Sem assinar, nada é vendido.", "running");
+            return signAndSend(tx);
+          }).then(function (signature) {
+            setStatus("Venda assinada e enviada. Aguardando confirmação da rede…", "running");
+            return confirmSignature(signature).then(function (state) {
+              if (state === "failed") throw new Error("A transação de venda falhou na rede. Posição mantida e monitorada.");
+              return { signature: signature, state: state };
+            });
+          }).then(function (res) {
+            positions = positions.filter(function (x) { return x !== pos; });
+            renderPositions();
+            txCard(res.state === "confirmed" ? "Venda confirmada" : "Venda enviada",
+              "$" + pos.symbol + " vendido por " + reason.toLowerCase() +
+              (pos.pnlPct != null ? " (" + (pos.pnlPct > 0 ? "+" : "") + pos.pnlPct.toFixed(1).replace(".", ",") + "% desde a entrada)" : "") +
+              (res.state === "confirmed" ? ", confirmado na rede." : ". A confirmação demorou — confira no Solscan."),
+              res.signature);
+            setStatus("Posição em $" + pos.symbol + " encerrada." + (running ? " Bot segue varrendo." : ""), "running");
+            loadBalance().catch(function () {});
+          }).catch(function (e) {
+            var msg = (e && e.message) || String(e);
+            if (e && e.code === 4001) {
+              msg = "Assinatura de venda recusada na Phantom. Nada foi vendido; tento de novo em 5 minutos se continuar no gatilho.";
+              pos.sellCooldownUntil = Date.now() + 300000;
+            } else {
+              pos.sellCooldownUntil = Date.now() + 180000;
+            }
+            setStatus(msg, "warn");
+          }).then(function () {
+            signing = false;
+            refreshSettings();
+            if (running) setTimeout(scan, 3000);
+          });
+        }
+
+        function monitorPositions() {
+          if (!positions.length || signing || monitoring || !activePublicKey()) return;
+          monitoring = true;
+          var mints = positions.map(function (pos) { return pos.mint; }).join(",");
+          Promise.all([
+            fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + mints).catch(function () { return { pairs: [] }; }),
+            loadBalance().catch(function () {})
+          ]).then(function (res) {
+            var best = {};
+            (res[0].pairs || []).forEach(function (pr) {
+              if (pr.chainId !== "solana" || !pr.baseToken) return;
+              var cur = best[pr.baseToken.address];
+              var liq = (pr.liquidity && pr.liquidity.usd) || 0;
+              if (!cur || liq > ((cur.liquidity && cur.liquidity.usd) || 0)) best[pr.baseToken.address] = pr;
+            });
+            var totalValue = 0;
+            positions.forEach(function (pos) {
+              var pr = best[pos.mint];
+              var price = pr ? parseFloat(pr.priceUsd) : NaN;
+              if (isFinite(price) && pos.entryPriceUsd > 0) {
+                var ui = Number(pos.rawAmount) / Math.pow(10, pos.decimals);
+                pos.currentValueUsd = ui * price;
+                pos.pnlPct = (price / pos.entryPriceUsd - 1) * 100;
+                totalValue += pos.currentValueUsd;
+              }
+            });
+            renderPositions();
+            var walletValue = (balanceSol != null && solPriceUsd ? balanceSol * solPriceUsd : 0) + totalValue;
+            var now = Date.now();
+            for (var i = 0; i < positions.length; i++) {
+              var pos = positions[i];
+              if (pos.pnlPct == null || pos.sellCooldownUntil > now) continue;
+              if (pos.pnlPct >= TAKE_PROFIT_PCT) { sell(pos, "Take profit (+" + TAKE_PROFIT_PCT + "%)"); return; }
+              if (pos.pnlPct <= STOP_LOSS_PCT) { sell(pos, "Stop loss (" + STOP_LOSS_PCT + "%)"); return; }
+              if (spentUsd > 0 && walletValue >= targetUsd) { sell(pos, "Meta de " + fmtUsd(targetUsd) + " atingida"); return; }
+            }
+          }).catch(function () {}).then(function () { monitoring = false; });
+        }
+
+        /* ---------- Ligar / pausar ---------- */
+
+        function startBot() {
+          if (running || connecting) return;
+          if (!refreshSettings()) {
+            setStatus("Confira os valores acima: valor por operação, teto por dia e meta precisam ser positivos, e o teto não pode ser menor que o valor por operação.", "warn");
+            return;
+          }
+          if (!botKeypair) {
+            setStatus("Crie a carteira do bot (ou importe a chave dela) para começar.", "warn");
+            $("createWalletBtn").scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+          if (backupPending) {
+            setStatus("Guarde a chave privada offline e confirme para liberar o depósito e a operação.", "warn");
+            $("backupWrap").scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+          if (spentUsd + tradeUsd > dailyCapUsd) {
+            setStatus("Teto de " + fmtUsd(dailyCapUsd) + " já atingido nesta sessão. Aumente o teto ou volte amanhã.", "warn");
+            return;
+          }
+          connecting = true;
+          startBtn.disabled = true;
+          startBtn.textContent = "CONFERINDO SALDO…";
+          loadBalance().then(function () {
+            connecting = false;
+            var neededUsd = tradeUsd + (solPriceUsd ? 0.005 * solPriceUsd : 1);
+            if (balanceSol == null || !solPriceUsd || balanceSol * solPriceUsd < neededUsd) {
+              startBtn.disabled = false;
+              startBtn.textContent = "INICIAR OPERAÇÃO";
+              setStatus("Saldo da carteira do bot insuficiente para operar " + fmtUsd(tradeUsd) +
+                " mais as taxas. Deposite SOL no endereço acima (QR ou Phantom) e inicie de novo.", "warn");
+              $("botReady").scrollIntoView({ behavior: "smooth", block: "center" });
+              return;
+            }
+            running = true;
+            startBtn.disabled = true;
+            startBtn.textContent = "BOT OPERANDO";
+            pauseBtn.disabled = false;
+            setStatus("Bot operando sozinho com a carteira dele (" + shortAddr(activePublicKey()) +
+              "), dentro dos limites. Aperte PAUSAR BOT para parar novas entradas.", "running");
+            scan();
+            scanTimer = setInterval(scan, SCAN_EVERY_MS);
+          }).catch(function () {
+            connecting = false;
+            startBtn.disabled = false;
+            startBtn.textContent = "INICIAR OPERAÇÃO";
+            setStatus("Não consegui ler o saldo da carteira do bot agora. Confira a conexão e tente de novo.", "error");
+          });
+        }
+
+        function pauseBot(message) {
+          running = false;
+          if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+          startBtn.disabled = false;
+          startBtn.textContent = "INICIAR OPERAÇÃO";
+          pauseBtn.disabled = true;
+          signBtn.disabled = true;
+          setStatus(message || (positions.length ? "Bot pausado para novas entradas. Posições abertas seguem monitoradas e vendem sozinhas no take profit/stop." : "Bot pausado. Nenhuma varredura nem compra acontece até você iniciar de novo."), "warn");
+        }
+
+        startBtn.addEventListener("click", startBot);
+        pauseBtn.addEventListener("click", function () { pauseBot(); });
+        signBtn.addEventListener("click", buy);
+        ["tradeInput", "capInput", "targetInput"].forEach(function (id) {
+          $(id).addEventListener("input", refreshSettings);
+          $(id).addEventListener("change", refreshSettings);
+        });
+        document.querySelectorAll(".chip").forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            $("tradeInput").value = chip.getAttribute("data-trade");
+            refreshSettings();
+          });
+        });
+
+
+        /* ---------- Carteira automática dedicada (avançado, só em memória) ---------- */
+
+        function adoptBotKeypair(kp, generated) {
+          botKeypair = kp;
+          backupPending = !!generated;
+          backupSeen = false;
+          balanceSol = null;
+          withdrawArmed = false;
+          if (generated) {
+            $("botSecretOut").value = base58Encode(kp.secretKey);
+            $("botSecretOut").type = "password";
+            $("toggleSecretBtn").textContent = "Mostrar chave";
+            $("confirmBackupBtn").disabled = true;
+          } else {
+            $("botSecretOut").value = "";
+          }
+          renderBotWallet();
+          renderBalance();
+          refreshSettings();
+          if (generated) {
+            setStatus("Carteira do bot criada. Guarde a chave privada offline para liberar o depósito.", "warn");
+            $("backupWrap").scrollIntoView({ behavior: "smooth", block: "center" });
+          } else {
+            setStatus("Carteira do bot importada: " + shortAddr(activePublicKey()) +
+              ". Confira o saldo, deposite se precisar e aperte INICIAR OPERAÇÃO.", "");
+            loadBalance().catch(function () {});
+          }
+        }
+
+        function wipeBotKey() {
+          var hadPosition = positions.some(function (pos) { return botKeypair && pos.wallet === botKeypair.publicKey.toString(); });
+          if (running) pauseBot("Bot pausado: chave apagada da memória.");
+          botKeypair = null;
+          backupPending = false;
+          backupSeen = false;
+          balanceSol = null;
+          qrForAddress = null;
+          $("botSecretOut").value = "";
+          $("importKeyInput").value = "";
+          renderBotWallet();
+          refreshSettings();
+          setStatus("Chave apagada da memória desta página. " +
+            (readVault() ? "Desbloqueie com sua senha para operar de novo." : "Para operar de novo, importe a chave guardada offline.") +
+            (hadPosition ? " Atenção: há posição aberta nessa carteira sem venda automática até importar a chave de novo." : ""), "warn");
+        }
+
+        $("createWalletBtn").addEventListener("click", function () {
+          if (readVault() && !overwriteArmed) {
+            overwriteArmed = true;
+            this.textContent = "CRIAR NOVA E SUBSTITUIR O COFRE";
+            setStatus("Já existe um cofre neste aparelho. Criar outra carteira substitui o cofre salvo — só continue se tiver o backup da carteira atual. Toque de novo para confirmar, ou desbloqueie com sua senha acima.", "warn");
+            return;
+          }
+          overwriteArmed = false;
+          this.textContent = "CRIAR CARTEIRA DO BOT";
+          if (!window.solanaWeb3 || !window.solanaWeb3.Keypair) {
+            setStatus("Biblioteca da Solana não carregou nesta página. Feche e abra de novo.", "error");
+            return;
+          }
+          adoptBotKeypair(window.solanaWeb3.Keypair.generate(), true);
+        });
+        $("importKeyBtn").addEventListener("click", function () {
+          var input = $("importKeyInput");
+          var raw = input.value.trim();
+          input.value = ""; /* tira do campo na hora; fica só na variável local */
+          if (!raw) { setStatus("Cole a chave privada da carteira dedicada primeiro.", "warn"); return; }
+          if (!window.solanaWeb3 || !window.solanaWeb3.Keypair) {
+            setStatus("Biblioteca da Solana não carregou nesta página. Feche e abra de novo.", "error");
+            return;
+          }
+          try {
+            var bytes;
+            if (raw.charAt(0) === "[") {
+              var arr = JSON.parse(raw);
+              if (!Array.isArray(arr) || !arr.every(function (n) { return Number.isInteger(n) && n >= 0 && n <= 255; })) {
+                throw new Error("formato");
+              }
+              bytes = new Uint8Array(arr);
+            } else if (/\s/.test(raw)) {
+              setStatus("Isso parece frase secreta (seed) e não é aceito aqui. Use só a chave privada de uma carteira dedicada de baixo saldo.", "error");
+              return;
+            } else {
+              bytes = base58Decode(raw);
+            }
+            var kp;
+            if (bytes.length === 64) kp = window.solanaWeb3.Keypair.fromSecretKey(bytes);
+            else if (bytes.length === 32) kp = window.solanaWeb3.Keypair.fromSeed(bytes);
+            else throw new Error("tamanho");
+            bytes.fill(0);
+            adoptBotKeypair(kp, false);
+          } catch (e) {
+            setStatus("Chave não reconhecida. Confira se é a chave privada (base58 ou lista JSON) de uma carteira dedicada — frase secreta não é aceita.", "error");
+          }
+        });
+        $("wipeKeyBtn").addEventListener("click", wipeBotKey);
+        $("toggleSecretBtn").addEventListener("click", function () {
+          var out = $("botSecretOut");
+          out.type = out.type === "password" ? "text" : "password";
+          this.textContent = out.type === "password" ? "Mostrar chave" : "Ocultar chave";
+          if (out.type === "text") { backupSeen = true; $("confirmBackupBtn").disabled = false; }
+        });
+        $("confirmBackupBtn").addEventListener("click", function () {
+          if (!backupSeen || !botKeypair) return;
+          var password = validPasswordPair("newPasswordInput", "confirmPasswordInput");
+          if (!password) return;
+          var btn = this;
+          btn.disabled = true;
+          btn.textContent = "CRIPTOGRAFANDO COFRE…";
+          saveVault(botKeypair, password).then(function () {
+            $("botSecretOut").value = "";
+            $("newPasswordInput").value = "";
+            $("confirmPasswordInput").value = "";
+            backupPending = false;
+            btn.textContent = "GUARDEI OFFLINE E CRIEI A SENHA — LIBERAR DEPÓSITO";
+            renderBotWallet();
+            setStatus("Cofre salvo neste aparelho e chave apagada da tela. Deposite SOL no endereço da carteira do bot e aperte INICIAR OPERAÇÃO. Ao voltar, desbloqueie com sua senha.", "");
+            loadBalance().catch(function () {});
+            $("botReady").scrollIntoView({ behavior: "smooth", block: "center" });
+          }).catch(function (e) {
+            btn.disabled = false;
+            btn.textContent = "GUARDEI OFFLINE E CRIEI A SENHA — LIBERAR DEPÓSITO";
+            setStatus("Não consegui salvar o cofre: " + ((e && e.message) || e), "error");
+          });
+        });
+        function copyText(text, okMsg) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { setStatus(okMsg, ""); })
+              .catch(function () { setStatus("Não consegui copiar automaticamente; copie manualmente.", "warn"); });
+          } else {
+            setStatus("Cópia automática indisponível aqui; copie manualmente.", "warn");
+          }
+        }
+        $("copyAddrBtn").addEventListener("click", function () {
+          if (botKeypair) copyText(botKeypair.publicKey.toString(), "Endereço público da carteira do bot copiado.");
+        });
+        $("copySecretBtn").addEventListener("click", function () {
+          var v = $("botSecretOut").value;
+          if (v) {
+            backupSeen = true;
+            $("confirmBackupBtn").disabled = false;
+            copyText(v, "Chave copiada. Cole só no seu cofre offline e confirme o backup.");
+          }
+        });
+
+
+
+        $("unlockBtn").addEventListener("click", function () {
+          var password = $("unlockPasswordInput").value;
+          if (!password) { setStatus("Digite sua senha para desbloquear.", "warn"); return; }
+          if (!window.solanaWeb3 || !window.solanaWeb3.Keypair) {
+            setStatus("Biblioteca da Solana não carregou nesta página. Feche e abra de novo.", "error");
+            return;
+          }
+          var btn = this;
+          btn.disabled = true;
+          btn.textContent = "DESBLOQUEANDO…";
+          unlockVault(password).then(function (kp) {
+            $("unlockPasswordInput").value = "";
+            btn.disabled = false;
+            btn.textContent = "DESBLOQUEAR CARTEIRA DO BOT";
+            adoptBotKeypair(kp, false);
+            setStatus("Carteira do bot desbloqueada: " + shortAddr(activePublicKey()) +
+              ". Confira o saldo e aperte INICIAR OPERAÇÃO.", "");
+          }).catch(function (e) {
+            btn.disabled = false;
+            btn.textContent = "DESBLOQUEAR CARTEIRA DO BOT";
+            setStatus((e && e.message) || "Não consegui desbloquear.", "error");
+          });
+        });
+        $("unlockPasswordInput").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") $("unlockBtn").click();
+        });
+        $("saveVaultBtn").addEventListener("click", function () {
+          if (!botKeypair || backupPending) return;
+          var password = validPasswordPair("saveVaultPasswordInput", "saveVaultConfirmInput");
+          if (!password) return;
+          var btn = this;
+          btn.disabled = true;
+          saveVault(botKeypair, password).then(function () {
+            $("saveVaultPasswordInput").value = "";
+            $("saveVaultConfirmInput").value = "";
+            btn.disabled = false;
+            renderBotWallet();
+            setStatus("Carteira salva no cofre deste aparelho. Ao voltar, desbloqueie com sua senha.", "");
+          }).catch(function (e) {
+            btn.disabled = false;
+            setStatus("Não consegui salvar o cofre: " + ((e && e.message) || e), "error");
+          });
+        });
+        $("deleteVaultBtn").addEventListener("click", function () {
+          if (!deleteVaultArmed) {
+            deleteVaultArmed = true;
+            this.textContent = "CONFIRMAR: APAGAR COFRE DESTE APARELHO";
+            setStatus("Apagar o cofre remove a carteira salva deste aparelho. Sem o backup offline da chave, o saldo fica inacessível. Toque de novo só se tiver o backup.", "warn");
+            return;
+          }
+          deleteVaultArmed = false;
+          this.textContent = "Apagar cofre deste aparelho";
+          try { localStorage.removeItem(VAULT_KEY); } catch (e) {}
+          renderBotWallet();
+          setStatus("Cofre apagado deste aparelho. Para operar, crie uma carteira nova ou importe o backup da chave.", "warn");
+        });
+        $("lockBtn").addEventListener("click", function () {
+          wipeBotKey();
+          if (readVault()) setStatus("Carteira bloqueada. Digite sua senha para desbloquear de novo.", "warn");
+        });
+
+        /* ---------- Depósito da Phantom e saque para a Phantom ---------- */
+
+        function parseSolInput(id) {
+          var v = parseFloat(String($(id).value).replace(",", "."));
+          return isFinite(v) && v > 0 ? v : NaN;
+        }
+        function solText(v) {
+          return v.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + " SOL";
+        }
+        function buildTransfer(fromAddr, toAddr, lamports) {
+          return rpcCall("getLatestBlockhash", [{ commitment: "confirmed" }]).then(function (res) {
+            var tx = new window.solanaWeb3.Transaction();
+            tx.feePayer = new window.solanaWeb3.PublicKey(fromAddr);
+            tx.recentBlockhash = res.value.blockhash;
+            tx.add(window.solanaWeb3.SystemProgram.transfer({
+              fromPubkey: new window.solanaWeb3.PublicKey(fromAddr),
+              toPubkey: new window.solanaWeb3.PublicKey(toAddr),
+              lamports: lamports
+            }));
+            return tx;
+          });
+        }
+
+        $("connectPhantomBtn").addEventListener("click", function () {
+          provider = getProvider();
+          if (!provider) {
+            $("noWallet").hidden = false;
+            $("noWallet").scrollIntoView({ behavior: "smooth", block: "center" });
+            setStatus("Phantom não detectada aqui. Deposite pelo app escaneando o QR ou abra esta página no navegador da Phantom.", "warn");
+            return;
+          }
+          connect(false).then(function () {
+            renderBotWallet();
+            setStatus("Phantom conectada (" + shortAddr(publicKey) + ") só para depósito e saque. O bot opera com a carteira dele.", "");
+          }).catch(function (e) {
+            setStatus(e && e.code === 4001 ? "Conexão recusada na Phantom." : "Não consegui conectar a Phantom: " + ((e && e.message) || e), "warn");
+          });
+        });
+
+        $("depositPhantomBtn").addEventListener("click", function () {
+          if (transferring || !botKeypair || backupPending) return;
+          var amountSol = parseSolInput("depositSolInput");
+          if (!isFinite(amountSol)) { setStatus("Informe quanto SOL quer depositar na carteira do bot.", "warn"); return; }
+          provider = getProvider();
+          if (!provider) {
+            $("noWallet").hidden = false;
+            $("noWallet").scrollIntoView({ behavior: "smooth", block: "center" });
+            setStatus("Phantom não detectada aqui. Envie " + solText(amountSol) + " pelo app da Phantom para o endereço de depósito acima.", "warn");
+            return;
+          }
+          if (!window.solanaWeb3) { setStatus("Biblioteca da Solana não carregou. Feche e abra a página de novo.", "error"); return; }
+          transferring = true;
+          $("depositPhantomBtn").disabled = true;
+          var lamports = Math.round(amountSol * 1000000000);
+          var ensure = publicKey ? Promise.resolve() : connect(false);
+          ensure.then(function () {
+            renderBotWallet();
+            return buildTransfer(publicKey, botKeypair.publicKey.toString(), lamports);
+          }).then(function (tx) {
+            setStatus("Confira na Phantom e assine o depósito de " + solText(amountSol) + " na carteira do bot.", "running");
+            if (typeof provider.signAndSendTransaction === "function") {
+              return provider.signAndSendTransaction(tx).then(function (r) { return (r && (r.signature || r)) || ""; });
+            }
+            return provider.signTransaction(tx).then(function (signed) {
+              return rpcCall("sendTransaction", [bytesToBase64(signed.serialize()), { encoding: "base64", maxRetries: 3 }]);
+            });
+          }).then(function (signature) {
+            setStatus("Depósito enviado. Aguardando confirmação da rede…", "running");
+            return confirmSignature(signature).then(function (state) {
+              if (state === "failed") throw new Error("O depósito falhou na rede. Nada saiu da sua Phantom.");
+              txCard(state === "confirmed" ? "Depósito confirmado" : "Depósito enviado",
+                solText(amountSol) + " depositados na carteira do bot" +
+                (state === "confirmed" ? " e confirmados na rede." : ". A confirmação demorou — confira no Solscan.") +
+                " Agora é só apertar INICIAR OPERAÇÃO.", signature);
+              setStatus("Depósito na carteira do bot concluído. Aperte INICIAR OPERAÇÃO quando quiser.", "");
+              return loadBalance().catch(function () {});
+            });
+          }).catch(function (e) {
+            setStatus(e && e.code === 4001 ? "Depósito recusado na Phantom. Nada foi enviado." :
+              "Depósito não concluído: " + ((e && e.message) || e), "warn");
+          }).then(function () {
+            transferring = false;
+            $("depositPhantomBtn").disabled = false;
+          });
+        });
+
+        function disarmWithdraw() {
+          withdrawArmed = false;
+          var btn = $("withdrawBtn");
+          btn.className = "";
+          btn.textContent = "SACAR DA CARTEIRA DO BOT";
+        }
+        ["withdrawDestInput", "withdrawSolInput"].forEach(function (id) {
+          $(id).addEventListener("input", disarmWithdraw);
+        });
+        $("withdrawMaxBtn").addEventListener("click", function () {
+          if (balanceSol == null) { setStatus("Saldo ainda não lido. Aguarde alguns segundos.", "warn"); return; }
+          var maxSol = Math.max(0, balanceSol - 0.00001); /* folga para a taxa */
+          $("withdrawSolInput").value = maxSol.toFixed(6);
+          disarmWithdraw();
+        });
+        $("withdrawBtn").addEventListener("click", function () {
+          if (transferring || !botKeypair || backupPending) return;
+          var dest = $("withdrawDestInput").value.trim();
+          var amountSol = parseSolInput("withdrawSolInput");
+          var destKey = null;
+          try { destKey = new window.solanaWeb3.PublicKey(dest); } catch (e) { /* inválido */ }
+          if (!destKey) { setStatus("Confira o endereço da sua Phantom: ele não parece um endereço Solana válido.", "error"); return; }
+          if (dest === botKeypair.publicKey.toString()) { setStatus("Esse é o endereço da própria carteira do bot. Cole o endereço da sua Phantom.", "warn"); return; }
+          if (!isFinite(amountSol)) { setStatus("Informe quanto SOL quer sacar.", "warn"); return; }
+          if (balanceSol != null && amountSol + 0.000005 > balanceSol) {
+            setStatus("Saque maior que o saldo da carteira do bot (" + solText(balanceSol) + ") mais a taxa. Use o botão Tudo.", "warn");
+            return;
+          }
+          if (!withdrawArmed) {
+            withdrawArmed = true;
+            var btn = $("withdrawBtn");
+            btn.className = "armed";
+            btn.textContent = "CONFIRMAR SAQUE DE " + solText(amountSol) + " PARA " + shortAddr(dest);
+            setStatus("Confira o endereço de destino com calma e toque de novo para confirmar o saque. Novas entradas serão pausadas.", "warn");
+            return;
+          }
+          disarmWithdraw();
+          if (running) pauseBot("Bot pausado para o saque. Posições abertas seguem monitoradas.");
+          transferring = true;
+          $("withdrawBtn").disabled = true;
+          var lamports = Math.round(amountSol * 1000000000);
+          buildTransfer(botKeypair.publicKey.toString(), dest, lamports).then(function (tx) {
+            tx.sign(botKeypair);
+            setStatus("Enviando saque de " + solText(amountSol) + " para sua Phantom…", "running");
+            return rpcCall("sendTransaction", [bytesToBase64(tx.serialize()), { encoding: "base64", maxRetries: 3 }]);
+          }).then(function (signature) {
+            return confirmSignature(signature).then(function (state) {
+              if (state === "failed") throw new Error("O saque falhou na rede. O saldo continua na carteira do bot.");
+              txCard(state === "confirmed" ? "Saque confirmado" : "Saque enviado",
+                solText(amountSol) + " enviados da carteira do bot para " + shortAddr(dest) +
+                (state === "confirmed" ? ", confirmado na rede." : ". A confirmação demorou — confira no Solscan."), signature);
+              setStatus("Saque concluído para sua Phantom.", "");
+              return loadBalance().catch(function () {});
+            });
+          }).catch(function (e) {
+            setStatus("Saque não concluído: " + ((e && e.message) || e), "error");
+          }).then(function () {
+            transferring = false;
+            $("withdrawBtn").disabled = false;
+          });
+        });
+
+        /* Detecção inicial: a Phantom injeta o provider ao abrir a página. */
+        try {
+          var savedLimits = JSON.parse(localStorage.getItem(LIMITS_KEY) || "null");
+          if (savedLimits) {
+            if (savedLimits.trade > 0) $("tradeInput").value = savedLimits.trade;
+            if (savedLimits.cap > 0) $("capInput").value = savedLimits.cap;
+            if (savedLimits.target > 0) $("targetInput").value = savedLimits.target;
+          }
+        } catch (e) {}
+        provider = getProvider();
+        renderBotWallet();
+        if (readVault()) setStatus("Cofre encontrado neste aparelho. Digite sua senha para desbloquear a carteira do bot.", "");
+        refreshSettings();
+        setInterval(monitorPositions, MONITOR_EVERY_MS);
+        setInterval(function () {
+          if (botKeypair && !backupPending && !signing && !transferring) loadBalance().catch(function () {});
+        }, 20000);
+        loadSolPrice().then(function () { refreshSettings(); });
+        if (provider) {
+          connect(true).then(function () { renderBotWallet(); }).catch(function () {});
+        } else {
+          var tries = 0;
+          var poll = setInterval(function () {
+            tries++;
+            provider = getProvider();
+            if (provider) {
+              clearInterval(poll);
+              refreshPill();
+              connect(true).then(function () { renderBotWallet(); }).catch(function () {});
+            } else if (tries >= 10) {
+              clearInterval(poll);
+              refreshPill();
+            }
+          }, 500);
+        }
+      })();
+    </script>
+  </body>
+</html>
