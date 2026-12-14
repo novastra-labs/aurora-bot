@@ -71,19 +71,6 @@
         -webkit-background-clip: text; background-clip: text; color: transparent;
       }
       .sub { color: var(--muted); font-size: 14px; margin-top: 5px; }
-      .pill {
-        flex: none; display: inline-flex; align-items: center; gap: 7px;
-        font-size: 13px; font-weight: 700; padding: 8px 12px; border-radius: 999px;
-        border: 1px solid var(--line); background: var(--card); color: var(--muted);
-        max-width: 46%;
-      }
-      .pill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); flex: none; }
-      .pill.ok { color: var(--emerald); }
-      .pill.ok .dot { background: var(--emerald); box-shadow: 0 0 0 4px rgba(31, 214, 138, 0.18); }
-      .pill.bad { color: var(--red); }
-      .pill.bad .dot { background: var(--red); }
-      .pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
       .card {
         background: var(--card); border: 1px solid var(--line); border-radius: 22px;
         padding: 18px;
@@ -235,7 +222,6 @@
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Carteira do bot · Solana · operação automática</div>
         </div>
-        <div class="pill" id="walletPill"><i class="dot"></i><span id="walletPillText">Sem carteira do bot</span></div>
       </header>
 
       <section class="card" aria-label="Carteira do bot">
@@ -505,7 +491,6 @@
         var LIMITS_KEY = "auroraBotLimitsV1";
 
         var $ = function (id) { return document.getElementById(id); };
-        var pill = $("walletPill"), pillText = $("walletPillText");
         var statusBox = $("status"), statusText = $("statusText");
         var startBtn = $("startBtn"), pauseBtn = $("pauseBtn"), signBtn = $("signBtn");
 
@@ -594,7 +579,6 @@
             var key = pk || p.publicKey;
             if (key) {
               publicKey = key.toString();
-              refreshPill();
               renderBalance();
               loadBalance().catch(function () {});
             }
@@ -602,7 +586,6 @@
           p.on("disconnect", function () {
             publicKey = null;
             balanceSol = null;
-            refreshPill();
             renderBalance();
             renderBotWallet();
           });
@@ -610,31 +593,17 @@
             if (!pk) {
               publicKey = null;
               balanceSol = null;
-              refreshPill();
               renderBalance();
               renderBotWallet();
               return;
             }
             publicKey = pk.toString();
             balanceSol = null;
-            refreshPill();
             renderBalance();
             renderBotWallet();
           });
         }
 
-        function refreshPill() {
-          if (botKeypair && backupPending) {
-            pill.className = "pill";
-            pillText.textContent = "Guarde a chave";
-          } else if (botKeypair) {
-            pill.className = "pill ok";
-            pillText.textContent = "Bot " + shortAddr(activePublicKey());
-          } else {
-            pill.className = "pill bad";
-            pillText.textContent = "Sem carteira";
-          }
-        }
 
         function updateSpent() {
           $("spentLine").textContent =
@@ -816,7 +785,6 @@
           }
           var dest = $("withdrawDestInput");
           if (dest && publicKey && !dest.value) dest.value = publicKey;
-          refreshPill();
         }
 
         function fetchJson(url, options) {
@@ -877,13 +845,11 @@
 
         function connect(onlyTrusted) {
           provider = getProvider();
-          refreshPill();
           if (!provider) return Promise.reject(new Error("no-wallet"));
           var opts = { onlyIfTrusted: !!onlyTrusted };
           return provider.connect(opts).then(function (resp) {
             var pk = (resp && resp.publicKey) || provider.publicKey;
             publicKey = pk ? pk.toString() : null;
-            refreshPill();
             renderBalance();
             return loadBalance().catch(function () { /* saldo tenta de novo na varredura */ });
           });
@@ -1830,11 +1796,9 @@
             provider = getProvider();
             if (provider) {
               clearInterval(poll);
-              refreshPill();
               connect(true).then(function () { renderBotWallet(); }).catch(function () {});
             } else if (tries >= 10) {
               clearInterval(poll);
-              refreshPill();
             }
           }, 500);
         }
