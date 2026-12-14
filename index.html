@@ -212,6 +212,113 @@
       #withdrawBtn { min-height: 64px; font-size: 18px; font-weight: 900; margin-top: 14px; background: var(--card-2); color: var(--text); border: 1px solid var(--line); }
       #withdrawBtn.armed { background: rgba(255, 180, 84, 0.16); color: var(--amber); border-color: rgba(255, 180, 84, 0.65); }
       .field-label { display: block; font-size: 14px; font-weight: 700; margin-top: 14px; margin-bottom: 7px; }
+      /* ---------- Apresentação: o bot aberto, operando em loop ----------
+         Mesmo padrão de cores e fonte do bot (esmeralda + violeta). */
+      .showcase {
+        background:
+          radial-gradient(90% 70% at 88% 0%, rgba(139, 124, 255, 0.28), transparent 60%),
+          radial-gradient(90% 70% at 6% 0%, rgba(31, 214, 138, 0.24), transparent 55%),
+          var(--card);
+        border: 1px solid var(--line); border-radius: 22px; padding: 18px;
+        overflow: hidden;
+      }
+      .show-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .show-head h2 { margin: 0; font-size: 21px; letter-spacing: -0.01em; line-height: 1.15; }
+      .show-head h2 .aurora {
+        background: linear-gradient(92deg, var(--emerald), var(--violet));
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .show-head p { margin: 5px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+      .loop-pill {
+        flex: none; display: inline-flex; align-items: center; gap: 7px;
+        background: var(--emerald-dark); color: var(--emerald);
+        border: 1px solid rgba(31, 214, 138, 0.55); border-radius: 999px;
+        padding: 6px 11px; font-size: 11px; font-weight: 900; letter-spacing: 0.09em;
+      }
+      .loop-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); animation: pulse 1.6s ease-in-out infinite; }
+      .show-screen {
+        margin-top: 16px; background: var(--bg-2); border: 1px solid var(--line);
+        border-radius: 18px; padding: 14px 14px 12px;
+      }
+      .show-chart { display: block; width: 100%; height: auto; }
+      .show-chart .grid-line { stroke: var(--line); stroke-width: 1; }
+      .show-chart .area { fill: rgba(31, 214, 138, 0.16); }
+      .show-chart .line {
+        fill: none; stroke: var(--emerald); stroke-width: 3;
+        stroke-linecap: round; stroke-linejoin: round;
+        stroke-dasharray: 420; stroke-dashoffset: 420;
+        animation: drawLine 9s linear infinite;
+      }
+      .show-chart .line-ghost { fill: none; stroke: var(--violet); stroke-width: 2; opacity: 0.45; stroke-linecap: round; stroke-linejoin: round; }
+      .show-chart .live-dot { fill: var(--emerald); stroke: var(--bg-2); stroke-width: 2.5; }
+      @keyframes drawLine {
+        0% { stroke-dashoffset: 420; }
+        72% { stroke-dashoffset: 0; }
+        88% { stroke-dashoffset: 0; opacity: 1; }
+        96% { opacity: 0.25; }
+        100% { stroke-dashoffset: 420; opacity: 1; }
+      }
+      .scan-rows { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+      .scan-row { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); font-weight: 700; }
+      .scan-track { height: 8px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; }
+      .scan-fill { display: block; height: 100%; border-radius: 999px; width: 20%; }
+      .scan-fill.f1 { background: linear-gradient(90deg, var(--emerald), #37e0b0); animation: scanFill 9s ease-in-out infinite; }
+      .scan-fill.f2 { background: linear-gradient(90deg, #37e0b0, var(--violet)); animation: scanFill 9s ease-in-out -3s infinite; }
+      .scan-fill.f3 { background: linear-gradient(90deg, var(--violet), var(--emerald)); animation: scanFill 9s ease-in-out -6s infinite; }
+      @keyframes scanFill {
+        0%, 100% { width: 18%; } 30% { width: 82%; } 55% { width: 46%; } 80% { width: 68%; }
+      }
+      .loop-steps {
+        list-style: none; margin: 18px 0 0; padding: 0; position: relative;
+        display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      }
+      .loop-steps::before, .loop-steps::after {
+        content: ""; position: absolute; top: 21px; height: 3px; border-radius: 999px;
+        left: 10%; right: 10%;
+      }
+      .loop-steps::before { background: var(--line); }
+      .loop-steps::after {
+        right: auto; width: calc(var(--progress, 0) * 80%);
+        background: linear-gradient(90deg, var(--emerald), var(--violet));
+        transition: width 0.7s ease;
+      }
+      .loop-step { position: relative; z-index: 1; text-align: center; color: var(--muted); }
+      .loop-step .ico {
+        width: 44px; height: 44px; margin: 0 auto; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--card-2); border: 1px solid var(--line); color: var(--muted);
+        transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease, transform 0.35s ease;
+      }
+      .loop-step .ico svg { width: 21px; height: 21px; }
+      .loop-step b { display: block; margin-top: 7px; font-size: 12px; line-height: 1.2; font-weight: 800; }
+      .loop-step.done { color: var(--violet); }
+      .loop-step.done .ico { color: var(--violet); border-color: rgba(139, 124, 255, 0.6); }
+      .loop-step.active { color: var(--emerald); }
+      .loop-step.active .ico {
+        background: var(--emerald-dark); color: var(--emerald);
+        border-color: rgba(31, 214, 138, 0.7); transform: scale(1.14);
+        box-shadow: 0 0 0 6px rgba(31, 214, 138, 0.14);
+      }
+      .show-status {
+        display: flex; gap: 10px; align-items: flex-start; margin-top: 16px;
+        background: var(--card-2); border: 1px solid var(--line); border-radius: 16px;
+        padding: 12px 14px; font-size: 14.5px; line-height: 1.45; min-height: 48px;
+      }
+      .show-status .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--emerald); flex: none; margin-top: 5px; animation: pulse 1.6s ease-in-out infinite; }
+      .show-status span { transition: opacity 0.25s ease; }
+      .show-status span.fading { opacity: 0; }
+      @media (max-width: 420px) {
+        .scan-row { grid-template-columns: 104px 1fr; }
+        .loop-step b { font-size: 11px; }
+        .loop-step .ico { width: 40px; height: 40px; }
+        .loop-steps::before, .loop-steps::after { top: 19px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .loop-pill i, .show-status .dot, .show-chart .line, .scan-fill { animation: none; }
+        .show-chart .line { stroke-dashoffset: 0; }
+        .scan-fill { width: 62%; }
+        .loop-steps::after, .loop-step .ico, .show-status span { transition: none; }
+      }
       [hidden] { display: none !important; }
     </style>
   </head>
@@ -223,6 +330,63 @@
           <div class="sub">Carteira do bot · Solana · operação automática</div>
         </div>
       </header>
+
+      <section class="showcase" aria-label="Apresentação do bot operando em loop">
+        <div class="show-head">
+          <div>
+            <h2>O bot <span class="aurora">aberto, operando</span></h2>
+            <p>É este mesmo bot, aberto aqui na página: ele repete o ciclo sozinho, dentro dos valores e limites que você definir abaixo.</p>
+          </div>
+          <span class="loop-pill"><i></i>EM LOOP</span>
+        </div>
+
+        <div class="show-screen" aria-hidden="true">
+          <svg class="show-chart" viewBox="0 0 320 118" role="presentation" focusable="false">
+            <line class="grid-line" x1="0" y1="28" x2="320" y2="28"></line>
+            <line class="grid-line" x1="0" y1="58" x2="320" y2="58"></line>
+            <line class="grid-line" x1="0" y1="88" x2="320" y2="88"></line>
+            <path class="area" d="M4 96 L44 84 L78 90 L112 66 L146 74 L180 48 L214 56 L248 34 L282 42 L316 18 L316 112 L4 112 Z"></path>
+            <path class="line-ghost" d="M4 104 L52 98 L96 102 L140 86 L184 90 L228 72 L272 76 L316 58"></path>
+            <path class="line" id="showLine" d="M4 96 L44 84 L78 90 L112 66 L146 74 L180 48 L214 56 L248 34 L282 42 L316 18"></path>
+            <circle class="live-dot" r="6">
+              <animateMotion dur="9s" repeatCount="indefinite" path="M4 96 L44 84 L78 90 L112 66 L146 74 L180 48 L214 56 L248 34 L282 42 L316 18"></animateMotion>
+            </circle>
+          </svg>
+          <div class="scan-rows">
+            <div class="scan-row"><span>Liquidez</span><span class="scan-track"><span class="scan-fill f1"></span></span></div>
+            <div class="scan-row"><span>Volume (1h)</span><span class="scan-track"><span class="scan-fill f2"></span></span></div>
+            <div class="scan-row"><span>Fluxo de compras</span><span class="scan-track"><span class="scan-fill f3"></span></span></div>
+          </div>
+        </div>
+
+        <ol class="loop-steps" id="loopSteps">
+          <li class="loop-step active">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5 21 21"></path></svg></span>
+            <b>Varre</b>
+          </li>
+          <li class="loop-step">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-8M21 19H3"></path></svg></span>
+            <b>Decide</b>
+          </li>
+          <li class="loop-step">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"></path></svg></span>
+            <b>Compra</b>
+          </li>
+          <li class="loop-step">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
+            <b>Acompanha</b>
+          </li>
+          <li class="loop-step">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-9.5 9.5L5 11"></path><path d="M20 13v7H4"></path></svg></span>
+            <b>Vende</b>
+          </li>
+        </ol>
+
+        <div class="show-status">
+          <i class="dot"></i>
+          <span id="showStatusText">Varrendo tokens reais da Solana: liquidez, volume, idade do par e fluxo de compras.</span>
+        </div>
+      </section>
 
       <section class="card" aria-label="Carteira do bot">
         <div class="label">Carteira do bot</div>
@@ -1802,6 +1966,43 @@
             }
           }, 500);
         }
+      })();
+    </script>
+    <script>
+      /* Apresentação em loop: só anima o ciclo varre → decide → compra →
+         acompanha → vende. Não opera, não lê carteira e não mostra valores. */
+      (function () {
+        "use strict";
+        var stepsBox = document.getElementById("loopSteps");
+        var statusText = document.getElementById("showStatusText");
+        if (!stepsBox || !statusText) return;
+        var steps = stepsBox.querySelectorAll(".loop-step");
+        var texts = [
+          "Varrendo tokens reais da Solana: liquidez, volume, idade do par e fluxo de compras.",
+          "Decidindo pelo score e pelos filtros — só entra se passar em todos.",
+          "Comprando com a carteira do bot, no valor por operação que você definiu.",
+          "Acompanhando a posição aberta: take profit de +30% ou stop de −20%.",
+          "Vendendo sozinho ao bater o alvo ou o stop — e voltando a varrer."
+        ];
+        var current = 0;
+        function render() {
+          steps.forEach(function (step, i) {
+            step.className = "loop-step" + (i === current ? " active" : i < current ? " done" : "");
+          });
+          stepsBox.style.setProperty("--progress", steps.length > 1 ? current / (steps.length - 1) : 0);
+        }
+        render();
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        setInterval(function () {
+          if (document.hidden) return;
+          current = (current + 1) % steps.length;
+          render();
+          statusText.className = "fading";
+          setTimeout(function () {
+            statusText.textContent = texts[current];
+            statusText.className = "";
+          }, 250);
+        }, 1800);
       })();
     </script>
   </body>
