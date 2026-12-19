@@ -36,6 +36,17 @@ button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{o
 .brandRow h1 .bot{color:var(--violet2)}
 .tagline{position:relative;z-index:2;margin-top:20px;font-size:clamp(14px,4vw,19px);letter-spacing:.34em;font-weight:600;color:#e9e9f5;line-height:1.65}
 .tagline::after{content:"";display:block;width:86px;height:4px;border-radius:4px;margin-top:16px;background:linear-gradient(90deg,var(--violet2),var(--violet))}
+.startHero{position:relative;z-index:2;margin-top:30px;padding:20px;border-radius:28px;border:1.5px solid rgba(168,85,247,.55);background:linear-gradient(150deg,rgba(46,16,101,.72),rgba(10,10,22,.94));box-shadow:0 26px 50px -20px rgba(124,58,237,.85),inset 0 1px 0 rgba(255,255,255,.25)}
+.startState{display:flex;align-items:center;gap:10px;font-weight:850;font-size:16.5px;margin-bottom:14px}
+.startState i{flex:none;width:13px;height:13px;border-radius:50%;background:#8b8ba8;box-shadow:0 0 10px rgba(139,139,168,.8)}
+.startState i.on{background:var(--green2);box-shadow:0 0 14px var(--green2);animation:pulse 1.6s infinite}
+.startState i.pos{background:var(--amber);box-shadow:0 0 14px var(--amber);animation:pulse 1.6s infinite}
+#heroStartBtn{width:100%;min-height:72px;border:0;border-radius:20px;font-size:clamp(20px,5.6vw,26px);font-weight:950;letter-spacing:.02em;color:#fff;background:linear-gradient(120deg,#059669,#22c55e 45%,#7c3aed 115%);box-shadow:0 24px 44px -16px rgba(34,197,94,.75),inset 0 1px 0 rgba(255,255,255,.5)}
+#heroStartBtn:active{transform:translateY(2px)}
+#heroStartBtn.running{background:linear-gradient(120deg,#b45309,#d97706 55%,#7c3aed 130%);box-shadow:0 24px 44px -16px rgba(217,119,6,.7),inset 0 1px 0 rgba(255,255,255,.45)}
+.startHint{margin-top:12px;color:#d8d8ee;font-weight:650;font-size:14.5px;text-align:center}
+body.theme-light .startHero{background:linear-gradient(150deg,#ffffff,#efeaff)}
+body.theme-light .startHint{color:#4c3a86}
 .entryStack{position:relative;z-index:2;display:flex;flex-direction:column;gap:18px;margin-top:36px}
 .bigCard{display:flex;align-items:center;gap:20px;width:100%;text-align:left;padding:26px 24px;border-radius:28px;border:1px solid var(--line);background:linear-gradient(150deg,rgba(28,28,52,.92),rgba(10,10,22,.94));box-shadow:var(--sh);backdrop-filter:blur(10px)}
 .bigCard .ic{flex:none;width:64px;display:grid;place-items:center}
@@ -384,6 +395,11 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <h1>Aurora <span class="bot">Bot</span></h1>
         </div>
         <div class="tagline">TRADE INTELIGENTE<br>EM MEME COINS • SOLANA</div>
+        <div class="startHero" id="startHero">
+          <div class="startState"><i id="heroStateDot"></i><span id="heroBotState">● Bot parado · desbloqueie a carteira para iniciar</span></div>
+          <button id="heroStartBtn" type="button">▶ INICIAR OPERAÇÃO</button>
+          <div class="startHint" id="heroStartHint">O botão de operar fica aqui, no topo da tela Início. Toque para começar.</div>
+        </div>
         <div class="entryStack entryOnly">
           <button class="bigCard" id="heroSolana" type="button">
             <span class="ic"><svg width="58" height="44" viewBox="0 0 58 44" aria-hidden="true"><defs><linearGradient id="lgS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14f195"/><stop offset=".5" stop-color="#9945ff"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><polygon points="14,2 56,2 44,12 2,12" fill="url(#lgS)"/><polygon points="14,17 56,17 44,27 2,27" fill="url(#lgS)"/><polygon points="14,32 56,32 44,42 2,42" fill="url(#lgS)"/></svg></span>
@@ -407,7 +423,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -3201,7 +3217,7 @@ dash.innerHTML=
 '<div id="midGrid"><section class="dcard"><div class="cardHead"><h3>▥ Gráfico em Tempo Real</h3><div class="tfRow"><span class="on">1m</span><span>5m</span><span>15m</span><span>1h</span><span>4h</span><span>1d</span></div></div>'+
 '<div id="chartHead">Varrendo Pump.fun + mercado Solana…</div><canvas id="chartCanvas" width="900" height="260"></canvas><div id="chartEmpty">Sem posição/oportunidade com preço real ainda.<br>O gráfico nasce dos preços reais lidos na varredura — nada inventado.</div></section>'+
 '<section class="dcard"><div class="cardHead"><h3>🤖 Controle do Bot</h3></div><div class="botState"><b id="botStateTxt">● Bot Parado</b><span id="botStateSub">desbloqueie e inicie a operação</span></div>'+
-'<button class="ctrlBtn" id="ctrlStart">▶ Iniciar Bot</button><button class="ctrlBtn" id="ctrlPause">⏸ Pausar Bot</button><button class="ctrlBtn" id="ctrlOff">⏹ Desligar Bot</button>'+
+'<button class="ctrlBtn" id="ctrlStart">▶ INICIAR OPERAÇÃO</button><button class="ctrlBtn" id="ctrlPause">⏸ PAUSAR BOT</button><button class="ctrlBtn" id="ctrlOff">⏹ Desligar Bot</button>'+
 '<div class="strat"><b>⚙ Estratégia Atual</b><br>Scan Pump.fun recém-nascido + mercado Solana<br>Alto potencial · anti-rug · caiu 30 centavos sai · realiza no pico<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
 '<div class="agentGrid">'+
 '<section class="agentCard"><b>🛡 Guardião Anti-Rug</b><div class="agentState" id="agentRugState">● vigiando</div><div class="agentLast" id="agentRugLast">dev, holders, mint/freeze e liquidez</div></section>'+
@@ -3210,7 +3226,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -3226,6 +3242,20 @@ function openWallet(focusId){var gate=$("walletGateBtn"),panel=$("walletPanel");
 $("heroCreate").addEventListener("click",function(){openWallet("createWalletBtn")});
 $("heroSolana").addEventListener("click",function(){openWallet("walletGateBtn")});
 $("heroImport").addEventListener("click",function(){openWallet("importKeyInput")});
+$("heroStartBtn").addEventListener("click",function(){
+ var running=$("pauseBtn")&&!$("pauseBtn").disabled;
+ if(running){$("pauseBtn").click();setTimeout(sync,300);return}
+ if(!document.body.classList.contains("unlocked")){
+  var hint=$("heroStartHint");if(hint)hint.textContent="Carteira bloqueada: desbloqueie ou crie a carteira do bot abaixo e depois toque em INICIAR OPERAÇÃO.";
+  var uw=$("unlockWrap");
+  openWallet(uw&&!uw.hidden?"unlockPasswordInput":"walletGateBtn");
+  return}
+ var b=$("startBtn");
+ if(b&&b.disabled){var w=$("valuesWarn");var why=(w&&w.textContent)||"confira o valor por operação (desde US$ 0,01), o teto e a meta.";
+  var hint2=$("heroStartHint");if(hint2)hint2.textContent="Não iniciou: "+why;
+  var vw=$("valuesCard");if(vw)vw.scrollIntoView({behavior:"smooth",block:"center"});return}
+ if(b)b.click();
+ setTimeout(sync,300)});
 $("ctrlStart").addEventListener("click",function(){var b=$("startBtn");if(!b)return;if(b.disabled){var st=$("statusText"),w=$("valuesWarn");var why=(w&&w.textContent)||"confira o valor por operação (desde US$ 0,01), o teto e se a carteira está desbloqueada.";if(st)st.textContent="Não iniciou: "+why;var vw=$("valuesWarn");if(vw)vw.scrollIntoView({behavior:"smooth",block:"center"});return}b.click()});
 $("ctrlPause").addEventListener("click",function(){var b=$("pauseBtn");if(b)b.click()});
 $("ctrlOff").addEventListener("click",function(){var b=$("pauseBtn");if(b&&!b.disabled)b.click()});
@@ -3320,8 +3350,18 @@ function sync(){
   var today=new Date().toDateString();
   $("stOps").textContent=hist.filter(function(h){return h.ts&&new Date(h.ts).toDateString()===today}).length}catch(e){}
  var running=$("pauseBtn")&&!$("pauseBtn").disabled;
- $("botStateTxt").textContent=running?"● Bot Ativo":"● Bot Parado";
- $("botStateSub").textContent=running?"Operando automaticamente":"desbloqueie e inicie a operação";
+ var inPos=$("positions")&&$("positions").className.indexOf("show")>=0;
+ var unlocked=document.body.classList.contains("unlocked");
+ $("botStateTxt").textContent=inPos?"● Em posição":running?"● Bot varrendo":"● Bot Parado";
+ $("botStateSub").textContent=inPos?"monitorando a saída da posição":running?"Operando automaticamente":"desbloqueie e inicie a operação";
+ var hb=$("heroStartBtn"),hs=$("heroBotState"),hd=$("heroStateDot"),hh=$("heroStartHint");
+ if(hb&&hs){
+  hb.textContent=running?"⏸ PAUSAR BOT":"▶ INICIAR OPERAÇÃO";
+  hb.className=running?"running":"";
+  hs.textContent=inPos?"● Em posição · monitorando a saída":running?"● Bot varrendo · procurando entrada forte":unlocked?"● Bot parado · carteira desbloqueada":"● Bot parado · carteira bloqueada";
+  if(hd)hd.className=inPos?"pos":running?"on":"";
+  if(hh)hh.textContent=running?"Bot operando. Toque em PAUSAR BOT para parar novas entradas.":unlocked?"Carteira pronta. Toque em INICIAR OPERAÇÃO para varrer e comprar no valor definido.":"Toque em INICIAR OPERAÇÃO para desbloquear a carteira e começar.";
+ }
  var sym=($("oppSymbol")||{}).textContent||"";
  var price=parsePrice();
  if(sym&&sym!=="—"&&price){if(sym!==lastSym){pts=[];lastSym=sym}
