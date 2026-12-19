@@ -349,7 +349,7 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Carteira do bot · Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · saldo ao vivo · meta geral US$ 45 mi · saída US$ 500</div>
+          <div class="version-badge">Versão 19/12 · alto potencial · saldo ao vivo · meta geral US$ 45 mi · saída US$ 500</div>
         </div>
       </header>
 
@@ -570,9 +570,10 @@
         <div class="label">Melhor oportunidade agora</div>
         <div class="opp-head">
           <h2 id="oppSymbol">—</h2>
-          <div class="score"><span id="oppScore">0</span><span>SCORE / 100</span></div>
+          <div class="score"><span id="oppScore">0</span><span>POTENCIAL / 100</span></div>
         </div>
         <div class="opp-name" id="oppName"></div>
+        <div class="opp-name" id="oppReasons"></div>
         <div class="stats">
           <div class="stat"><b id="oppLiq">—</b><span>Liquidez</span></div>
           <div class="stat"><b id="oppVol">—</b><span>Volume (1h)</span></div>
@@ -1206,23 +1207,102 @@
           if (!t.usdPrice || !(t.usdPrice > 0)) return false;
           return true;
         }
-        function scoreNewToken(t, ageMs) {
+        /* Score de potencial de expansão (0–100): ranqueia os candidatos que
+           já passaram no anti-rug e escolhe o de maior potencial, não o
+           primeiro. Abaixo de MIN_POTENTIAL o bot continua varrendo em vez
+           de comprar qualquer um. Sinais: aceleração do volume comprador,
+           fluxo comprador forte, holders/traders crescendo, liquidez
+           crescendo, momentum saudável com FDV ainda baixo (espaço pra
+           expandir), idade ideal e distribuição dev/holders. O histórico
+           entre varreduras (8s) mede crescimento real quando disponível. */
+        var MIN_POTENTIAL = 55;
+        var scanHistory = {}; /* mint -> última leitura p/ medir crescimento */
+        function potentialScore(t, ageMs, now) {
           var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
           var st = t.stats5m || {};
           var audit = t.audit || {};
-          var sAge = clamp(1 - Math.abs(ageMs / 1000 - 30) / 60, 0, 1) * 20;
-          var sLiq = clamp((Math.log10(Math.max(t.liquidity || 1, 1)) - 3.3) / 1.2, 0, 1) * 20;
-          var ratio = (st.numBuys + st.numSells) > 0 ? st.numBuys / (st.numBuys + st.numSells) : 0.5;
-          var sFlow = clamp((ratio - 0.5) * 2, 0, 1) * 25;
-          var sVol = clamp((Math.log10(Math.max(st.buyVolume || 1, 1)) - 2.5) / 1.5, 0, 1) * 15;
-          var sDev = audit.devBalancePercentage == null ? 10 : clamp(1 - audit.devBalancePercentage / 15, 0, 1) * 20;
-          return Math.round(sAge + sLiq + sFlow + sVol + sDev);
+          var buys = st.numBuys || 0, sells = st.numSells || 0;
+          var buyVol = st.buyVolume || 0, sellVol = st.sellVolume || 0;
+          var holders = t.holderCount || 0, traders = st.numTraders || 0;
+          var liq = t.liquidity || 0;
+          var fdv = t.fdv || t.mcap || 0;
+          var change = st.priceChange || 0;
+          var ageSec = Math.max(ageMs / 1000, 1);
+          var prev = scanHistory[t.id] || null;
+          var parts = [];
+
+          /* Aceleração/intensidade do volume comprador (25): volume de compra
+             por segundo de vida + crescimento desde a última varredura. */
+          var volPerSec = buyVol / ageSec;
+          var sAccel = clamp((Math.log10(Math.max(volPerSec, 0.1)) - 0.7) / 1.6, 0, 1) * 17;
+          var accelNote = null;
+          if (prev && prev.buyVol > 0 && now > prev.at) {
+            var growth = buyVol / prev.buyVol;
+            sAccel += clamp((growth - 1) / 1.5, 0, 1) * 8;
+            if (growth >= 1.5) accelNote = "volume comprador acelerando";
+          } else {
+            sAccel += clamp(volPerSec / 60, 0, 1) * 8;
+          }
+          parts.push({ v: sAccel, max: 25, label: accelNote || "volume comprador forte" });
+
+          /* Fluxo comprador (20): proporção de compras e saldo líquido. */
+          var ratio = (buys + sells) > 0 ? buys / (buys + sells) : 0.5;
+          var netShare = (buyVol + sellVol) > 0 ? (buyVol - sellVol) / (buyVol + sellVol) : 0;
+          var sFlow = clamp((ratio - 0.5) * 2, 0, 1) * 12 + clamp(netShare, 0, 1) * 8;
+          parts.push({ v: sFlow, max: 20, label: "fluxo comprador dominante" });
+
+          /* Holders/traders crescendo (20): ritmo de entrada + crescimento. */
+          var holdersPer10s = holders / (ageSec / 10);
+          var sHolders = clamp(holdersPer10s / 6, 0, 1) * 10 + clamp(traders / 25, 0, 1) * 5;
+          var holdersNote = null;
+          if (prev && holders > prev.holders) {
+            sHolders += clamp((holders - prev.holders) / 10, 0, 1) * 5;
+            holdersNote = "holders crescendo";
+          } else {
+            sHolders += clamp(holders / 40, 0, 1) * 5;
+          }
+          parts.push({ v: sHolders, max: 20, label: holdersNote || "muitos holders entrando" });
+
+          /* Liquidez (15): nível saudável p/ tamanho e crescimento. */
+          var sLiq = clamp((Math.log10(Math.max(liq, 1)) - 3.3) / 1.2, 0, 1) * 10;
+          var liqNote = null;
+          if (prev && prev.liq > 0 && liq > prev.liq) {
+            sLiq += clamp((liq / prev.liq - 1) / 0.8, 0, 1) * 5;
+            if (liq >= prev.liq * 1.3) liqNote = "liquidez crescendo";
+          } else if (fdv > 0) {
+            sLiq += clamp((liq / fdv) / 0.35, 0, 1) * 5;
+          }
+          parts.push({ v: sLiq, max: 15, label: liqNote || "liquidez saudável" });
+
+          /* Momentum saudável + espaço pra expandir (10): subindo sem já ter
+             explodido; FDV baixo = mais caminho até a meta. */
+          var sMom = change >= 5 && change <= 120 ? 6 : change > 120 && change <= 300 ? 3 : change >= 0 ? 4 : 1;
+          var sFdv = fdv > 0 ? clamp(1 - (Math.log10(fdv) - 3.7) / 1.5, 0, 1) * 4 : 0;
+          parts.push({ v: sMom + sFdv, max: 10, label: fdv > 0 && fdv < 40000 ? "FDV baixo, espaço pra expandir" : "momentum saudável" });
+
+          /* Idade ideal + distribuição (10). */
+          var sAge = clamp(1 - Math.abs(ageSec - 35) / 55, 0, 1) * 5;
+          var sDist = audit.devBalancePercentage == null ? 2.5
+            : clamp(1 - audit.devBalancePercentage / 15, 0, 1) * 3;
+          if (audit.topHoldersPercentage != null) {
+            sDist += clamp(1 - audit.topHoldersPercentage / 55, 0, 1) * 2;
+          } else { sDist += 1; }
+          parts.push({ v: sAge + sDist, max: 10, label: "distribuição saudável" });
+
+          scanHistory[t.id] = { at: now, buyVol: buyVol, holders: holders, liq: liq };
+          var total = parts.reduce(function (a, x) { return a + x.v; }, 0);
+          var reasons = parts.slice()
+            .sort(function (a, b) { return (b.v / b.max) - (a.v / a.max); })
+            .filter(function (x) { return x.v / x.max >= 0.45; })
+            .slice(0, 3)
+            .map(function (x) { return x.label; });
+          return { score: Math.round(clamp(total, 0, 100)), reasons: reasons };
         }
 
         function scan() {
           if (!running || scanning || signing) return Promise.resolve();
           scanning = true;
-          setStatus("Varrendo tokens criados há ~30s (auditoria anti-rug, liquidez e fluxo)…", "running");
+          setStatus("Varrendo tokens criados há ~30s (anti-rug + potencial de expansão, mínimo " + MIN_POTENTIAL + "/100)…", "running");
           return fetchJson("https://lite-api.jup.ag/tokens/v2/recent").then(function (list) {
             if (!running) return;
             var now = Date.now();
@@ -1232,9 +1312,10 @@
               .filter(function (e) { return passesNewTokenFilters(e.token, e.ageMs); })
               .map(function (e) {
                 var t = e.token, st = t.stats5m || {};
+                var pot = potentialScore(t, e.ageMs, now);
                 return {
                   mint: t.id, symbol: t.symbol || "?", name: t.name || "",
-                  score: scoreNewToken(t, e.ageMs), ageMs: e.ageMs,
+                  score: pot.score, reasons: pot.reasons, ageMs: e.ageMs,
                   liquidity: t.liquidity || 0,
                   volume5m: (st.buyVolume || 0) + (st.sellVolume || 0),
                   buys: st.numBuys || 0, sells: st.numSells || 0,
@@ -1246,14 +1327,14 @@
               if (!running) return;
               logOp("scan", "Varredura (tokens ~30s): " + all.length + " recém-criados analisados, " +
                 ranked.length + " passaram no anti-rug" +
-                (ranked.length ? " (melhor score " + ranked[0].score + "/100: $" + ranked[0].symbol +
-                  ", " + Math.round(ranked[0].ageMs / 1000) + "s de idade)" : "") + ".");
+                (ranked.length ? " (maior potencial " + ranked[0].score + "/100: $" + ranked[0].symbol +
+                  (ranked[0].reasons.length ? " — " + ranked[0].reasons.join(", ") : "") + ")" : "") + ".");
               var eligible = ranked.filter(function (e) {
                 if (positions.some(function (pos) { return pos.mint === e.mint; })) return false;
                 if (buyCooldown[e.mint] && buyCooldown[e.mint] > Date.now()) return false;
                 return true;
               });
-              if (eligible.length && eligible[0].score >= 35) {
+              if (eligible.length && eligible[0].score >= MIN_POTENTIAL) {
                 showOpportunity(eligible[0]);
                 if (spentUsd + tradeUsd > dailyCapUsd) {
                   pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas (meta ou saída preditiva).");
@@ -1263,7 +1344,7 @@
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta (meta " + fmtUsd(targetUsd) + " ou saída preditiva se o fluxo virar) e varrendo tokens novos — próxima varredura em 8s." : "Nenhum token de ~30s passou no anti-rug agora. Continuando — próxima varredura em 8s.", "running");
+                setStatus(positions.length ? "Monitorando posição aberta (meta " + fmtUsd(targetUsd) + " ou saída preditiva se o fluxo virar) e varrendo alto potencial — próxima varredura em 8s." : (eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (8s)." : "Nenhum token de ~30s passou no anti-rug agora. Continuando — próxima varredura em 8s."), "running");
               }
             });
           }).catch(function (e) {
@@ -1279,6 +1360,8 @@
           $("oppSymbol").textContent = "$" + entry.symbol;
           $("oppName").textContent = entry.name + " · token novo (~" + Math.round(entry.ageMs / 1000) + "s) · anti-rug ok (risco nunca é zero)";
           $("oppScore").textContent = entry.score;
+          $("oppReasons").textContent = "Potencial " + entry.score + "/100" +
+            (entry.reasons && entry.reasons.length ? ": " + entry.reasons.join(", ") + "." : ".");
           $("oppLiq").textContent = fmtCompactUsd(entry.liquidity);
           $("oppVol").textContent = fmtCompactUsd(entry.volume5m);
           $("oppAge").textContent = Math.round(entry.ageMs / 1000) + "s";
@@ -1291,10 +1374,12 @@
           $("oppSolscan").href = "https://solscan.io/token/" + entry.mint;
           $("opp").className = "card show";
           refreshSettings();
-          logOp("scan", "Oportunidade: $" + entry.symbol + " (" + Math.round(entry.ageMs / 1000) + "s de idade, score " +
-            entry.score + "/100, liquidez " + fmtCompactUsd(entry.liquidity) + "). Comprando " + fmtUsd(tradeUsd) +
+          logOp("scan", "Oportunidade de alto potencial: $" + entry.symbol + " (" + Math.round(entry.ageMs / 1000) +
+            "s de idade, potencial " + entry.score + "/100" +
+            (entry.reasons && entry.reasons.length ? ": " + entry.reasons.join(", ") : "") +
+            ", liquidez " + fmtCompactUsd(entry.liquidity) + "). Comprando " + fmtUsd(tradeUsd) +
             " em SOL — meta " + fmtUsd(targetUsd) + ", com saída preditiva se o fluxo virar contra…");
-          setStatus("Token novo $" + entry.symbol + " passou no anti-rug. Comprando " + fmtUsd(tradeUsd) + " com a carteira do bot…", "running");
+          setStatus("Token novo $" + entry.symbol + " passou no anti-rug com potencial " + entry.score + "/100. Comprando " + fmtUsd(tradeUsd) + " com a carteira do bot…", "running");
         }
 
         /* ---------- Compra via Jupiter, assinada na Phantom ---------- */
