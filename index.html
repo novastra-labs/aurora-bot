@@ -543,7 +543,7 @@ img,svg,canvas,video{max-width:100%}
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · encaixe mobile · visual premium · 3 agentes · cofre · aposta fixa US$ 5</div>
+          <div class="version-badge">Versão 19/12 · entrada livre desde US$ 0,01 · visual premium · 3 agentes · cofre</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -719,6 +719,9 @@ img,svg,canvas,video{max-width:100%}
       <section class="card" id="valuesCard" aria-label="Valores da operação">
         <div class="label">Valores da operação</div>
         <div class="chips" role="group" aria-label="Valor rápido por operação">
+          <button class="chip" type="button" data-trade="0.01">US$ 0,01</button>
+          <button class="chip" type="button" data-trade="0.10">US$ 0,10</button>
+          <button class="chip" type="button" data-trade="1">US$ 1</button>
           <button class="chip active" type="button" data-trade="5">US$ 5</button>
           <button class="chip" type="button" data-trade="10">US$ 10</button>
           <button class="chip" type="button" data-trade="15">US$ 15</button>
@@ -728,11 +731,11 @@ img,svg,canvas,video{max-width:100%}
         <div class="fields">
           <div class="field" id="tradeField">
             <label for="tradeInput">por operação</label>
-            <div class="input-row"><span class="prefix">US$</span><input id="tradeInput" type="number" inputmode="decimal" min="1" step="1" value="5" /></div>
+            <div class="input-row"><span class="prefix">US$</span><input id="tradeInput" type="number" inputmode="decimal" min="0.01" step="0.01" value="5" /></div>
           </div>
           <div class="field" id="capField">
             <label for="capInput">teto por dia</label>
-            <div class="input-row"><span class="prefix">US$</span><input id="capInput" type="number" inputmode="decimal" min="1" step="5" value="100" /></div>
+            <div class="input-row"><span class="prefix">US$</span><input id="capInput" type="number" inputmode="decimal" min="0.01" step="0.01" value="100" /></div>
           </div>
           <div class="field" id="targetField">
             <label for="targetInput">sair quando a posição valer</label>
@@ -744,7 +747,7 @@ img,svg,canvas,video{max-width:100%}
           </div>
         </div>
         <div class="warn-line" id="valuesWarn" role="alert"></div>
-        <div class="addr" id="nextTradeLine" style="margin-top:12px">Aposta fixa: cada operação usa exatamente o valor configurado (padrão US$ 5) e nunca consome o restante do saldo da carteira. Uma posição por vez; nova compra só depois da venda confirmada.</div>
+        <div class="addr" id="nextTradeLine" style="margin-top:12px">Entrada livre: digite qualquer valor a partir de US$ 0,01 — cada operação usa exatamente o valor que você definiu e nunca consome o restante do saldo da carteira. Uma posição por vez; nova compra só depois da venda confirmada.</div>
         <div class="addr" id="spentLine" style="margin-top:12px">Comprado nesta sessão: US$ 0 de US$ 100. Reabrir a página zera este contador — respeite o teto de US$ 100 no dia.</div>
       </section>
 
@@ -1301,14 +1304,14 @@ img,svg,canvas,video{max-width:100%}
         }
 
 
-        /* REGRA DO JOE: aposta fixa. A operação usa EXATAMENTE o valor
-           configurado (padrão US$ 5), nunca percentual do saldo, nunca
-           consome o restante da carteira. Sem saldo p/ aposta+taxas: não compra. */
+        /* REGRA DO JOE: entrada livre. A operação usa EXATAMENTE o valor
+           que ele digitou (desde US$ 0,01, sem piso forçado), nunca
+           percentual do saldo, nunca consome o restante da carteira. */
         function nextTradeUsd() { return tradeUsd; }
         function renderNextTrade() {
           var line = $("nextTradeLine");
           if (!line) return;
-          line.textContent = "Aposta fixa: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, nunca mais, nunca consome o restante do saldo da carteira. Uma posição por vez; nova compra só depois da venda confirmada on-chain. Teto diário " + fmtShortUsd(dailyCapUsd) + " (soma das apostas). Meta geral " + fmtUsd(goalUsd) + ", sem promessa de atingir.";
+          line.textContent = "Entrada livre: " + fmtUsd(tradeUsd) + " por operação — exatamente o valor que você definiu, nunca mais, nunca consome o restante do saldo da carteira. Uma posição por vez; nova compra só depois da venda confirmada on-chain. Teto diário " + fmtShortUsd(dailyCapUsd) + " (soma das apostas). Meta geral " + fmtUsd(goalUsd) + ", sem promessa de atingir.";
         }
 
         function updateSpent() {
@@ -1337,11 +1340,11 @@ img,svg,canvas,video{max-width:100%}
           var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput"), goalIn = $("goalInput");
           var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn), goal = parseValue(goalIn);
           var warn = "";
-          $("tradeField").className = "field" + (t > 0 ? "" : " invalid");
+          $("tradeField").className = "field" + (t >= 0.01 ? "" : " invalid");
           $("capField").className = "field" + (c > 0 && c >= t ? "" : " invalid");
           $("targetField").className = "field" + (g > 0 ? "" : " invalid");
           $("goalField").className = "field" + (goal > 0 ? "" : " invalid");
-          if (!(t > 0)) warn = "Informe um valor por operação maior que zero.";
+          if (!(t >= 0.01)) warn = "Informe um valor por operação a partir de US$ 0,01 — qualquer valor acima disso vale, você define.";
           else if (!(c > 0)) warn = "Informe um teto por dia maior que zero.";
           else if (c < t) warn = "O teto por dia precisa ser pelo menos o valor por operação (" + fmtShortUsd(t) + ").";
           else if (!(g > 0)) warn = "Informe o valor de saída da posição maior que zero.";
@@ -1352,6 +1355,9 @@ img,svg,canvas,video{max-width:100%}
             try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal })); } catch (e) {}
             renderGoalProgress();
             renderNextTrade();
+            if (t < 0.5) {
+              warn = "Valor bem pequeno (" + fmtUsd(t) + "): as taxas da rede e o slippage podem comer boa parte da operação e a cotação pode nem fechar. A escolha é sua — o bot usa exatamente esse valor.";
+            }
             if (balanceSol != null && solPriceUsd) {
               var neededSol = nextTradeUsd() / solPriceUsd + 0.005; /* compra + reserva p/ taxas */
               if (balanceSol < neededSol) {
@@ -2014,7 +2020,7 @@ img,svg,canvas,video{max-width:100%}
         function buy() {
           if (!currentOpp || signing) return;
           if (!refreshSettings()) { setStatus("Confira os valores acima antes de assinar.", "error"); return; }
-          var amountUsd = tradeUsd; /* aposta fixa: exatamente o configurado */
+          var amountUsd = tradeUsd; /* entrada livre: exatamente o valor digitado pelo Joe */
           if (positions.length) { setStatus("Já há uma posição aberta. Nova compra só depois da venda confirmada — a aposta de " + fmtUsd(tradeUsd) + " não consome o restante do saldo.", "warn"); return; }
           if (!activePublicKey() || backupPending) { setStatus("Crie a carteira do bot, confirme o backup e deposite antes de operar.", "error"); return; }
           if (spentUsd + amountUsd > dailyCapUsd) {
@@ -2044,6 +2050,7 @@ img,svg,canvas,video{max-width:100%}
           }).then(function (price) {
             if (!price) throw new Error("Preço do SOL indisponível agora; tente de novo.");
             var lamports = Math.floor((amountUsd / price) * 1000000000);
+            if (lamports < 1) throw new Error("Valor pequeno demais para virar lamports na rede. Aumente um centavo e tente de novo.");
             if (balanceSol != null && balanceSol * 1000000000 < lamports + 5000000) {
               throw new Error("Saldo insuficiente: a compra de " + fmtUsd(amountUsd) +
                 " mais a taxa da rede passa do seu saldo de " +
@@ -2057,6 +2064,9 @@ img,svg,canvas,video{max-width:100%}
             if (isFinite(impact) && impact > 3) {
               throw new Error("Impacto de preço alto demais (" + impact.toFixed(2).replace(".", ",") +
                 "%). Compra cancelada por segurança; o bot volta a varrer.");
+            }
+            if (!quote.outAmount || quote.outAmount === "0") {
+              throw new Error("Cotação zerada para " + fmtUsd(amountUsd) + ": valor abaixo do mínimo viável deste token (taxas/slippage). O bot volta a varrer sem gastar nada.");
             }
             quoteOutAmount = quote.outAmount;
             setStatus(walletMode === "auto" ? "Cotação pronta no Jupiter. Assinando com a carteira dedicada do bot…" : "Cotação pronta no Jupiter. Chamando sua assinatura na Phantom…", "running");
@@ -2438,7 +2448,7 @@ img,svg,canvas,video{max-width:100%}
             startBtn.disabled = true;
             startBtn.textContent = "BOT OPERANDO";
             pauseBtn.disabled = false;
-            logOp("scan", "Bot iniciado: aposta fixa de " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Uma posição por vez; nova compra só após venda confirmada. Teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada por movimentação, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
+            logOp("scan", "Bot iniciado: entrada livre de " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Uma posição por vez; nova compra só após venda confirmada. Teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada por movimentação, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
             setStatus("Bot operando sozinho com a carteira dele (" + shortAddr(activePublicKey()) +
               "), dentro dos limites. Aperte PAUSAR BOT para parar novas entradas.", "running");
             scan();
@@ -2992,7 +3002,7 @@ dash.innerHTML=
 '<div class="statCard"><div class="lab">≋ Saldo Solana</div><div class="val" id="stSol">— SOL</div><div class="sub2" id="stSolUsd">desbloqueie a carteira</div></div>'+
 '<div class="statCard"><div class="lab">↗ Lucro Total</div><div class="val up" id="stGain">US$ 0,00</div><div class="sub2">ganho realizado da sessão</div></div>'+
 '<div class="statCard"><div class="lab">▣ Patrimônio Total</div><div class="val" id="stPat">—</div><div class="sub2" id="stGoal">meta geral US$ 45.000.000</div></div>'+
-'<div class="statCard"><div class="lab">⇄ Operações Hoje</div><div class="val" id="stOps">0</div><div class="sub2" id="stSpent">aposta fixa US$ 5</div></div></div>'+
+'<div class="statCard"><div class="lab">⇄ Operações Hoje</div><div class="val" id="stOps">0</div><div class="sub2" id="stSpent">entrada livre desde US$ 0,01</div></div></div>'+
 '<div id="midGrid"><section class="dcard"><div class="cardHead"><h3>▥ Gráfico em Tempo Real</h3><div class="tfRow"><span class="on">1m</span><span>5m</span><span>15m</span><span>1h</span><span>4h</span><span>1d</span></div></div>'+
 '<div id="chartHead" style="font-weight:800;margin-bottom:6px">Varrendo tokens recém-nascidos…</div><canvas id="chartCanvas" width="900" height="260"></canvas><div id="chartEmpty">Sem posição/oportunidade com preço real ainda.<br>O gráfico nasce dos preços reais lidos na varredura — nada inventado.</div></section>'+
 '<section class="dcard"><div class="cardHead"><h3>🤖 Controle do Bot</h3></div><div class="botState"><b id="botStateTxt">● Bot Parado</b><span id="botStateSub">desbloqueie e inicie a operação</span></div>'+
@@ -3005,7 +3015,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · encaixe mobile · visual premium · 3 agentes · cofre · aposta fixa US$ 5</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · entrada livre desde US$ 0,01 · visual premium · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
