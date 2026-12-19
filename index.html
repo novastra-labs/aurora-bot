@@ -164,6 +164,19 @@
       }
       #positions { display: none; }
       #positions.show { display: block; }
+      #opLogCard { display: none; }
+      #opLogCard.show { display: block; }
+      .oplog-list { display: flex; flex-direction: column; max-height: 340px; overflow-y: auto; }
+      .oplog-row { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+      .oplog-row:first-child { border-top: 0; }
+      .oplog-time { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+      .oplog-dot { flex: none; width: 9px; height: 9px; border-radius: 999px; margin-top: 6px; background: var(--muted); }
+      .oplog-dot.buy { background: var(--emerald); box-shadow: 0 0 10px rgba(31,214,138,.7); }
+      .oplog-dot.sell { background: var(--violet); box-shadow: 0 0 10px rgba(139,124,255,.7); }
+      .oplog-dot.error { background: var(--red); }
+      .oplog-dot.scan { background: #37e0b0; }
+      .oplog-body { min-width: 0; word-break: break-word; }
+      .oplog-body a { color: var(--violet); font-weight: 700; text-decoration: none; white-space: nowrap; }
       .pos-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
       .pos-row:first-of-type { border-top: 0; }
       .pos-row b { font-size: 18px; }
@@ -558,6 +571,11 @@
         <div id="positionsList"></div>
       </section>
 
+      <section class="card" id="opLogCard" aria-label="Registro de operações ao vivo">
+        <div class="label">Operações ao vivo · varreduras, compras, vendas e erros</div>
+        <div class="oplog-list" id="opLogList"></div>
+      </section>
+
       <div id="txArea"></div>
 
       <section class="card" id="withdrawCard" hidden aria-label="Sacar da carteira do bot">
@@ -606,7 +624,7 @@
         var tradeUsd = 5;
         var dailyCapUsd = 100;
         var targetUsd = 200;
-        var SCAN_EVERY_MS = 45000;
+        var SCAN_EVERY_MS = 20000;
         var MONITOR_EVERY_MS = 20000;
         var TAKE_PROFIT_PCT = 30;
         var STOP_LOSS_PCT = -20;
@@ -661,6 +679,38 @@
         function setStatus(text, kind) {
           statusText.textContent = text;
           statusBox.className = "status" + (kind ? " " + kind : "");
+        }
+        /* Registro visível de operações: o usuário vê varredura, compra, venda e erro acontecendo. */
+        function logOp(kind, text, signature) {
+          var card = $("opLogCard"), list = $("opLogList");
+          if (!card || !list) return;
+          card.className = "card show";
+          var row = document.createElement("div");
+          row.className = "oplog-row";
+          var now = new Date();
+          var pad = function (n) { return (n < 10 ? "0" : "") + n; };
+          var time = document.createElement("span");
+          time.className = "oplog-time";
+          time.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+          var dot = document.createElement("span");
+          dot.className = "oplog-dot " + (kind || "");
+          var body = document.createElement("div");
+          body.className = "oplog-body";
+          body.textContent = text;
+          if (signature) {
+            body.appendChild(document.createTextNode(" "));
+            var link = document.createElement("a");
+            link.href = "https://solscan.io/tx/" + signature;
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.textContent = "Ver no Solscan";
+            body.appendChild(link);
+          }
+          row.appendChild(time);
+          row.appendChild(dot);
+          row.appendChild(body);
+          list.insertBefore(row, list.firstChild);
+          while (list.children.length > 50) list.removeChild(list.lastChild);
         }
         function fmtUsd(v) {
           if (v == null || !isFinite(v)) return "US$ —";
@@ -1065,11 +1115,11 @@
           var volH1 = (p.volume && p.volume.h1) || 0;
           var tx = (p.txns && p.txns.h1) || { buys: 0, sells: 0 };
           var change = (p.priceChange && p.priceChange.h1) || 0;
-          if (!liq || liq < 30000) return false;                    // liquidez mínima
-          if (volH1 < 15000) return false;                          // volume real na última hora
-          if (ageMs < 30 * 60000) return false;                     // par novo demais
+          if (!liq || liq < 10000) return false;                    // liquidez mínima
+          if (volH1 < 5000) return false;                          // volume real na última hora
+          if (ageMs < 10 * 60000) return false;                     // par novo demais
           if (ageMs > 7 * 24 * 3600000) return false;               // fora da janela de memecoin
-          if (tx.buys + tx.sells < 50) return false;                // movimento de verdade
+          if (tx.buys + tx.sells < 20) return false;                // movimento de verdade
           if (tx.buys <= tx.sells) return false;                    // mais compra que venda
           if (change < -20 || change > 80) return false;            // nem queda livre, nem topo de pump
           return true;
@@ -1103,13 +1153,16 @@
                 pauseBot("Meta de " + fmtUsd(targetUsd) + " atingida no saldo. Bot pausado para proteger o ganho.");
                 return;
               }
+              logOp("scan", "Varredura concluída: " + Object.keys(bestByToken).length + " tokens analisados, " +
+                ranked.length + " passaram nos filtros" +
+                (ranked.length ? " (melhor score " + ranked[0].score + "/100: $" + (ranked[0].pair.baseToken.symbol || "?") + ")" : "") + ".");
               var eligible = ranked.filter(function (e) {
                 var m = e.pair.baseToken.address;
                 if (positions.some(function (pos) { return pos.mint === m; })) return false;
                 if (buyCooldown[m] && buyCooldown[m] > Date.now()) return false;
                 return true;
               });
-              if (eligible.length && eligible[0].score >= 55) {
+              if (eligible.length && eligible[0].score >= 40) {
                 showOpportunity(eligible[0]);
                 if (spentUsd + tradeUsd > dailyCapUsd) {
                   pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas.");
@@ -1120,11 +1173,14 @@
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta e varrendo novas oportunidades — próxima varredura em 45s." : "Nenhuma oportunidade passou no filtro conservador agora. Continuando a varredura — próxima em 45s.", "running");
+                setStatus(positions.length ? "Monitorando posição aberta e varrendo novas oportunidades — próxima varredura em 20s." : "Nenhuma oportunidade passou no filtro agora. Continuando a varredura — próxima em 20s.", "running");
               }
             });
           }).catch(function (e) {
-            if (running) setStatus("Falha na varredura: " + e.message + " Tentando de novo em 45s.", "warn");
+            if (running) {
+              logOp("error", "Falha na varredura: " + e.message + " Tentando de novo em 20s.");
+              setStatus("Falha na varredura: " + e.message + " Tentando de novo em 20s.", "warn");
+            }
           }).then(function () { scanning = false; });
         }
 
@@ -1149,6 +1205,9 @@
           $("oppSolscan").href = "https://solscan.io/token/" + p.baseToken.address;
           $("opp").className = "card show";
           refreshSettings();
+          logOp("scan", "Oportunidade encontrada: $" + (p.baseToken.symbol || "") + " (score " + entry.score +
+            "/100, liquidez " + fmtCompactUsd(p.liquidity.usd) + ", volume 1h " + fmtCompactUsd(p.volume && p.volume.h1) +
+            "). Comprando " + fmtUsd(tradeUsd) + "…");
           setStatus("Oportunidade encontrada: $" + (p.baseToken.symbol || "") +
             " (score " + entry.score + "/100). Comprando " + fmtUsd(tradeUsd) +
             " com a carteira do bot…", "running");
@@ -1367,6 +1426,8 @@
               signature: signature, wallet: activePublicKey()
             });
             renderPositions();
+            logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
+              " de $" + symbol + ". Posição aberta, venda automática no +30% ou −20%.", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
               fmtUsd(amountUsd) + " de $" + symbol + (walletMode === "auto" ? " assinado pela carteira dedicada do bot" : " assinado na sua Phantom") +
               (res.state === "confirmed" ? " e confirmado na rede." : ". A confirmação demorou — confira no Solscan.") +
@@ -1389,6 +1450,7 @@
             } else {
               buyCooldown[mint] = Date.now() + 180000;
             }
+            logOp("error", "Compra não executada ($" + symbol + "): " + msg);
             setStatus(msg, "error");
           }).then(function () {
             signing = false;
@@ -1439,6 +1501,10 @@
           }).then(function (res) {
             positions = positions.filter(function (x) { return x !== pos; });
             renderPositions();
+            logOp("sell", "Venda " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": $" + pos.symbol +
+              " por " + reason.toLowerCase() +
+              (pos.pnlPct != null ? " (" + (pos.pnlPct > 0 ? "+" : "") + pos.pnlPct.toFixed(1).replace(".", ",") + "% desde a entrada)" : "") + ".",
+              res.signature);
             txCard(res.state === "confirmed" ? "Venda confirmada" : "Venda enviada",
               "$" + pos.symbol + " vendido por " + reason.toLowerCase() +
               (pos.pnlPct != null ? " (" + (pos.pnlPct > 0 ? "+" : "") + pos.pnlPct.toFixed(1).replace(".", ",") + "% desde a entrada)" : "") +
@@ -1454,6 +1520,7 @@
             } else {
               pos.sellCooldownUntil = Date.now() + 180000;
             }
+            logOp("error", "Venda não executada ($" + pos.symbol + "): " + msg);
             setStatus(msg, "warn");
           }).then(function () {
             signing = false;
@@ -1541,6 +1608,7 @@
             startBtn.disabled = true;
             startBtn.textContent = "BOT OPERANDO";
             pauseBtn.disabled = false;
+            logOp("scan", "Bot iniciado: varredura a cada 20s, " + fmtUsd(tradeUsd) + " por operação, teto " + fmtUsd(dailyCapUsd) + "/dia.");
             setStatus("Bot operando sozinho com a carteira dele (" + shortAddr(activePublicKey()) +
               "), dentro dos limites. Aperte PAUSAR BOT para parar novas entradas.", "running");
             scan();
@@ -1560,6 +1628,7 @@
           startBtn.textContent = "INICIAR OPERAÇÃO";
           pauseBtn.disabled = true;
           signBtn.disabled = true;
+          if (message) logOp("error", message);
           setStatus(message || (positions.length ? "Bot pausado para novas entradas. Posições abertas seguem monitoradas e vendem sozinhas no take profit/stop." : "Bot pausado. Nenhuma varredura nem compra acontece até você iniciar de novo."), "warn");
         }
 
