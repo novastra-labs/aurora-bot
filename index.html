@@ -424,6 +424,70 @@ main>header,main>#topMenu{display:none}
 .version-badge{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
 @media(max-width:900px){#dash{grid-template-columns:1fr}#side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}.logoA{font-size:34px}.brand{font-size:19px}.brandSub{display:none}.navItem{width:auto;padding:9px 11px;font-size:13px}.sideFoot{display:none}#accessCard{grid-template-columns:1fr}.secBox{border-left:0;padding-left:0}#statGrid{grid-template-columns:1fr 1fr}#midGrid,#botGrid{grid-template-columns:1fr}.accessBtns{grid-template-columns:1fr}#content{padding:10px 12px 22px}}
 </style>
+  <style>
+/* ===== Refinamento premium 19/12 — elegante e profissional ===== */
+:root{--line:rgba(167,139,250,.14);--card:#0c0c15;--card-2:#11111d;--muted:#8e8ea6}
+html{scroll-behavior:smooth}
+body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:radial-gradient(900px 480px at 88% -8%,rgba(124,58,237,.16),transparent 60%),radial-gradient(760px 420px at -6% 0%,rgba(34,229,138,.07),transparent 55%),#050508;background-attachment:fixed}
+::selection{background:rgba(139,92,246,.45);color:#fff}
+#dash{grid-template-columns:224px 1fr}
+#side{background:linear-gradient(180deg,rgba(17,17,29,.92),rgba(7,7,13,.96));backdrop-filter:blur(14px);padding:26px 16px;gap:4px}
+.logoA{font-size:58px;filter:drop-shadow(0 6px 22px rgba(124,58,237,.45))}
+.brand{letter-spacing:-.02em}.brandSub{letter-spacing:.04em;text-transform:uppercase;font-size:10.5px}
+.navItem{border-radius:12px;padding:11px 14px;font-size:14px;color:#b9b9cc;transition:background .22s ease,color .22s ease,transform .22s ease}
+.navItem:hover{background:rgba(139,92,246,.1);color:#fff;transform:translateX(2px)}
+.navItem.active{background:linear-gradient(92deg,#4c1d95,#7c3aed);box-shadow:0 8px 24px rgba(109,40,217,.35),inset 0 1px 0 rgba(255,255,255,.14)}
+.sideFoot{border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent)}
+#content{padding:16px 22px 30px;max-width:1440px;margin:0 auto;width:100%}
+#topbar{padding:2px 2px 16px;color:#c9c9da}
+.online{display:inline-flex;align-items:center;gap:7px}
+.online::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--emerald);box-shadow:0 0 0 0 rgba(34,229,138,.5);animation:pulse 1.8s ease-in-out infinite}
+.avatar{background:linear-gradient(145deg,#23233a,#141424);border:1px solid var(--line)}
+.dcard,.statCard,.agentCard,#content .card{background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,0) 42%),var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.045);padding:20px}
+.dcard{margin-bottom:16px}
+.statCard{padding:18px;transition:transform .22s ease,border-color .22s ease}
+.statCard:hover{transform:translateY(-2px);border-color:rgba(167,139,250,.3)}
+.statCard .lab{letter-spacing:.05em;text-transform:uppercase;font-size:11px;font-weight:700}
+.statCard .val{font-size:27px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cardHead h3{font-size:15.5px;letter-spacing:-.01em}
+.accessBtn{border-radius:16px;padding:18px;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--card-2);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.accessBtn:hover{transform:translateY(-2px);border-color:rgba(167,139,250,.38);box-shadow:0 14px 32px rgba(0,0,0,.4)}
+.accessBtn:active{transform:scale(.99)}
+.tfRow span{transition:background .2s ease,color .2s ease;cursor:pointer}
+.tfRow span:hover{color:#fff}
+#chartCanvas{border-radius:14px;background:linear-gradient(180deg,rgba(139,92,246,.05),transparent 55%)}
+#chartEmpty{border:1px dashed rgba(167,139,250,.22);border-radius:14px}
+.ctrlBtn{border-radius:14px;letter-spacing:.01em;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;box-shadow:0 10px 26px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.16)}
+.ctrlBtn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.ctrlBtn:active{transform:scale(.985)}
+.botState{border-radius:16px;background:linear-gradient(180deg,rgba(34,229,138,.07),transparent)}
+.agentCard{padding:17px;position:relative;overflow:hidden;transition:transform .22s ease,border-color .22s ease}
+.agentCard::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,rgba(139,92,246,.75),rgba(34,229,138,.6),transparent)}
+.agentCard:hover{transform:translateY(-2px);border-color:rgba(167,139,250,.32)}
+.agentState{letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+.agentLast{font-size:12.5px}
+.oplog-list{max-height:360px;scrollbar-width:thin;scrollbar-color:rgba(139,92,246,.45) transparent}
+.oplog-list::-webkit-scrollbar{width:6px}
+.oplog-list::-webkit-scrollbar-thumb{background:rgba(139,92,246,.4);border-radius:999px}
+.oplog-row{padding:10px 2px;border-top:1px solid rgba(167,139,250,.09);animation:logIn .35s ease both}
+@keyframes logIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.oplog-time{font-size:12px;letter-spacing:.02em}
+.vault-row,.pos-row{border-top:1px solid rgba(167,139,250,.09)}
+.small-btn,.chip,.key-input{border-radius:13px;transition:border-color .2s ease,background .2s ease,transform .18s ease}
+.small-btn:hover{border-color:rgba(167,139,250,.4)}
+.key-input:focus{outline:none;border-color:rgba(139,92,246,.65);box-shadow:0 0 0 3px rgba(139,92,246,.18)}
+.autoPill{background:rgba(34,229,138,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.version-badge{letter-spacing:.03em;opacity:.85}
+@media(max-width:900px){
+#content{padding:12px 12px 26px}
+#side{backdrop-filter:blur(14px);border-right:0;border-bottom:1px solid var(--line)}
+.dcard,.statCard,.agentCard,#content .card{border-radius:18px;padding:16px}
+.statCard .val{font-size:21px}
+#chartCanvas{height:210px}
+.navItem:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){.oplog-row,.online::before{animation:none}.statCard,.accessBtn,.agentCard,.navItem,.ctrlBtn{transition:none}}
+</style>
   </head>
   <body>
     <main>
@@ -431,7 +495,7 @@ main>header,main>#topMenu{display:none}
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · 3 agentes · cofre · aposta fixa US$ 5 · só alto potencial</div>
+          <div class="version-badge">Versão 19/12 · visual premium · 3 agentes · cofre · aposta fixa US$ 5</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -2893,7 +2957,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · 3 agentes · cofre · aposta fixa US$ 5 · só alto potencial</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · visual premium · 3 agentes · cofre · aposta fixa US$ 5</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
