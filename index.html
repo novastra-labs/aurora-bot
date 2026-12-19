@@ -378,7 +378,51 @@
       #walletPanel.open { display:block; }
       #walletCard .label { display:none; }
       body.unlocked #walletCard .label { display:block; }
-    </style>
+    </style><style>:root{color-scheme:dark;--bg:#050508;--bg-2:#08080f;--card:#0d0d16;--card-2:#12121e;--text:#f5f5fa;--muted:#9a9ab0;--line:rgba(150,140,255,.16);--emerald:#22e58a;--violet:#8b5cf6;--red:#ff3355}
+@media(prefers-color-scheme:light){:root{--bg:#050508;--bg-2:#08080f;--card:#0d0d16;--card-2:#12121e;--text:#f5f5fa;--muted:#9a9ab0;--line:rgba(150,140,255,.16);--emerald:#22e58a;--violet:#8b5cf6}}
+body{background:#050508;color:#f5f5fa}
+main{max-width:none;margin:0;padding:0}
+#dash{display:grid;grid-template-columns:210px 1fr;min-height:100dvh}
+#side{border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100dvh;background:#07070d}
+.logoA{font-size:54px;font-weight:900;line-height:1;text-align:center;background:linear-gradient(180deg,#c4b5fd,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand{text-align:center;font-size:23px;font-weight:800;margin-top:2px}.brandSub{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.45;margin:6px 0 20px}
+.navItem{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;color:#d8d8e6;font-weight:600;font-size:14.5px;cursor:pointer;border:0;background:none;width:100%;text-align:left;font-family:inherit}
+.navItem.active{background:linear-gradient(90deg,#4c1d95,#6d28d9);color:#fff}
+.sideFoot{margin-top:auto;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
+.solBars{font-size:26px;font-weight:900;background:linear-gradient(90deg,#22e58a,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
+#content{padding:14px 18px 26px;min-width:0}
+#topbar{display:flex;justify-content:flex-end;gap:18px;align-items:center;padding:4px 2px 14px;font-size:14px}
+.online{color:var(--emerald);font-weight:700}.avatar{width:30px;height:30px;border-radius:50%;background:#1c1c2c;display:inline-flex;align-items:center;justify-content:center}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+#accessCard{display:grid;grid-template-columns:1fr 240px;gap:18px}
+.accessBtns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.accessBtn{background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:16px;color:var(--text);text-align:left;cursor:pointer;font-family:inherit}
+.accessBtn b{font-size:16px}.accessBtn span{display:block;color:var(--muted);font-size:12.5px;margin-top:5px;line-height:1.45}
+.secBox{border-left:1px solid var(--line);padding-left:18px;color:#d8d8e6;font-size:13.5px;line-height:2}
+.secBox b{color:#fff;font-size:15px}.check{color:var(--emerald);font-weight:900}
+#statGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.statCard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.statCard .lab{color:var(--muted);font-size:13px}.statCard .val{font-size:25px;font-weight:900;margin:6px 0 2px}.statCard .sub2{color:var(--muted);font-size:12.5px}
+.up{color:var(--emerald)!important}.down{color:var(--red)!important}
+#midGrid{display:grid;grid-template-columns:1fr 300px;gap:14px}
+#botGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tfRow{display:flex;gap:6px}.tfRow span{padding:4px 10px;border-radius:7px;color:var(--muted);font-size:12.5px}.tfRow span.on{background:#7c3aed;color:#fff;font-weight:800}
+.cardHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.cardHead h3{margin:0;font-size:16.5px}
+#chartCanvas{width:100%;height:260px;display:block}
+#chartEmpty{color:var(--muted);text-align:center;padding:70px 10px;line-height:1.6}
+.ctrlBtn{width:100%;min-height:52px;border-radius:11px;border:0;font-size:16px;font-weight:800;color:#fff;cursor:pointer;margin-top:10px;font-family:inherit}
+#ctrlPause{background:linear-gradient(90deg,#6d28d9,#8b5cf6)}#ctrlOff{background:linear-gradient(90deg,#e11d48,#ff3355)}#ctrlStart{background:linear-gradient(90deg,#059669,#22e58a);color:#04150d}
+.botState{border:1px solid rgba(34,229,138,.4);border-radius:12px;padding:14px;text-align:center;color:var(--muted);font-size:13px}
+.botState b{color:var(--emerald);font-size:17px;display:block;margin-bottom:3px}
+.strat{color:var(--muted);font-size:12.5px;line-height:1.65;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+#dashFoot{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.autoPill{border:1px solid rgba(34,229,138,.45);color:var(--emerald);border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;white-space:nowrap}
+main>header,main>#topMenu{display:none}
+#content .card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+#startBtn,#pauseBtn{display:none}
+.version-badge{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+@media(max-width:900px){#dash{grid-template-columns:1fr}#side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}.logoA{font-size:34px}.brand{font-size:19px}.brandSub{display:none}.navItem{width:auto;padding:9px 11px;font-size:13px}.sideFoot{display:none}#accessCard{grid-template-columns:1fr}.secBox{border-left:0;padding-left:0}#statGrid{grid-template-columns:1fr 1fr}#midGrid,#botGrid{grid-template-columns:1fr}.accessBtns{grid-template-columns:1fr}#content{padding:10px 12px 22px}}
+</style>
   </head>
   <body>
     <main>
@@ -386,7 +430,7 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · carteira minimizada · cofre · aposta fixa US$ 5 · só alto potencial</div>
+          <div class="version-badge">Versão 19/12 · visual dashboard · cofre · aposta fixa US$ 5 · só alto potencial</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -2707,5 +2751,95 @@
         }, 1800);
       })();
     </script>
-  </body>
+  <script>(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var main=document.querySelector("main");if(!main)return;
+var dash=document.createElement("div");dash.id="dash";
+dash.innerHTML=
+'<aside id="side"><div class="logoA">A</div><div class="brand">Aurora Bot</div><div class="brandSub">Trade Inteligente<br>em Meme Coins</div>'+
+'<button class="navItem active" data-go="top">⌂ Dashboard</button>'+
+'<button class="navItem" data-go="walletCard">▣ Minhas Carteiras</button>'+
+'<button class="navItem" data-go="opLogCard">⇄ Operações</button>'+
+'<button class="navItem" data-go="vaultCard">▥ Resultados</button>'+
+'<button class="navItem" data-go="topMenu">⚙ Configurações</button>'+
+'<button class="navItem" data-go="infoBox">ⓘ Sobre</button>'+
+'<div class="sideFoot"><div class="solBars">≋</div><b style="color:#fff;font-size:15px">Solana</b><br>Powered by Aurora Bot<br>v1.0.0</div></aside>'+
+'<div id="content"><div id="topbar"><span class="online">● Online</span><span>|</span><span>Olá, Trader!</span><span class="avatar">👤</span></div>'+
+'<section class="dcard" id="accessCard"><div><h3 style="margin:0;font-size:20px">🔒 Acesso à Carteira</h3><div style="color:var(--muted);margin-top:4px">Escolha como deseja começar:</div>'+
+'<div class="accessBtns"><button class="accessBtn" id="accCreate"><b>⊕ Criar Carteira</b><span>Gere uma nova carteira Solana e proteja com uma senha. ›</span></button>'+
+'<button class="accessBtn" id="accImport"><b>🔑 Importar Carteira</b><span>Cole sua Private Key e defina uma senha de acesso. ›</span></button></div></div>'+
+'<div class="secBox"><b>🛡 Segurança em Primeiro Lugar</b><br><span class="check">✓</span> Sua chave é criptografada<br><span class="check">✓</span> Acesso protegido por senha<br><span class="check">✓</span> Nunca compartilhamos seus dados</div></section>'+
+'<div id="statGrid">'+
+'<div class="statCard"><div class="lab">≋ Saldo Solana</div><div class="val" id="stSol">— SOL</div><div class="sub2" id="stSolUsd">desbloqueie a carteira</div></div>'+
+'<div class="statCard"><div class="lab">↗ Lucro Total</div><div class="val up" id="stGain">US$ 0,00</div><div class="sub2">ganho realizado da sessão</div></div>'+
+'<div class="statCard"><div class="lab">▣ Patrimônio Total</div><div class="val" id="stPat">—</div><div class="sub2" id="stGoal">meta geral US$ 45.000.000</div></div>'+
+'<div class="statCard"><div class="lab">⇄ Operações Hoje</div><div class="val" id="stOps">0</div><div class="sub2" id="stSpent">aposta fixa US$ 5</div></div></div>'+
+'<div id="midGrid"><section class="dcard"><div class="cardHead"><h3>▥ Gráfico em Tempo Real</h3><div class="tfRow"><span class="on">1m</span><span>5m</span><span>15m</span><span>1h</span><span>4h</span><span>1d</span></div></div>'+
+'<div id="chartHead" style="font-weight:800;margin-bottom:6px">Varrendo tokens recém-nascidos…</div><canvas id="chartCanvas" width="900" height="260"></canvas><div id="chartEmpty">Sem posição/oportunidade com preço real ainda.<br>O gráfico nasce dos preços reais lidos na varredura — nada inventado.</div></section>'+
+'<section class="dcard"><div class="cardHead"><h3>🤖 Controle do Bot</h3></div><div class="botState"><b id="botStateTxt">● Bot Parado</b><span id="botStateSub">desbloqueie e inicie a operação</span></div>'+
+'<button class="ctrlBtn" id="ctrlStart">▶ Iniciar Bot</button><button class="ctrlBtn" id="ctrlPause">⏸ Pausar Bot</button><button class="ctrlBtn" id="ctrlOff">⏹ Desligar Bot</button>'+
+'<div class="strat"><b style="color:#fff">⚙ Estratégia Atual</b><br>Scan de novas meme coins (20–90s)<br>Alto potencial · anti-rug · saída antecipada<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
+'<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
+'<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
+'<div id="slotRest"></div>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · visual dashboard · cofre · aposta fixa US$ 5 · só alto potencial</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'</div>';
+main.appendChild(dash);
+function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
+move("status","slotStatus");move("opp","slotOpp");move("positions","slotPos");
+move("vaultCard","slotVault");move("opLogCard","slotLog");
+["walletCard","topMenu","infoBox","txArea"].forEach(function(id){move(id,"slotRest")});
+var vc=$("vaultCard");if(vc){vc.classList.add("show");var h=vc.querySelector("h2");if(h)h.textContent="✦ Minhas Meme Coins"}
+var oc=$("opLogCard");if(oc){var hh=oc.querySelector("h2");if(hh)hh.textContent="◷ Histórico de Operações"}
+function openWallet(focusId){var gate=$("walletGateBtn"),panel=$("walletPanel");
+ if(panel&&panel.className.indexOf("open")<0&&gate)gate.click();
+ var w=$("walletCard");if(w)w.scrollIntoView({behavior:"smooth"});
+ setTimeout(function(){var f=$(focusId);if(f)f.focus()},350)}
+$("accCreate").addEventListener("click",function(){openWallet("createWalletBtn")});
+$("accImport").addEventListener("click",function(){openWallet("importKeyInput")});
+$("ctrlStart").addEventListener("click",function(){var b=$("startBtn");if(b)b.click()});
+$("ctrlPause").addEventListener("click",function(){var b=$("pauseBtn");if(b)b.click()});
+$("ctrlOff").addEventListener("click",function(){var b=$("pauseBtn");if(b&&!b.disabled)b.click()});
+document.querySelectorAll(".navItem").forEach(function(n){n.addEventListener("click",function(){
+ document.querySelectorAll(".navItem").forEach(function(x){x.classList.remove("active")});n.classList.add("active");
+ var t=n.getAttribute("data-go");if(t==="top"){window.scrollTo({top:0,behavior:"smooth"});return}
+ var el=$(t);if(el){if(el.tagName==="DETAILS")el.open=true;el.scrollIntoView({behavior:"smooth"})}})});
+var pts=[],lastSym="";
+function parsePrice(){var e=$("oppPrice");if(!e)return null;var m=(e.textContent||"").replace(/\./g,"").replace(",",".").match(/[\d.]+/);return m?parseFloat(m[0]):null}
+function draw(){var c=$("chartCanvas"),empty=$("chartEmpty");if(!c)return;
+ if(pts.length<2){c.style.display="none";empty.style.display="block";return}
+ c.style.display="block";empty.style.display="none";
+ var ctx=c.getContext("2d"),W=c.width,H=c.height;ctx.clearRect(0,0,W,H);
+ var vals=pts.map(function(p){return p.v}),min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
+ if(max===min){max*=1.01;min*=0.99}
+ ctx.strokeStyle="rgba(150,140,255,.15)";for(var g=1;g<5;g++){ctx.beginPath();ctx.moveTo(0,H*g/5);ctx.lineTo(W,H*g/5);ctx.stroke()}
+ var n=Math.min(40,pts.length),slice=pts.slice(-n),bw=W/n;
+ for(var i=0;i<slice.length;i++){var o=i?slice[i-1].v:slice[i].v,cl=slice[i].v;
+  var y1=H-((Math.max(o,cl)-min)/(max-min))*(H-30)-15,y2=H-((Math.min(o,cl)-min)/(max-min))*(H-30)-15;
+  ctx.fillStyle=cl>=o?"#22e58a":"#ff3355";ctx.fillRect(i*bw+2,y1,Math.max(3,bw-5),Math.max(2,y2-y1))}}
+function sync(){
+ var bs=$("balanceSol"),bu=$("balanceUsd"),gl=$("gainLine"),sp=$("spentLine");
+ if(bs&&bs.textContent&&bs.textContent.indexOf("Lendo")<0)$("stSol").textContent=bs.textContent.replace(/saldo/i,"").trim()||"— SOL";
+ if(bu&&bu.textContent&&bu.textContent.indexOf("—")<0){$("stSolUsd").textContent="≈ "+bu.textContent;$("stPat").textContent=bu.textContent}
+ if(gl){var m=gl.textContent.match(/US\$[^·]*/);if(m)$("stGain").textContent=m[0].trim();
+  $("stGain").className="val "+(gl.textContent.indexOf("-")>=0?"down":"up")}
+ if(sp)$("stSpent").textContent=sp.textContent.split(".")[0];
+ try{var hist=JSON.parse(localStorage.getItem("auroraBotHistoryV1")||"[]");
+  var today=new Date().toDateString();
+  $("stOps").textContent=hist.filter(function(h){return h.ts&&new Date(h.ts).toDateString()===today}).length}catch(e){}
+ var running=$("pauseBtn")&&!$("pauseBtn").disabled;
+ $("botStateTxt").textContent=running?"● Bot Ativo":"● Bot Parado";
+ $("botStateSub").textContent=running?"Operando automaticamente":"desbloqueie e inicie a operação";
+ var sym=($("oppSymbol")||{}).textContent||"";
+ var price=parsePrice();
+ if(sym&&sym!=="—"&&price){if(sym!==lastSym){pts=[];lastSym=sym}
+  if(!pts.length||pts[pts.length-1].v!==price)pts.push({t:Date.now(),v:price});
+  if(pts.length>300)pts.shift();
+  $("chartHead").textContent=sym+" · Solana · $"+price;
+  draw()}
+}
+setInterval(sync,2000);sync();
+})();
+</script></body>
 </html>
