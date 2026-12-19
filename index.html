@@ -543,7 +543,7 @@ img,svg,canvas,video{max-width:100%}
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · inicia direto desde US$ 0,01 · visual premium · 3 agentes · cofre</div>
+          <div class="version-badge">Versão 19/12 · entrada confirmada · liquidez forte · inicia desde US$ 0,01 · 3 agentes · cofre</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -989,7 +989,7 @@ img,svg,canvas,video{max-width:100%}
           if (audit.devMints != null && audit.devMints > 500)
             reasons.push("dev serial (" + audit.devMints + " tokens lançados)");
           var liq = (t && t.liquidity) || 0, fdv = (t && (t.fdv || t.mcap)) || 0;
-          if (fdv > 0 && liq / fdv < 0.08) reasons.push("liquidez fina vs FDV");
+          if (fdv > 0 && liq / fdv < 0.6) reasons.push("liquidez fina vs FDV (<60%)");
           return { veto: reasons.length > 0, reasons: reasons };
         }
         function guardianPositionRisk(t, pos) {
@@ -1670,10 +1670,11 @@ img,svg,canvas,video{max-width:100%}
           if (audit.devBalancePercentage != null && audit.devBalancePercentage > 10) return false;
           if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 45) return false;
           var liq = t.liquidity || 0;
-          if (liq < 3000) return false;                             /* liquidez mínima presente */
+          if (liq < 10000) return false; /* liquidez forte: em 19/12 só a entrada com liq ~US$ 12,7 mil sobreviveu; liq ~US$ 4 mil e as compras reais secaram */
           if ((t.holderCount || 0) < 12) return false;
           var fdv = t.fdv || t.mcap || 0;
-          if (!fdv || fdv > 100000) return false; /* FDV baixo: espaço p/ 100x-1000x */                   /* já explodiu: fora */
+          if (!fdv || fdv > 100000) return false; /* FDV baixo: espaço p/ 100x-1000x */
+          if (liq / fdv < 0.6) return false; /* liq/FDV: vencedora do teste 0,95; perdedora 0,47 */
           var st = t.stats5m || {};
           var buys = st.numBuys || 0, sells = st.numSells || 0;
           if (buys < 12 || buys <= sells * 1.5) return false;              /* fluxo real, mais compra que venda */
@@ -1695,6 +1696,7 @@ img,svg,canvas,video{max-width:100%}
            entre varreduras (8s) mede crescimento real quando disponível. */
         var MIN_POTENTIAL = 70; /* só explosão: abaixo disso segue varrendo, mesmo demorando */
         var scanHistory = {}; /* mint -> última leitura p/ medir crescimento */
+        var pendingConfirm = null; /* entrada confirmada: mesmo token forte em 2 varreduras seguidas (8s) antes de comprar — leituras únicas de 23-28s em 19/12 morreram */
         function potentialScore(t, ageMs, now) {
           var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
           var st = t.stats5m || {};
@@ -1825,7 +1827,13 @@ img,svg,canvas,video{max-width:100%}
                 if (buyCooldown[e.mint] && buyCooldown[e.mint] > Date.now()) return false;
                 return true;
               });
-              if (eligible.length && eligible[0].score >= MIN_POTENTIAL) {
+              if (eligible.length && eligible[0].score >= MIN_POTENTIAL && !(pendingConfirm && pendingConfirm.mint === eligible[0].mint && eligible[0].liquidity >= pendingConfirm.liquidity * 0.9)) {
+                pendingConfirm = { mint: eligible[0].mint, liquidity: eligible[0].liquidity, at: Date.now() };
+                showOpportunity(eligible[0]);
+                logOp("scan", "Candidato $" + eligible[0].symbol + " forte (potencial " + eligible[0].score + "/100, liquidez " + fmtUsd(eligible[0].liquidity) + ") — confirmando na próxima varredura (8s) antes de entrar, p/ não comprar leitura única.");
+                setStatus("Candidato forte $" + eligible[0].symbol + " — confirmando em 8s antes de entrar.", "running");
+              } else if (eligible.length && eligible[0].score >= MIN_POTENTIAL) {
+                pendingConfirm = null;
                 showOpportunity(eligible[0]);
                 if (spentUsd + nextTradeUsd() > dailyCapUsd) {
                   pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas (meta ou saída antecipada).");
@@ -2442,7 +2450,7 @@ img,svg,canvas,video{max-width:100%}
           startBtn.disabled = true;
           startBtn.textContent = "BOT OPERANDO";
           pauseBtn.disabled = false;
-          logOp("scan", "Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
+          logOp("scan", "Entrada confirmada em 2 varreduras, liquidez mínima US$ 10 mil e liq/FDV ≥60% (ajuste 19/12 pelas compras reais). Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
           setStatus("Bot operando e varrendo agora com " + fmtUsd(tradeUsd) + " por operação (" + shortAddr(activePublicKey()) + ").", "running");
           scan();
           if (scanTimer) clearInterval(scanTimer);
@@ -3013,7 +3021,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · inicia direto desde US$ 0,01 · visual premium · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · entrada confirmada · liquidez forte · inicia desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
