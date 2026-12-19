@@ -358,7 +358,7 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Carteira do bot · Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · aposta fixa US$ 5 · tela limpa · venda só fecha confirmada</div>
+          <div class="version-badge">Versão 19/12 · aposta fixa US$ 5 · tela limpa · só alto potencial · venda só fecha confirmada</div>
         </div>
       </header>
       <details id="topMenu">
@@ -1238,19 +1238,19 @@
           var audit = t.audit || {};
           if (audit.mintAuthorityDisabled !== true) return false;   /* dev não pode mintar mais */
           if (audit.freezeAuthorityDisabled !== true) return false; /* dev não pode congelar carteiras */
-          if (audit.devBalancePercentage != null && audit.devBalancePercentage > 15) return false;
-          if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 55) return false;
+          if (audit.devBalancePercentage != null && audit.devBalancePercentage > 10) return false;
+          if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 45) return false;
           var liq = t.liquidity || 0;
-          if (liq < 2000) return false;                             /* liquidez mínima presente */
-          if ((t.holderCount || 0) < 8) return false;
+          if (liq < 3000) return false;                             /* liquidez mínima presente */
+          if ((t.holderCount || 0) < 12) return false;
           var fdv = t.fdv || t.mcap || 0;
-          if (!fdv || fdv > 150000) return false;                   /* já explodiu: fora */
+          if (!fdv || fdv > 100000) return false; /* FDV baixo: espaço p/ 100x-1000x */                   /* já explodiu: fora */
           var st = t.stats5m || {};
           var buys = st.numBuys || 0, sells = st.numSells || 0;
-          if (buys < 8 || buys <= sells) return false;              /* fluxo real, mais compra que venda */
-          if ((st.numTraders || 0) < 6) return false;
-          if ((st.buyVolume || 0) < 300) return false;
-          if ((st.sellVolume || 0) >= (st.buyVolume || 0)) return false;
+          if (buys < 12 || buys <= sells * 1.5) return false;              /* fluxo real, mais compra que venda */
+          if ((st.numTraders || 0) < 10) return false;
+          if ((st.buyVolume || 0) < 500) return false;
+          if ((st.sellVolume || 0) >= (st.buyVolume || 0) * 0.7) return false; /* compra dominando forte */
           var change = st.priceChange || 0;
           if (change < -40 || change > 300) return false;           /* nem queda livre, nem topo absurdo */
           if (!t.usdPrice || !(t.usdPrice > 0)) return false;
@@ -1264,7 +1264,7 @@
            crescendo, momentum saudável com FDV ainda baixo (espaço pra
            expandir), idade ideal e distribuição dev/holders. O histórico
            entre varreduras (8s) mede crescimento real quando disponível. */
-        var MIN_POTENTIAL = 55;
+        var MIN_POTENTIAL = 70; /* só explosão: abaixo disso segue varrendo, mesmo demorando */
         var scanHistory = {}; /* mint -> última leitura p/ medir crescimento */
         function potentialScore(t, ageMs, now) {
           var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
