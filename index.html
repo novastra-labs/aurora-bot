@@ -349,7 +349,7 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Carteira do bot · Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · meta US$ 45 mi priorizada · saída antecipada · alto potencial · saldo ao vivo</div>
+          <div class="version-badge">Versão 19/12 · aposta fixa US$ 5 · não consome saldo · venda só fecha confirmada</div>
         </div>
       </header>
 
@@ -545,17 +545,9 @@
             <label for="goalInput">meta geral de saldo</label>
             <div class="input-row"><span class="prefix">US$</span><input id="goalInput" type="number" inputmode="decimal" min="1" step="1000000" value="45000000" /></div>
           </div>
-          <div class="field" id="compoundField">
-            <label for="compoundInput">reinvestir % do saldo por operação</label>
-            <div class="input-row"><input id="compoundInput" type="number" inputmode="decimal" min="1" max="100" step="1" value="25" /><span class="prefix">%</span></div>
-          </div>
-          <div class="field" id="maxTradeField">
-            <label for="maxTradeInput">teto de segurança por operação</label>
-            <div class="input-row"><span class="prefix">US$</span><input id="maxTradeInput" type="number" inputmode="decimal" min="1" step="10" value="500" /></div>
-          </div>
         </div>
         <div class="warn-line" id="valuesWarn" role="alert"></div>
-        <div class="addr" id="nextTradeLine" style="margin-top:12px">Próxima operação: US$ 5 (piso). Conforme o saldo cresce, o valor por operação cresce junto (reinvestimento), até o teto de segurança — meta geral US$ 45.000.000, sem promessa de atingir.</div>
+        <div class="addr" id="nextTradeLine" style="margin-top:12px">Aposta fixa: cada operação usa exatamente o valor configurado (padrão US$ 5) e nunca consome o restante do saldo da carteira. Uma posição por vez; nova compra só depois da venda confirmada.</div>
         <div class="addr" id="spentLine" style="margin-top:12px">Comprado nesta sessão: US$ 0 de US$ 100. Reabrir a página zera este contador — respeite o teto de US$ 100 no dia.</div>
       </section>
 
@@ -657,8 +649,6 @@
         var dailyCapUsd = 100;
         var targetUsd = 500; /* saída por posição: vender quando a posição valer isto (US$ 5 -> US$ 500 = 100x) */
         var goalUsd = 45000000; /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
-        var compoundPct = 25;   /* reinvestimento: % do saldo por operação (compounding rumo à meta) */
-        var maxTradeUsd = 500;  /* teto de segurança por operação, editável */
         var goalReachedAnnounced = false;
         var SCAN_EVERY_MS = 8000; /* janela de ~30s exige varredura rápida */
         var MONITOR_EVERY_MS = 3000; /* saída antecipada: leitura a cada 3s */
@@ -711,6 +701,25 @@
         var deleteVaultArmed = false;
         var VAULT_KEY = "auroraBotVaultV1";
         var LIMITS_KEY = "auroraBotLimitsV2"; /* v2: meta de saída US$ 500 */
+        var POSITIONS_KEY = "auroraBotPositionsV1"; /* posições sobrevivem a recarregar a página */
+        function savePositions() {
+          try { localStorage.setItem(POSITIONS_KEY, JSON.stringify(positions.map(function (p) {
+            return { mint: p.mint, symbol: p.symbol, investedUsd: p.investedUsd, rawAmount: p.rawAmount,
+              decimals: p.decimals, entryPriceUsd: p.entryPriceUsd, openedAt: p.openedAt,
+              entryLiquidity: p.entryLiquidity, signature: p.signature, wallet: p.wallet };
+          }))); } catch (e) {}
+        }
+        function restorePositions() {
+          try {
+            var saved = JSON.parse(localStorage.getItem(POSITIONS_KEY) || "[]");
+            if (Array.isArray(saved)) positions = saved.filter(function (p) { return p && p.mint && p.rawAmount; }).map(function (p) {
+              p.currentValueUsd = null; p.pnlPct = null; p.sellCooldownUntil = 0; p.rugWarned = false;
+              p.peakLiquidity = p.entryLiquidity || 0; p.lastFlow = null; p.lastPriceUsd = null;
+              p.priceTrail = []; p.deteriorationStreak = 0; p.exitSignals = []; p.urgentExit = false;
+              return p;
+            });
+          } catch (e) {}
+        }
 
         var $ = function (id) { return document.getElementById(id); };
         var statusBox = $("status"), statusText = $("statusText");
@@ -859,36 +868,14 @@
         }
 
 
-        /* Valor da próxima operação com reinvestimento (compounding):
-           piso = valor configurado (padrão US$ 5); conforme o saldo cresce,
-           opera compoundPct% do saldo, limitado pelo teto de segurança por
-           operação, pelo que resta do teto diário e pelo saldo menos reserva
-           de taxas. Prioriza o caminho até a meta geral sem prometer atingi-la. */
-        function nextTradeUsd() {
-          var usd = balanceUsdNow();
-          var amount = tradeUsd;
-          if (usd != null && usd > 0) {
-            amount = Math.max(tradeUsd, usd * compoundPct / 100);
-            amount = Math.min(amount, maxTradeUsd);
-            var feeReserve = solPriceUsd ? 0.005 * solPriceUsd : 1;
-            amount = Math.min(amount, Math.max(0, usd - feeReserve));
-          }
-          var remainingCap = dailyCapUsd - spentUsd;
-          if (remainingCap > 0) amount = Math.min(amount, remainingCap);
-          return Math.round(amount * 100) / 100;
-        }
+        /* REGRA DO JOE: aposta fixa. A operação usa EXATAMENTE o valor
+           configurado (padrão US$ 5), nunca percentual do saldo, nunca
+           consome o restante da carteira. Sem saldo p/ aposta+taxas: não compra. */
+        function nextTradeUsd() { return tradeUsd; }
         function renderNextTrade() {
           var line = $("nextTradeLine");
           if (!line) return;
-          var usd = balanceUsdNow();
-          var next = nextTradeUsd();
-          line.textContent = "Próxima operação: " + fmtUsd(next) +
-            " (piso " + fmtShortUsd(tradeUsd) + ", reinvestindo " +
-            String(compoundPct).replace(".", ",") + "% do saldo" +
-            (usd != null ? " de " + fmtUsd(usd) : "") +
-            ", teto de segurança " + fmtShortUsd(maxTradeUsd) + "/operação e teto diário " +
-            fmtShortUsd(dailyCapUsd) + "). Meta geral " + fmtUsd(goalUsd) +
-            " priorizada com reinvestimento — sem promessa de atingir.";
+          line.textContent = "Aposta fixa: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, nunca mais, nunca consome o restante do saldo da carteira. Uma posição por vez; nova compra só depois da venda confirmada on-chain. Teto diário " + fmtShortUsd(dailyCapUsd) + " (soma das apostas). Meta geral " + fmtUsd(goalUsd) + ", sem promessa de atingir.";
         }
 
         function updateSpent() {
@@ -915,29 +902,21 @@
            os valores vivem só nesta sessão da página. */
         function refreshSettings() {
           var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput"), goalIn = $("goalInput");
-          var compoundIn = $("compoundInput"), maxTradeIn = $("maxTradeInput");
           var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn), goal = parseValue(goalIn);
-          var pct = compoundIn ? parseValue(compoundIn) : compoundPct;
-          var maxT = maxTradeIn ? parseValue(maxTradeIn) : maxTradeUsd;
           var warn = "";
           $("tradeField").className = "field" + (t > 0 ? "" : " invalid");
           $("capField").className = "field" + (c > 0 && c >= t ? "" : " invalid");
           $("targetField").className = "field" + (g > 0 ? "" : " invalid");
           $("goalField").className = "field" + (goal > 0 ? "" : " invalid");
-          if ($("compoundField")) $("compoundField").className = "field" + (pct > 0 && pct <= 100 ? "" : " invalid");
-          if ($("maxTradeField")) $("maxTradeField").className = "field" + (maxT >= t ? "" : " invalid");
           if (!(t > 0)) warn = "Informe um valor por operação maior que zero.";
           else if (!(c > 0)) warn = "Informe um teto por dia maior que zero.";
           else if (c < t) warn = "O teto por dia precisa ser pelo menos o valor por operação (" + fmtShortUsd(t) + ").";
           else if (!(g > 0)) warn = "Informe o valor de saída da posição maior que zero.";
           else if (!(goal > 0)) warn = "Informe a meta geral de saldo maior que zero.";
-          else if (!(pct > 0 && pct <= 100)) warn = "Informe o reinvestimento entre 1% e 100% do saldo.";
-          else if (!(maxT >= t)) warn = "O teto de segurança por operação precisa ser pelo menos o piso por operação.";
           var valid = !warn;
           if (valid) {
             tradeUsd = t; dailyCapUsd = c; targetUsd = g; goalUsd = goal;
-            compoundPct = pct; maxTradeUsd = maxT;
-            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal, compoundPct: pct, maxTrade: maxT })); } catch (e) {}
+            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal })); } catch (e) {}
             renderGoalProgress();
             renderNextTrade();
             if (balanceSol != null && solPriceUsd) {
@@ -1558,7 +1537,7 @@
             var sub = document.createElement("div");
             sub.className = "pos-sub";
             sub.textContent = "Entrou com " + fmtUsd(pos.investedUsd) +
-              (pos.currentValueUsd != null ? " · agora vale " + fmtUsd(pos.currentValueUsd) : " · lendo preço…") +
+              (pos.currentValueUsd != null ? " · estimativa de tela ~" + fmtUsd(pos.currentValueUsd) + " (não é saldo; só vale o SOL creditado na venda confirmada)" : " · lendo preço…") +
               " · meta " + fmtUsd(targetUsd) +
               (pos.exitSignals && pos.exitSignals.length
                 ? " · ⚠ deterioração: " + pos.exitSignals.join(" + ")
@@ -1581,7 +1560,8 @@
         function buy() {
           if (!currentOpp || signing) return;
           if (!refreshSettings()) { setStatus("Confira os valores acima antes de assinar.", "error"); return; }
-          var amountUsd = nextTradeUsd(); /* compounding: cresce com o saldo */
+          var amountUsd = tradeUsd; /* aposta fixa: exatamente o configurado */
+          if (positions.length) { setStatus("Já há uma posição aberta. Nova compra só depois da venda confirmada — a aposta de " + fmtUsd(tradeUsd) + " não consome o restante do saldo.", "warn"); return; }
           if (!activePublicKey() || backupPending) { setStatus("Crie a carteira do bot, confirme o backup e deposite antes de operar.", "error"); return; }
           if (spentUsd + amountUsd > dailyCapUsd) {
             pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Bot pausado.");
@@ -1643,7 +1623,8 @@
             $("opp").className = "card";
             var decimals = res.post.decimals != null ? res.post.decimals : (preDecimals != null ? preDecimals : 6);
             var delta = BigInt(res.post.raw) - BigInt(preRaw);
-            var rawAmount = delta > 0n ? delta.toString() : String(quoteOutAmount || "0");
+            if (delta <= 0n) throw new Error("Compra não confirmada on-chain (nenhum token recebido). Posição NÃO aberta na tela; confira no Solscan antes de tentar de novo.");
+            var rawAmount = delta.toString();
             var uiAmount = Number(rawAmount) / Math.pow(10, decimals);
             positions.push({
               mint: mint, symbol: symbol, investedUsd: amountUsd,
@@ -1656,7 +1637,7 @@
               deteriorationStreak: 0, exitSignals: [], urgentExit: false,
               signature: signature, wallet: activePublicKey()
             });
-            renderPositions();
+            renderPositions(); savePositions();
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
               " de $" + symbol + ". Posição aberta — meta " + fmtUsd(targetUsd) + "; se o fluxo deteriorar, saída antecipada antes da queda e troca de token.", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
@@ -1710,9 +1691,8 @@
           tokenBalance(pos.mint).then(function (tb) {
             var current = BigInt(tb.raw);
             if (current <= 0n) {
-              positions = positions.filter(function (x) { return x !== pos; });
-              renderPositions();
-              throw new Error("Você não tem mais $" + pos.symbol + " nesta carteira. Posição removida do monitoramento.");
+              /* NUNCA fechar só na tela: sem venda confirmada, posição fica. */
+              throw new Error("Saldo do token zerado na leitura, mas nenhuma venda foi confirmada. Posição MANTIDA no monitoramento; vou reler e tentar vender de novo.");
             }
             var amount = BigInt(pos.rawAmount) < current ? pos.rawAmount : tb.raw;
             /* Saída preditiva é urgente: slippage maior para conseguir sair
@@ -1735,13 +1715,14 @@
           }).then(function (signature) {
             setStatus("Venda assinada e enviada. Aguardando confirmação da rede…", "running");
             return confirmSignature(signature).then(function (state) {
-              if (state === "failed") throw new Error("A transação de venda falhou na rede. Posição mantida e monitorada.");
+              if (state === "failed") throw new Error("A transação de venda falhou na rede. Posição mantida e monitorada; nova tentativa em seguida.");
+              if (state !== "confirmed") throw new Error("Venda enviada mas NÃO confirmada on-chain em 60s. Posição MANTIDA na tela (não fecho sem confirmação); vou verificar o saldo do token e tentar de novo se ainda houver token.");
               return { signature: signature, state: state };
             });
           }).then(function (res) {
             positions = positions.filter(function (x) { return x !== pos; });
             buyCooldown[pos.mint] = Date.now() + 1800000; /* não recomprar o token que acabou de sair */
-            renderPositions();
+            renderPositions(); savePositions();
             logOp("sell", "Venda " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": $" + pos.symbol +
               " por " + reason.toLowerCase() +
               (pos.pnlPct != null ? " (" + (pos.pnlPct > 0 ? "+" : "") + pos.pnlPct.toFixed(1).replace(".", ",") + "% desde a entrada)" : "") + ".",
@@ -1757,12 +1738,9 @@
               if (bal.changed && balanceBeforeSellSol != null && bal.sol != null && solPriceUsd) {
                 proceedsUsd = (bal.sol - balanceBeforeSellSol) * solPriceUsd;
                 pnlUsd = proceedsUsd - pos.investedUsd;
-              } else if (pos.currentValueUsd != null) {
-                proceedsUsd = pos.currentValueUsd;
-                pnlUsd = proceedsUsd - pos.investedUsd;
-              }
+              } /* sem estimativa: só SOL efetivamente creditado conta */
               logOp("sell", "Saldo ganho atualizado na hora: venda de $" + pos.symbol +
-                (proceedsUsd != null ? " rendeu ~" + fmtUsd(proceedsUsd) : "") +
+                (proceedsUsd != null ? " creditou " + ((bal.sol - balanceBeforeSellSol).toFixed(6).replace(".", ",")) + " SOL (~" + fmtUsd(proceedsUsd) + ")" : " confirmada; crédito em SOL ainda não refletido na leitura — saldo relido a cada 5s") +
                 (pnlUsd != null ? " (" + (pnlUsd >= 0 ? "ganho " : "perda ") + fmtSignedUsd(pnlUsd) +
                   " sobre " + fmtUsd(pos.investedUsd) + " investidos)" : "") +
                 ". Saldo novo da carteira: " +
@@ -1780,9 +1758,10 @@
               msg = "Assinatura de venda recusada na Phantom. Nada foi vendido; tento de novo em 5 minutos se continuar no gatilho.";
               pos.sellCooldownUntil = Date.now() + 300000;
             } else {
-              pos.sellCooldownUntil = Date.now() + 180000;
+              pos.sellCooldownUntil = Date.now() + 30000; /* tenta de novo em 30s */
             }
-            logOp("error", "Venda não executada ($" + pos.symbol + "): " + msg);
+            logOp("error", "Venda NÃO confirmada — posição mantida ($" + pos.symbol + "): " + msg + " Nova tentativa automática.");
+            if (false) logOp("error", "Venda não executada ($" + pos.symbol + "): " + msg);
             setStatus(msg, "warn");
           }).then(function () {
             signing = false;
@@ -1987,7 +1966,7 @@
             startBtn.disabled = true;
             startBtn.textContent = "BOT OPERANDO";
             pauseBtn.disabled = false;
-            logOp("scan", "Bot iniciado: meta geral " + fmtUsd(goalUsd) + " priorizada com reinvestimento (" + String(compoundPct).replace(".", ",") + "% do saldo por operação, piso " + fmtUsd(tradeUsd) + ", teto de segurança " + fmtUsd(maxTradeUsd) + "/operação, próxima operação " + fmtUsd(nextTradeUsd()) + "; sem promessa de atingir a meta). Tokens de ~30s, varredura a cada 8s, teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada ao perceber a movimentação virar. Rug pull nunca é risco zero.");
+            logOp("scan", "Bot iniciado: aposta fixa de " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Uma posição por vez; nova compra só após venda confirmada. Teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada por movimentação, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
             setStatus("Bot operando sozinho com a carteira dele (" + shortAddr(activePublicKey()) +
               "), dentro dos limites. Aperte PAUSAR BOT para parar novas entradas.", "running");
             scan();
@@ -2014,7 +1993,7 @@
         startBtn.addEventListener("click", startBot);
         pauseBtn.addEventListener("click", function () { pauseBot(); });
         signBtn.addEventListener("click", buy);
-        ["tradeInput", "capInput", "targetInput", "goalInput", "compoundInput", "maxTradeInput"].forEach(function (id) {
+        ["tradeInput", "capInput", "targetInput", "goalInput"].forEach(function (id) {
           $(id).addEventListener("input", refreshSettings);
           $(id).addEventListener("change", refreshSettings);
         });
@@ -2423,11 +2402,11 @@
             if (savedLimits.cap > 0) $("capInput").value = savedLimits.cap;
             if (savedLimits.target > 0) $("targetInput").value = savedLimits.target;
             if (savedLimits.goal > 0) $("goalInput").value = savedLimits.goal;
-            if (savedLimits.compoundPct > 0) $("compoundInput").value = savedLimits.compoundPct;
-            if (savedLimits.maxTrade > 0) $("maxTradeInput").value = savedLimits.maxTrade;
           }
         } catch (e) {}
         provider = getProvider();
+        restorePositions();
+        renderPositions();
         renderBotWallet();
         if (readVault()) setStatus("Cofre encontrado neste aparelho. Digite sua senha para desbloquear a carteira do bot.", "");
         refreshSettings();
