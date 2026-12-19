@@ -340,6 +340,15 @@
       .goal-progress .goal-line { font-size:13.5px; font-weight:800; color:var(--muted); }
       .goal-progress .goal-line b { color:var(--emerald); }
       .goal-track { height:10px; border-radius:999px; background:var(--card-2); border:1px solid var(--line); overflow:hidden; margin-top:6px; }
+      #topMenu { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 16px; order:1; }
+      #topMenu summary { font-weight:900; cursor:pointer; list-style:none; }
+      #topMenuBody { display:flex; flex-direction:column; gap:14px; margin-top:14px; }
+      header { order:0; } #walletCard { order:2; } #startBtn { order:3; } #pauseBtn { order:4; }
+      #status { order:5; } #positions { order:6; } #opLogCard { order:7; border-color:rgba(31,214,138,.5); }
+      #opp { order:8; } #txArea { order:9; } .showcase { order:10; }
+      body.unlocked .showcase, body.unlocked .fine, body.unlocked #noWallet { display:none !important; }
+      body.unlocked #opp .opp-links, body.unlocked #signBtn { display:none !important; }
+      #gainLine { font-size:16px; font-weight:900; color:var(--emerald); margin-top:6px; }
       .goal-fill { height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,var(--emerald),#37e0b0 55%,var(--violet)); transition:width .4s ease; }
     </style>
   </head>
@@ -349,9 +358,13 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Carteira do bot · Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · aposta fixa US$ 5 · não consome saldo · venda só fecha confirmada</div>
+          <div class="version-badge">Versão 19/12 · aposta fixa US$ 5 · tela limpa · venda só fecha confirmada</div>
         </div>
       </header>
+      <details id="topMenu">
+        <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
+        <div id="topMenuBody"></div>
+      </details>
 
       <section class="showcase" aria-label="Apresentação do bot operando em loop">
         <div class="show-head">
@@ -410,7 +423,7 @@
         </div>
       </section>
 
-      <section class="card" aria-label="Carteira do bot">
+      <section class="card" id="walletCard" aria-label="Carteira do bot">
         <div class="label">Carteira do bot</div>
 
         <div id="unlockWrap" hidden>
@@ -479,11 +492,12 @@
         <div id="botReady" hidden>
           <div class="balance" id="balanceUsd">US$ —</div>
           <div class="addr" id="balanceSol">Lendo saldo…</div>
+          <div id="gainLine">Ganho da sessão: US$ 0,00</div>
           <div class="goal-progress" aria-label="Progresso da meta geral">
             <div class="goal-line" id="goalLine">Meta geral: <b>US$ 45.000.000</b> · lendo saldo…</div>
             <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
           </div>
-          <div class="btn-row" style="margin:12px 0 4px"><button class="small-btn" id="toggleDepositBtn" type="button">Depositar / mostrar QR Code</button></div>
+          <button class="small-btn" id="toggleDepositBtn" type="button" hidden>Depositar / mostrar QR Code</button>
           <details id="depositBox">
             <summary style="font-weight:800;cursor:pointer;padding:8px 2px">Depósito e QR Code</summary>
           <div class="qr-wrap">
@@ -519,7 +533,7 @@
         </div>
       </section>
 
-      <section class="card" aria-label="Valores da operação">
+      <section class="card" id="valuesCard" aria-label="Valores da operação">
         <div class="label">Valores da operação</div>
         <div class="chips" role="group" aria-label="Valor rápido por operação">
           <button class="chip active" type="button" data-trade="5">US$ 5</button>
@@ -686,6 +700,7 @@
         var solPriceUsd = null;
         var balanceSol = null;
         var spentUsd = 0;
+        var sessionPnlUsd = 0;
         var currentOpp = null;
         var positions = [];
         var buyCooldown = {};
@@ -1063,7 +1078,7 @@
           var enough = botKeypair && !backupPending && balanceSol != null && solPriceUsd &&
             balanceSol * solPriceUsd >= tradeUsd + 1;
           /* Logado e com saldo: QR/depósito somem da tela. Sem saldo: aparecem. */
-          box.open = depositForcedOpen || !enough;
+          box.open = depositForcedOpen; /* QR só dentro do menu do topo, recolhido */
           if (btn) btn.textContent = box.open ? "Ocultar depósito / QR Code" : "Depositar / mostrar QR Code";
         }
         function renderQr(address) {
@@ -1086,6 +1101,8 @@
 
         function renderBotWallet() {
           var has = !!botKeypair;
+          document.body.classList.toggle("unlocked", has && !backupPending);
+          if (has && !backupPending) { var tm = $("topMenu"); if (tm) tm.open = false; }
           var vault = readVault();
           $("unlockWrap").hidden = has || !vault;
           if (vault && !has) $("vaultAddr").textContent = "Carteira do bot neste aparelho: " + shortAddr(vault.publicKey);
@@ -1739,6 +1756,7 @@
                 proceedsUsd = (bal.sol - balanceBeforeSellSol) * solPriceUsd;
                 pnlUsd = proceedsUsd - pos.investedUsd;
               } /* sem estimativa: só SOL efetivamente creditado conta */
+              if (pnlUsd != null) { sessionPnlUsd += pnlUsd; var gl = $("gainLine"); if (gl) gl.textContent = "Ganho da sessão: " + fmtSignedUsd(sessionPnlUsd); }
               logOp("sell", "Saldo ganho atualizado na hora: venda de $" + pos.symbol +
                 (proceedsUsd != null ? " creditou " + ((bal.sol - balanceBeforeSellSol).toFixed(6).replace(".", ",")) + " SOL (~" + fmtUsd(proceedsUsd) + ")" : " confirmada; crédito em SOL ainda não refletido na leitura — saldo relido a cada 5s") +
                 (pnlUsd != null ? " (" + (pnlUsd >= 0 ? "ganho " : "perda ") + fmtSignedUsd(pnlUsd) +
@@ -2404,6 +2422,10 @@
             if (savedLimits.goal > 0) $("goalInput").value = savedLimits.goal;
           }
         } catch (e) {}
+        (function () { var body = $("topMenuBody");
+          ["depositBox", "valuesCard", "withdrawCard", "advancedBox"].forEach(function (id) {
+            var el = $(id); if (el && body) body.appendChild(el);
+          }); })();
         provider = getProvider();
         restorePositions();
         renderPositions();
