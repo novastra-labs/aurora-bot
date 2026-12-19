@@ -423,7 +423,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 5 agentes sênior · Escudo do Capital · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 6 agentes sênior · Escudo do Capital · Interceptador de Queda · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -863,7 +863,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <button type="button" class="setItem " data-set-panel="about"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="11" y="10.5" width="2" height="6.5" rx="1" fill="#0d0d1a"/><circle cx="12" cy="7.2" r="1.4" fill="#0d0d1a"/></svg></span><span><b data-i18n>Sobre o Aurora Bot</b><span class="sub" data-i18n>Versão 1.0.0</span></span><span class="chev">›</span></button>
           <div class="setPanel" id="setPanel-about" hidden>
             <h3>Aurora Bot · <span data-i18n>Versão 1.0.0</span></h3>
-            <p data-i18n>Trade inteligente em meme coins na Solana: cinco agentes sênior (Guardião Anti-Rug, Leitor de Fluxo, Analista de Explosão, Gestor de Risco/Caixa e Escudo do Capital — linha de segurança no principal, sem promessa de perda zero), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
+            <p data-i18n>Trade inteligente em meme coins na Solana: seis agentes sênior (Guardião Anti-Rug, Leitor de Fluxo, Analista de Explosão, Gestor de Risco/Caixa, Escudo do Capital — linha de segurança no principal, sem promessa de perda zero — e Interceptador de Queda, que lê os precursores do desabamento e sai antes, sem garantia absoluta), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
             <p class="version-badge" style="text-align:left" id="setVersionBadge"></p>
           </div>
         </div>
@@ -961,7 +961,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
 
 
 
-        /* ---------- Cinco agentes sênior do Aurora (especialistas) ----------
+        /* ---------- Seis agentes sênior do Aurora (especialistas) ----------
            1) Guardião Anti-Rug: veto de entrada (mint/freeze, dev, top
               holders, dev serial, liquidez/FDV por origem) e vigilância
               contínua da posição; risco novo = ordem de saída urgente.
@@ -980,7 +980,15 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               segurança no valor investido, disparo acima dela com margem
               de custos, trava que sobe com o ganho (nunca desce) e piso
               de saldo configurável. Tenta impedir a perda; NÃO garante
-              perda zero (o mercado pode cair mais rápido que a venda). */
+              perda zero (o mercado pode cair mais rápido que a venda).
+           6) Interceptador de Queda: especialista em precursores de
+              desabamento — score de risco 0–100 a cada leitura
+              (liquidez saindo, whale vendendo, vendas acelerando,
+              compradores sumindo, dev/concentração se movendo,
+              spread/impacto piorando, momentum virando com volume
+              vendedor). Crítico = saída imediata ANTES da queda;
+              alerta = aviso no log. Sem garantia absoluta contra
+              queda instantânea sem precursor. */
         var BOOM_WEIGHTS_KEY = "auroraBotBoomWeightsV1";
         var boomWeights = { accel: 1, flow: 1, holders: 1, liq: 1, momentum: 1, dist: 1 };
         try {
@@ -2436,7 +2444,10 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             buyVol: st.buyVolume || 0, sellVol: st.sellVolume || 0,
             traders: st.numTraders || 0, netBuyers: st.numNetBuyers != null ? st.numNetBuyers : null,
             change5m: st.priceChange || 0,
-            holders: t.holderCount != null ? t.holderCount : null
+            holders: t.holderCount != null ? t.holderCount : null,
+            devPct: t.audit && t.audit.devBalancePercentage != null ? t.audit.devBalancePercentage : null,
+            topPct: t.audit && t.audit.topHoldersPercentage != null ? t.audit.topHoldersPercentage : null,
+            fdv: t.fdv || t.mcap || 0
           };
         }
 
@@ -2561,6 +2572,105 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           return { line: line, trigger: trigger, armed: !!pos.shieldArmed, hit: hit, raised: raised };
         }
 
+        /* ---------- 🎯 Interceptador de Queda (6º agente sênior) ----------
+           Especialista em sinais PRECURSORES de desabamento: não espera
+           o preço cair — lê, a cada leitura de 3s, o que costuma vir
+           ANTES da queda e monta um score de risco 0–100:
+             a) liquidez sendo retirada (queda entre leituras / do pico);
+             b) venda grande/whale dominando o fluxo novo;
+             c) vendas acelerando entre leituras;
+             d) compradores sumindo (líquidos caindo, sem trader novo,
+                holders saindo);
+             e) dev/concentração se movendo (dev ou top holders subindo);
+             f) spread/impacto piorando (liq/FDV encolhendo; impacto
+                estimado da posição sobre a liquidez subindo);
+             g) momentum virando com volume vendedor crescente.
+           Score >= 70 (crítico): ordena saída imediata antes do
+           desabamento, motivo detalhado no log. Score >= 45 (alerta):
+           aviso no log, sem sair. Na carência de 6s pós-compra só o
+           crítico extremo (>= 85) sai, p/ não reagir a ruído de entrada.
+           Combina sem conflito com Escudo, 30 centavos/pico, Guardião e
+           Leitor de Fluxo: dispara o que vier primeiro, decisão
+           atribuída ao agente no log. Honestidade: intercepta os
+           precursores e sai antes na maioria dos casos, SEM garantia
+           absoluta contra queda instantânea sem precursor. */
+        var CRASH_ALERT_SCORE = 45, CRASH_CRITICAL_SCORE = 70;
+        function crashRiskScore(pos, snap) {
+          var prev = pos.lastFlow;
+          var signals = [], score = 0;
+          if (!prev) return { score: 0, signals: signals };
+          var dBuys = Math.max(0, snap.buys - prev.buys);
+          var dSells = Math.max(0, snap.sells - prev.sells);
+          var dBuyVol = Math.max(0, snap.buyVol - prev.buyVol);
+          var dSellVol = Math.max(0, snap.sellVol - prev.sellVol);
+          var liq = snap.liquidity || 0;
+          /* a) liquidez sendo retirada */
+          var liqDropPct = prev.liquidity > 0 ? (1 - liq / prev.liquidity) * 100 : 0;
+          if (liqDropPct >= 5) {
+            score += Math.min(30, 8 + liqDropPct * 1.1);
+            signals.push("liquidez sendo retirada (-" + liqDropPct.toFixed(0) + "% na leitura)");
+          }
+          var peakLiq = Math.max(pos.peakLiquidity || 0, prev.liquidity);
+          if (peakLiq > 0 && liq < peakLiq * 0.85 && liqDropPct < 5) {
+            score += 10; signals.push("liquidez " + Math.round((1 - liq / peakLiq) * 100) + "% abaixo do pico");
+          }
+          if (liq > 0 && liq < 1000) { score += 20; signals.push("liquidez quase seca (" + fmtCompactUsd(liq) + ")"); }
+          /* b) whale / venda grande dominando o fluxo novo */
+          var sellShareLiq = liq > 0 ? dSellVol / liq * 100 : 0;
+          if (dSellVol > dBuyVol * 1.5 && (sellShareLiq >= 1 || dSellVol >= 2000)) {
+            score += Math.min(22, 8 + sellShareLiq * 2);
+            signals.push("venda grande dominando (vol. venda novo " + fmtCompactUsd(dSellVol) +
+              " vs compra " + fmtCompactUsd(dBuyVol) + ")");
+          } else if (dSells > dBuys && dSellVol > dBuyVol * 1.2 && dSells >= 2) {
+            score += 10; signals.push("fluxo vendedor dominando o fluxo novo");
+          }
+          /* c) vendas acelerando entre leituras */
+          var prevSellVol = pos.prevDeltaSellVol || 0;
+          if (dSellVol > 0 && prevSellVol > 0 && dSellVol >= prevSellVol * 1.8 && dSellVol > dBuyVol) {
+            score += 15; signals.push("vendas acelerando (" + (dSellVol / prevSellVol).toFixed(1).replace(".", ",") + "x a leitura anterior)");
+          }
+          pos.prevDeltaSellVol = dSellVol;
+          /* d) compradores sumindo */
+          if (snap.netBuyers != null && prev.netBuyers != null && snap.netBuyers < prev.netBuyers && dSells > 0) {
+            score += 10; signals.push("compradores líquidos sumindo");
+          }
+          if (snap.holders != null && prev.holders != null && snap.holders < prev.holders) {
+            score += 8; signals.push("holders saindo");
+          }
+          if (snap.traders <= prev.traders && dSells >= 2 && dBuys === 0) {
+            score += 8; signals.push("sem comprador novo e vendas acontecendo");
+          }
+          /* e) dev/concentração se movendo */
+          if (snap.devPct != null && prev.devPct != null && snap.devPct - prev.devPct >= 2) {
+            score += 15; signals.push("dev se movendo (" + prev.devPct.toFixed(1).replace(".", ",") + "% → " + snap.devPct.toFixed(1).replace(".", ",") + "%)");
+          } else if (snap.devPct != null && snap.devPct > 10) {
+            score += 8; signals.push("dev alto (" + snap.devPct.toFixed(1).replace(".", ",") + "%)");
+          }
+          if (snap.topPct != null && prev.topPct != null && snap.topPct - prev.topPct >= 3) {
+            score += 12; signals.push("concentração subindo (" + prev.topPct.toFixed(0) + "% → " + snap.topPct.toFixed(0) + "%)");
+          } else if (snap.topPct != null && snap.topPct > 45) {
+            score += 6; signals.push("top holders altos (" + snap.topPct.toFixed(0) + "%)");
+          }
+          /* f) spread/impacto piorando */
+          var liqFdv = snap.fdv > 0 ? liq / snap.fdv : null;
+          var prevLiqFdv = prev.fdv > 0 ? prev.liquidity / prev.fdv : null;
+          if (liqFdv != null && prevLiqFdv != null && prevLiqFdv > 0 && liqFdv < prevLiqFdv * 0.8) {
+            score += 10; signals.push("spread/impacto piorando (liq/FDV encolhendo)");
+          }
+          var impactProxy = liq > 0 ? (pos.investedUsd || 0) / liq * 100 : 0;
+          if (impactProxy >= 5) { score += 8; signals.push("impacto de saída alto (~" + impactProxy.toFixed(0) + "% da liquidez)"); }
+          /* g) momentum virando com volume vendedor crescente */
+          var priceDropPct = prev.price > 0 ? (1 - snap.price / prev.price) * 100 : 0;
+          if (priceDropPct >= 3 && dSellVol > dBuyVol) {
+            score += Math.min(15, 6 + priceDropPct);
+            signals.push("momentum virando com volume vendedor (preço -" + priceDropPct.toFixed(0) + "% na leitura)");
+          } else if (snap.change5m <= -8 && dSellVol > dBuyVol && dSells > 0) {
+            score += 8; signals.push("janela 5m negativa com vendas dominando (" + snap.change5m.toFixed(0) + "%)");
+          }
+          score = Math.max(0, Math.min(100, Math.round(score)));
+          return { score: score, signals: signals };
+        }
+
         function monitorPositions() {
           if (!positions.length || signing || monitoring || !activePublicKey()) return;
           monitoring = true;
@@ -2610,6 +2720,22 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 "$" + pos.symbol + " compras/vendas 5m " + snap.buys + "/" + snap.sells +
                 (verdict.signals.length ? " · " + verdict.signals.join(" + ") : " · saída antecipada armada"));
               pos.exitSignals = verdict.signals;
+              var crash = crashRiskScore(pos, snap);
+              pos.crashScore = crash.score; pos.crashSignals = crash.signals;
+              setAgent("Crash",
+                crash.score >= CRASH_CRITICAL_SCORE ? "⚠ risco crítico " + crash.score + "/100" :
+                crash.score >= CRASH_ALERT_SCORE ? "⚠ alerta " + crash.score + "/100" :
+                "● vigiando · risco " + crash.score + "/100",
+                "$" + pos.symbol + (crash.signals.length ? ": " + crash.signals.join(" + ") :
+                  ": sem precursor de queda nesta leitura") +
+                " · crítico ≥" + CRASH_CRITICAL_SCORE + " sai antes do desabamento");
+              if (crash.score >= CRASH_ALERT_SCORE && crash.score < CRASH_CRITICAL_SCORE &&
+                  (!pos.crashWarnAt || now - pos.crashWarnAt > 30000)) {
+                pos.crashWarnAt = now;
+                logOp("scan", "🎯 Interceptador de Queda em ALERTA em $" + pos.symbol + ": risco " + crash.score +
+                  "/100 — " + crash.signals.join(" + ") + ". Posição vale ~" + fmtUsd(pos.currentValueUsd) +
+                  "; se o risco bater " + CRASH_CRITICAL_SCORE + ", ele manda sair antes do desabamento.");
+              }
               var inGrace = pos.openedAt && (now - pos.openedAt) < 6000; /* carência curta p/ montar base; emergência vale desde já */
               if (!verdict.emergency && !inGrace && verdict.signals.length >= 2) {
                 pos.deteriorationStreak = (pos.deteriorationStreak || 0) + 1;
@@ -2628,11 +2754,17 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
 
               if (pos.sellCooldownUntil > now || exitNow) return;
               var dropHit = dropExitHit(pos);
+              var crashCritical = crash.score >= CRASH_CRITICAL_SCORE && (!inGrace || crash.score >= 85);
               if (shield.hit) {
                 /* Escudo primeiro: sair antes de consumir o principal */
                 exitNow = { pos: pos, reason: "🛡 Escudo do Capital mandou sair: posição vale ~" + fmtUsd(pos.currentValueUsd) +
                   " e tocou a linha de disparo " + fmtUsd(shield.trigger) + " (linha de segurança " + fmtUsd(shield.line) +
                   " = principal/ganho travado + margem de custos) — saindo antes de consumir o principal de " + fmtUsd(pos.investedUsd), urgent: true };
+              } else if (crashCritical) {
+                /* Interceptador: precursores críticos — sair ANTES da queda */
+                exitNow = { pos: pos, reason: "🎯 Interceptador de Queda mandou sair ANTES do desabamento: risco " +
+                  crash.score + "/100 — " + crash.signals.join(" + ") + ". Posição vale ~" + fmtUsd(pos.currentValueUsd) +
+                  " (investido " + fmtUsd(pos.investedUsd) + ") — interceptando a queda inesperada pelos precursores, sem garantia absoluta", urgent: true };
               } else if (dropHit === "queda") {
                 /* prioridade máxima: caiu 30 centavos, sai na hora */
                 exitNow = { pos: pos, reason: "Queda de 30 centavos: posição vale ~" + fmtUsd(pos.currentValueUsd) +
@@ -2700,7 +2832,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           startBtn.disabled = true;
           startBtn.textContent = "BOT OPERANDO";
           pauseBtn.disabled = false;
-          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 10 mil, liq/FDV ≥60%) ou mercado estabelecido em tendência (liq. mín. US$ 50 mil, liq/FDV ≥2%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. 🛡 Escudo do Capital protege o principal de cada operação (linha de segurança + trava de lucro, sem garantia de perda zero). Rug pull nunca é risco zero.");
+          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 10 mil, liq/FDV ≥60%) ou mercado estabelecido em tendência (liq. mín. US$ 50 mil, liq/FDV ≥2%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. 🛡 Escudo do Capital protege o principal de cada operação (linha de segurança + trava de lucro, sem garantia de perda zero) e o 🎯 Interceptador de Queda vigia os precursores do desabamento (risco 0–100; crítico sai antes da queda, sem garantia absoluta). Rug pull nunca é risco zero.");
           setStatus("Bot operando e varrendo agora com " + fmtUsd(tradeUsd) + " por operação (" + shortAddr(activePublicKey()) + ").", "running");
           scan();
           if (scanTimer) clearInterval(scanTimer);
@@ -3334,11 +3466,12 @@ dash.innerHTML=
 '<section class="agentCard"><b>🌊 Leitor de Fluxo</b><div class="agentState" id="agentFlowState">● vigiando</div><div class="agentLast" id="agentFlowLast">fluxo comprador/vendedor p/ saída antecipada</div></section>'+
 '<section class="agentCard"><b>🚀 Analista de Explosão</b><div class="agentState" id="agentBoomState">● aprendendo</div><div class="agentLast" id="agentBoomLast">pesos do potencial ajustados pelo histórico</div></section>'+
 '<section class="agentCard"><b>🧮 Gestor de Risco/Caixa</b><div class="agentState" id="agentCashState">● vigiando</div><div class="agentLast" id="agentCashLast">aposta exata, teto diário, reserva de taxa e meta</div></section>'+
-'<section class="agentCard"><b>🛡 Escudo do Capital</b><div class="agentState" id="agentShieldState">● protegendo</div><div class="agentLast" id="agentShieldLast">linha de segurança no principal · trava de lucro · piso de saldo</div></section></div>'+
+'<section class="agentCard"><b>🛡 Escudo do Capital</b><div class="agentState" id="agentShieldState">● protegendo</div><div class="agentLast" id="agentShieldLast">linha de segurança no principal · trava de lucro · piso de saldo</div></section>'+
+'<section class="agentCard"><b>🎯 Interceptador de Queda</b><div class="agentState" id="agentCrashState">● vigiando · risco 0/100</div><div class="agentLast" id="agentCrashLast">precursores do desabamento: liquidez saindo, whale vendendo, compradores sumindo — crítico sai antes da queda</div></section></div>'+
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 5 agentes sênior · Escudo do Capital · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 6 agentes sênior · Escudo do Capital · Interceptador de Queda · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -3686,7 +3819,7 @@ if(logList&&window.MutationObserver){
  new MutationObserver(function(muts){
   muts.forEach(function(m){m.addedNodes.forEach(function(n){
    var t=(n.textContent||"").replace(/\s+/g," ").trim();
-   if(/compra confirmada|venda confirmada|META GERAL|pulando fora|Realização da explosão|Queda de 30|Escudo do Capital/i.test(t))
+   if(/compra confirmada|venda confirmada|META GERAL|pulando fora|Realização da explosão|Queda de 30|Escudo do Capital|Interceptador de Queda/i.test(t))
     notify("Aurora Bot",t.slice(0,160));
   })});
  }).observe(logList,{childList:true});
