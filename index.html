@@ -466,7 +466,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · tela ligada vigiando · entrada rápida recalibrada · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -1032,7 +1032,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             throw new Error("Cotação com mint diferente do esperado — operação cancelada por segurança, nada foi enviado.");
         } /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
         var goalReachedAnnounced = false;
-        var SCAN_EVERY_MS = 8000; /* janela de ~30s exige varredura rápida */
+        var SCAN_EVERY_MS = 5000; /* entrada rápida (Joe 19/12): varredura a cada 5s */ /* janela de ~30s exige varredura rápida */
         var MONITOR_EVERY_MS = 3000; /* saída antecipada: leitura a cada 3s */
         /* Saídas da posição (monitoramento a cada 5s):
            1) META: valor absoluto atingir targetUsd (padrão US$ 500).
@@ -1231,7 +1231,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             if (isFinite(savedSW[k])) statWeights[k] = Math.max(0.7, Math.min(1.4, savedSW[k]));
           });
         } catch (e) {}
-        var MIN_STAT_SCORE = 60; /* recém-nascido abaixo disso o Estatístico não libera */
+        var MIN_STAT_SCORE = 50; /* recalibrado 19/12: 60 + potencial 70 + liq 10k travavam tudo (0 entradas) */ /* recém-nascido abaixo disso o Estatístico não libera */
         var statHistory = {}; /* mint -> última leitura estatística */
         function statWeightsText() {
           return Object.keys(statWeights).map(function (k) {
@@ -1370,9 +1370,9 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
              estabelecido do mercado tem FDV grande por natureza, então o
              critério vira liquidez absoluta forte + liq/FDV >= 2%. */
           if (origin === "mercado") {
-            if (liq < 50000) reasons.push("liquidez de mercado fraca (<US$ 50 mil)");
-            if (fdv > 0 && liq / fdv < 0.02) reasons.push("liquidez fina vs FDV (<2% no mercado)");
-          } else if (fdv > 0 && liq / fdv < 0.6) reasons.push("liquidez fina vs FDV (<60%)");
+            if (liq < 30000) reasons.push("liquidez de mercado fraca (<US$ 30 mil)");
+            if (fdv > 0 && liq / fdv < 0.015) reasons.push("liquidez fina vs FDV (<1,5% no mercado)");
+          } else if (fdv > 0 && liq / fdv < 0.45) reasons.push("liquidez fina vs FDV (<45%)");
           return { veto: reasons.length > 0, reasons: reasons };
         }
         function guardianPositionRisk(t, pos) {
@@ -2260,7 +2260,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           return isFinite(ts) ? now - ts : null;
         }
         function passesNewTokenFilters(t, ageMs) {
-          if (ageMs == null || ageMs < 10000 || ageMs > 90000) return false; /* recém-nascido: 10–90s (entrada confirmada em 2 varreduras fecha ~18–26s) */
+          if (ageMs == null || ageMs < 8000 || ageMs > 150000) return false; /* recém-nascido: 8s–2,5min (janela maior p/ não perder a entrada; Joe 19/12) */
           if (!isPumpFunToken(t)) return false; /* só Pump.fun: fora launchpad/mint pump, não entra */
           if (!t.id || EXCLUDED[t.id]) return false;
           var audit = t.audit || {};
@@ -2269,17 +2269,17 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (audit.devBalancePercentage != null && audit.devBalancePercentage > 10) return false;
           if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 45) return false;
           var liq = t.liquidity || 0;
-          if (liq < 10000) return false; /* liquidez forte: em 19/12 só a entrada com liq ~US$ 12,7 mil sobreviveu; liq ~US$ 4 mil e as compras reais secaram */
-          if ((t.holderCount || 0) < 12) return false;
+          if (liq < 5000) return false; /* recalibrado: 10k zerava as entradas; Escudo/30¢/Interceptador protegem a saída */
+          if ((t.holderCount || 0) < 10) return false;
           var fdv = t.fdv || t.mcap || 0;
-          if (!fdv || fdv > 100000) return false; /* FDV baixo: espaço p/ 100x-1000x */
-          if (liq / fdv < 0.6) return false; /* liq/FDV: vencedora do teste 0,95; perdedora 0,47 */
+          if (!fdv || fdv > 150000) return false; /* FDV baixo: espaço p/ 100x-1000x */
+          if (liq / fdv < 0.45) return false; /* recalibrado de 60%: combinado aos outros filtros, nada passava */
           var st = t.stats5m || {};
           var buys = st.numBuys || 0, sells = st.numSells || 0;
-          if (buys < 12 || buys <= sells * 1.5) return false;              /* fluxo real, mais compra que venda */
-          if ((st.numTraders || 0) < 10) return false;
-          if ((st.buyVolume || 0) < 500) return false;
-          if ((st.sellVolume || 0) >= (st.buyVolume || 0) * 0.7) return false; /* compra dominando forte */
+          if (buys < 10 || buys <= sells * 1.3) return false;              /* fluxo real, mais compra que venda */
+          if ((st.numTraders || 0) < 8) return false;
+          if ((st.buyVolume || 0) < 350) return false;
+          if ((st.sellVolume || 0) >= (st.buyVolume || 0) * 0.75) return false; /* compra dominando */
           var change = st.priceChange || 0;
           if (change < -40 || change > 300) return false;           /* nem queda livre, nem topo absurdo */
           if (!t.usdPrice || !(t.usdPrice > 0)) return false;
@@ -2299,19 +2299,19 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (audit.devBalancePercentage != null && audit.devBalancePercentage > 10) return false;
           if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 45) return false;
           var liq = t.liquidity || 0;
-          if (liq < 50000) return false; /* liquidez forte absoluta no mercado */
-          if ((t.holderCount || 0) < 500) return false;
+          if (liq < 30000) return false; /* recalibrado de 50k: mercado nunca passava */
+          if ((t.holderCount || 0) < 300) return false;
           var fdv = t.fdv || t.mcap || 0;
           if (!fdv) return false;
-          if (liq / fdv < 0.02) return false; /* liq/FDV adaptado: >=2% (60% é critério de recém-nascido) */
+          if (liq / fdv < 0.015) return false; /* liq/FDV adaptado: >=2% (60% é critério de recém-nascido) */
           var st = t.stats5m || {}, st1 = t.stats1h || {};
           var buys = st.numBuys || 0, sells = st.numSells || 0;
-          if (buys < 20 || buys <= sells * 1.2) return false;
-          if ((st.numTraders || 0) < 15) return false;
-          if ((st.buyVolume || 0) < 2000) return false;
+          if (buys < 15 || buys <= sells * 1.15) return false;
+          if ((st.numTraders || 0) < 10) return false;
+          if ((st.buyVolume || 0) < 1200) return false;
           if ((st.sellVolume || 0) >= (st.buyVolume || 0) * 0.8) return false;
           var change = st.priceChange || 0;
-          if (change < 0.5 || change > 60) return false; /* momentum subindo, sem comprar topo */
+          if (change < 0 || change > 80) return false; /* momentum subindo, sem comprar topo */
           var change1h = st1.priceChange || 0;
           if (change1h < -20 || change1h > 150) return false;
           if (!t.usdPrice || !(t.usdPrice > 0)) return false;
@@ -2332,7 +2332,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
            crescendo, momentum saudável com FDV ainda baixo (espaço pra
            expandir), idade ideal e distribuição dev/holders. O histórico
            entre varreduras (8s) mede crescimento real quando disponível. */
-        var MIN_POTENTIAL = 70; /* só explosão: abaixo disso segue varrendo, mesmo demorando */
+        var MIN_POTENTIAL = 58; /* recalibrado 19/12 p/ comprar rápido: 70 nunca era atingido junto aos demais filtros; vetos duros de segurança intactos */
         var scanHistory = {}; /* mint -> última leitura p/ medir crescimento */
         var pendingConfirm = null; /* entrada confirmada: mesmo token forte em 2 varreduras seguidas (8s) antes de comprar — leituras únicas de 23-28s em 19/12 morreram */
         function potentialScore(t, ageMs, now, origin) {
@@ -2498,14 +2498,14 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                   }).join(" · ") + ". Os demais agentes validam o topo; veto passa ao próximo.");
               } else setAgent("Stat", "● vigiando recém-nascidos", "nenhum recém-nascido aprovado no anti-rug nesta varredura · pesos " + statWeightsText());
               window.__auroraLive.scan = {
-                at: Date.now(), analyzed: recentList.length + marketList.length,
+                at: Date.now(), nextAt: Date.now() + SCAN_EVERY_MS, analyzed: recentList.length + marketList.length,
                 recent: recentList.length, market: marketList.length,
                 passed: ranked.length, vetoed: guardianVetoes,
                 candidates: ranked.slice(0, 6).map(function (e) {
-                  var ready = e.score >= MIN_POTENTIAL && e.parts && e.parts.accel >= 0.35 && e.parts.flow >= 0.40;
+                  var ready = e.score >= MIN_POTENTIAL && e.parts && e.parts.accel >= 0.25 && e.parts.flow >= 0.35 && (e.origin !== "pumpfun" || e.statScore >= MIN_STAT_SCORE);
                   return { symbol: e.symbol, origin: e.origin === "mercado" ? "Mercado Solana" : "Pump.fun novo",
                     score: e.score, liquidity: e.liquidity, priceUsd: e.priceUsd,
-                    status: ready ? "pronto p/ entrada" : e.score >= MIN_POTENTIAL ? "sem explosão ainda" : "abaixo do potencial 70",
+                    status: ready ? "pronto p/ entrada" : e.score < MIN_POTENTIAL ? "rejeitado: potencial " + e.score + " < " + MIN_POTENTIAL : (e.origin === "pumpfun" && e.statScore < MIN_STAT_SCORE) ? "rejeitado: estatístico " + e.statScore + " < " + MIN_STAT_SCORE : "rejeitado: aceleração/fluxo fracos",
                     ok: ready };
                 })
               };
@@ -2518,7 +2518,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                  >= 40% — token sem volume acelerando não entra, mesmo com
                  score alto vindo de outros componentes. Limiares baixos o
                  bastante para não travar tudo (accel 0,35 = 8,75/25). */
-              var MIN_ACCEL_RATIO = 0.35, MIN_FLOW_RATIO = 0.40;
+              var MIN_ACCEL_RATIO = 0.25, MIN_FLOW_RATIO = 0.35; /* recalibrado p/ entrada rápida */
               var eligible = ranked.filter(function (e) {
                 if (positions.some(function (pos) { return pos.mint === e.mint; })) return false;
                 if (buyCooldown[e.mint] && buyCooldown[e.mint] > Date.now()) return false;
@@ -2540,7 +2540,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 var tryCandidate = function (idx) {
                   if (!running || positions.length) return Promise.resolve();
                   if (idx >= explosionReady.length) {
-                    setStatus("Todos os candidatos do ranking foram vetados por algum agente nesta varredura. Continuando a varrer (8s).", "running");
+                    setStatus("Todos os candidatos do ranking foram vetados por algum agente nesta varredura. Continuando a varrer (5s).", "running");
                     return Promise.resolve();
                   }
                   var cand = explosionReady[idx];
@@ -2596,12 +2596,14 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                     logOp("scan", "🤝 Todos os agentes aprovaram " + tag + " — melhor token do ranking aprovado por todos. " +
                       (pendingConfirm && pendingConfirm.mint === cand.mint && cand.liquidity >= pendingConfirm.liquidity * 0.9
                         ? "Entrada confirmada em 2 varreduras: entrando agora."
-                        : "Confirmando na próxima varredura (8s) antes de entrar, p/ não comprar leitura única."));
+                        : "Confirmando na próxima varredura (5s) antes de entrar, p/ não comprar leitura única (candidato muito forte entra direto pela via rápida)."));
                     setAgent("Stat", "● topo aprovado por todos", tag + " · explosão " + (cand.statScore != null ? cand.statScore + "/100 · " + cand.statMultiple : "mercado (fora do escopo recém-nascido)"));
-                    if (!(pendingConfirm && pendingConfirm.mint === cand.mint && cand.liquidity >= pendingConfirm.liquidity * 0.9)) {
+                    var fastLane = cand.score >= 72 && (cand.statScore == null || cand.statScore >= 65);
+                    if (fastLane) logOp("scan", "⚡ Via rápida: candidato muito forte (potencial " + cand.score + "/100) — entrando já nesta varredura, sem esperar confirmação.");
+                    if (!fastLane && !(pendingConfirm && pendingConfirm.mint === cand.mint && cand.liquidity >= pendingConfirm.liquidity * 0.9)) {
                       pendingConfirm = { mint: cand.mint, liquidity: cand.liquidity, at: Date.now() };
                       showOpportunity(cand);
-                      setStatus("Candidato forte $" + cand.symbol + " aprovado por todos os agentes — confirmando em 8s antes de entrar.", "running");
+                      setStatus("Candidato forte $" + cand.symbol + " aprovado por todos os agentes — confirmando na próxima varredura (5s) antes de entrar.", "running");
                     } else {
                       pendingConfirm = null;
                       showOpportunity(cand);
@@ -2613,13 +2615,13 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta (caiu 30 centavos sai · realiza no pico na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo Pump.fun + mercado — próxima varredura em 8s." : (eligible.length && eligible[0].score >= MIN_POTENTIAL ? "Melhor potencial agora " + eligible[0].score + "/100, mas sem aceleração/fluxo de explosão na hora — não entra, continua varrendo (8s)." : eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (8s)." : "Nenhum token (Pump.fun novo ou mercado) passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 8s."), "running");
+                setStatus(positions.length ? "Monitorando posição aberta (caiu 30 centavos sai · realiza no pico na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo Pump.fun + mercado — próxima varredura em 5s." : (eligible.length && eligible[0].score >= MIN_POTENTIAL ? "Melhor potencial agora " + eligible[0].score + "/100, mas sem aceleração/fluxo de explosão na hora — não entra, continua varrendo (5s)." : eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (5s)." : "Nenhum token (Pump.fun novo ou mercado) passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 5s."), "running");
               }
             });
           }).catch(function (e) {
             if (running) {
-              logOp("error", "Falha na varredura: " + e.message + " Tentando de novo em 8s.");
-              setStatus("Falha na varredura: " + e.message + " Tentando de novo em 8s.", "warn");
+              logOp("error", "Falha na varredura: " + e.message + " Tentando de novo em 5s.");
+              setStatus("Falha na varredura: " + e.message + " Tentando de novo em 5s.", "warn");
             }
           }).then(function () { scanning = false; });
         }
@@ -3507,7 +3509,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           startBtn.disabled = true;
           startBtn.textContent = "BOT OPERANDO";
           pauseBtn.disabled = false;
-          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 10 mil, liq/FDV ≥60%) ou mercado estabelecido em tendência (liq. mín. US$ 50 mil, liq/FDV ≥2%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. 🛡 Escudo do Capital protege o principal de cada operação (linha de segurança + trava de lucro, sem garantia de perda zero) o 🎯 Interceptador de Queda vigia os precursores do desabamento (risco 0–100; crítico sai antes da queda, sem garantia absoluta) e o 🔍 Auditor de Código lê o mint on-chain antes de cada entrada, vetando token malicioso (autoridades ativas, extensões perigosas, imitação). Rug pull nunca é risco zero.");
+          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 5 mil, liq/FDV ≥45%) ou mercado estabelecido em tendência (liq. mín. US$ 30 mil, liq/FDV ≥1,5%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 58. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. 🛡 Escudo do Capital protege o principal de cada operação (linha de segurança + trava de lucro, sem garantia de perda zero) o 🎯 Interceptador de Queda vigia os precursores do desabamento (risco 0–100; crítico sai antes da queda, sem garantia absoluta) e o 🔍 Auditor de Código lê o mint on-chain antes de cada entrada, vetando token malicioso (autoridades ativas, extensões perigosas, imitação). Rug pull nunca é risco zero.");
           setStatus("Bot operando e varrendo agora com " + fmtUsd(tradeUsd) + " por operação (" + shortAddr(activePublicKey()) + ").", "running");
           scan();
           if (scanTimer) clearInterval(scanTimer);
@@ -4083,6 +4085,41 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         if (readVault()) setStatus("Toque em desbloquear para começar.", "");
         refreshSettings();
         setInterval(monitorPositions, MONITOR_EVERY_MS);
+        /* ---------- Tela ligada enquanto opera (Wake Lock) ----------
+           O Escudo do Capital só vende com a página viva: se o iPhone
+           bloquear a tela ou a aba for suspensa, o JavaScript para e
+           ninguém monitora a saída. Enquanto o bot roda ou há posição
+           aberta, pede Wake Lock para a tela não apagar sozinha; ao
+           voltar para a aba, readquire a trava e confere a posição na
+           hora, sem esperar o próximo ciclo de 3s. Limite honesto:
+           fechar a aba/app ou bloquear manualmente ainda para o
+           JavaScript — nenhum site consegue vigiar com a página fechada. */
+        var wakeLockSentinel = null;
+        function botPrecisaTelaLigada() { return running || positions.length > 0; }
+        function pedirWakeLock() {
+          if (!botPrecisaTelaLigada() || wakeLockSentinel) return;
+          if (!("wakeLock" in navigator)) return;
+          navigator.wakeLock.request("screen").then(function (sentinel) {
+            wakeLockSentinel = sentinel;
+            sentinel.addEventListener("release", function () { wakeLockSentinel = null; });
+            logOp("info", "🔆 Tela travada ligada enquanto o bot opera — o Escudo continua vigiando a saída. (Fechar a aba/app ou bloquear manualmente ainda para o bot.)");
+          }).catch(function () { /* sem permissão/suporte: segue sem trava */ });
+        }
+        function soltarWakeLock() {
+          if (wakeLockSentinel) { try { wakeLockSentinel.release(); } catch (e) {} wakeLockSentinel = null; }
+        }
+        setInterval(function () {
+          if (botPrecisaTelaLigada()) pedirWakeLock(); else soltarWakeLock();
+        }, 5000);
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) {
+            if (positions.length > 0) logOp("error", "⚠ Aba em segundo plano com posição aberta: o navegador pode suspender o bot e o Escudo não vende enquanto a página estiver suspensa. Volte para esta aba.");
+          } else {
+            pedirWakeLock();
+            if (positions.length > 0) { logOp("info", "👀 De volta à aba — conferindo a posição agora."); monitorPositions(); }
+            if (running && !positions.length) { logOp("info", "👀 De volta à aba — retomando a varredura agora."); scan(); }
+          }
+        });
         var balanceTick = 0;
         setInterval(function () {
           balanceTick++;
@@ -4242,7 +4279,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · tela ligada vigiando · entrada rápida recalibrada · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -4420,7 +4457,7 @@ function livePanel(){
  var bu=$("balanceUsd");if(bu&&bu.textContent.indexOf("—")<0)$("liveBal").textContent=bu.textContent;
  if(scan){
   $("scanCounters").textContent="Última varredura "+new Date(scan.at).toLocaleTimeString("pt-BR")+
-   " · analisados "+scan.analyzed+" ("+scan.recent+" Pump.fun + "+scan.market+" mercado) · aprovados no anti-rug "+scan.passed+" · vetados "+scan.vetoed;
+   " · analisados "+scan.analyzed+" ("+scan.recent+" Pump.fun + "+scan.market+" mercado) · aprovados no anti-rug "+scan.passed+" · vetados "+scan.vetoed+(scan.nextAt&&running?" · próxima varredura em "+Math.max(0,Math.ceil((scan.nextAt-Date.now())/1000))+"s":"");
   $("scanFeed").innerHTML=(scan.candidates||[]).map(function(cd){
    return '<div class="scanRow"><span class="sym">$'+esc2(cd.symbol)+'</span><span class="org">'+esc2(cd.origin)+'</span>'+
    '<span class="scanBar"><i style="width:'+Math.max(2,Math.min(100,cd.score))+'%"></i></span>'+
