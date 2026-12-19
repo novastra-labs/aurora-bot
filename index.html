@@ -231,7 +231,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · Pump.fun recém-nascido · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -558,8 +558,8 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn", // jitoSOL
           "bSo13r4TkiE4KumL71LsHTPpL4euBYLFx6h9HP3piy1", // bSOL
           "7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj", // stSOL
-          "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", // BONK
-          "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"  // JUP
+          /* BONK/JUP e qualquer outra cripto negociável entram na varredura
+             de mercado (Joe, 19/12); só SOL, stables e LST ficam fora. */
         ].forEach(function (m) { EXCLUDED[m] = true; });
         var RPCS = [
           "https://solana-rpc.publicnode.com",
@@ -660,7 +660,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
             changed.join(", ") + ") após " + (win ? "ganho" : "perda") + " em $" + (entry.symbol || "?") +
             ". Pesos: " + boomWeightsText() + ".");
         }
-        function guardianCheck(t) {
+        function guardianCheck(t, origin) {
           var audit = (t && t.audit) || {};
           var reasons = [];
           if (audit.mintAuthorityDisabled !== true) reasons.push("mint authority ativa");
@@ -672,7 +672,13 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           if (audit.devMints != null && audit.devMints > 500)
             reasons.push("dev serial (" + audit.devMints + " tokens lançados)");
           var liq = (t && t.liquidity) || 0, fdv = (t && (t.fdv || t.mcap)) || 0;
-          if (fdv > 0 && liq / fdv < 0.6) reasons.push("liquidez fina vs FDV (<60%)");
+          /* liq/FDV: recém-nascido exige >=60% (evidência 19/12); token
+             estabelecido do mercado tem FDV grande por natureza, então o
+             critério vira liquidez absoluta forte + liq/FDV >= 2%. */
+          if (origin === "mercado") {
+            if (liq < 50000) reasons.push("liquidez de mercado fraca (<US$ 50 mil)");
+            if (fdv > 0 && liq / fdv < 0.02) reasons.push("liquidez fina vs FDV (<2% no mercado)");
+          } else if (fdv > 0 && liq / fdv < 0.6) reasons.push("liquidez fina vs FDV (<60%)");
           return { veto: reasons.length > 0, reasons: reasons };
         }
         function guardianPositionRisk(t, pos) {
@@ -1336,12 +1342,17 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
 
         /* ---------- Varredura DexScreener ---------- */
 
-        /* Estratégia do Joe (19/12): só tokens RECÉM-NASCIDOS da Pump.fun —
-           nasceu, comprou (com as proteções). Fonte: Jupiter Tokens API
-           (recent), que traz launchpad e auditoria anti-rug: mint/freeze
-           authority, % do dev, top holders.
-           ATENÇÃO: nenhum filtro garante rug pull zero — token recém-nascido
-           é o segmento mais arriscado que existe; os filtros só reduzem. */
+        /* Estratégia do Joe (19/12, expandida no mesmo dia): o bot opera em
+           QUALQUER criptomoeda negociável na Solana que mostrar potencial
+           de retorno — duas frentes na mesma varredura:
+           A) Pump.fun RECÉM-NASCIDO (10-90s): nasceu, comprou, com proteções.
+           B) MERCADO estabelecido: tokens com liquidez forte em tendência
+              (Jupiter toptrending/1h), sem limite de idade, com momentum e
+              fluxo comprador — qualquer cripto, não só meme nova.
+           Fontes: Jupiter Tokens API (recent + toptrending), com launchpad e
+           auditoria anti-rug: mint/freeze authority, % do dev, top holders.
+           ATENÇÃO: nenhum filtro garante retorno nem rug pull zero; os
+           filtros só reduzem risco. Origem registrada no log/tela. */
         function isPumpFunToken(t) {
           if (!t || !t.id) return false;
           if (t.launchpad === "pump.fun") return true;      /* fonte Pump.fun no Jupiter */
@@ -1377,6 +1388,45 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           if (!t.usdPrice || !(t.usdPrice > 0)) return false;
           return true;
         }
+        /* Frente B — mercado estabelecido: qualquer cripto negociável via
+           Jupiter com liquidez forte e momentum de retorno. Sem janela de
+           recém-nascido (idade > 1h p/ não duplicar a frente A); critérios
+           de momentum próprios: subindo em 5m sem topo absurdo, 1h sem
+           desabamento, fluxo comprador dominante e volume real. */
+        function passesMarketFilters(t, ageMs) {
+          if (!t.id || EXCLUDED[t.id]) return false;
+          if (ageMs == null || ageMs < 3600000) return false; /* estabelecido: >1h de par */
+          var audit = t.audit || {};
+          if (audit.mintAuthorityDisabled !== true) return false;
+          if (audit.freezeAuthorityDisabled !== true) return false;
+          if (audit.devBalancePercentage != null && audit.devBalancePercentage > 10) return false;
+          if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 45) return false;
+          var liq = t.liquidity || 0;
+          if (liq < 50000) return false; /* liquidez forte absoluta no mercado */
+          if ((t.holderCount || 0) < 500) return false;
+          var fdv = t.fdv || t.mcap || 0;
+          if (!fdv) return false;
+          if (liq / fdv < 0.02) return false; /* liq/FDV adaptado: >=2% (60% é critério de recém-nascido) */
+          var st = t.stats5m || {}, st1 = t.stats1h || {};
+          var buys = st.numBuys || 0, sells = st.numSells || 0;
+          if (buys < 20 || buys <= sells * 1.2) return false;
+          if ((st.numTraders || 0) < 15) return false;
+          if ((st.buyVolume || 0) < 2000) return false;
+          if ((st.sellVolume || 0) >= (st.buyVolume || 0) * 0.8) return false;
+          var change = st.priceChange || 0;
+          if (change < 0.5 || change > 60) return false; /* momentum subindo, sem comprar topo */
+          var change1h = st1.priceChange || 0;
+          if (change1h < -20 || change1h > 150) return false;
+          if (!t.usdPrice || !(t.usdPrice > 0)) return false;
+          return true;
+        }
+        function fmtAge(ageMs) {
+          var sec = Math.round((ageMs || 0) / 1000);
+          if (sec < 120) return sec + "s";
+          if (sec < 7200) return Math.round(sec / 60) + "min";
+          if (sec < 172800) return Math.round(sec / 3600) + "h";
+          return Math.round(sec / 86400) + "d";
+        }
         /* Score de potencial de expansão (0–100): ranqueia os candidatos que
            já passaram no anti-rug e escolhe o de maior potencial, não o
            primeiro. Abaixo de MIN_POTENTIAL o bot continua varrendo em vez
@@ -1388,7 +1438,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
         var MIN_POTENTIAL = 70; /* só explosão: abaixo disso segue varrendo, mesmo demorando */
         var scanHistory = {}; /* mint -> última leitura p/ medir crescimento */
         var pendingConfirm = null; /* entrada confirmada: mesmo token forte em 2 varreduras seguidas (8s) antes de comprar — leituras únicas de 23-28s em 19/12 morreram */
-        function potentialScore(t, ageMs, now) {
+        function potentialScore(t, ageMs, now, origin) {
           var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
           var st = t.stats5m || {};
           var audit = t.audit || {};
@@ -1398,7 +1448,9 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           var liq = t.liquidity || 0;
           var fdv = t.fdv || t.mcap || 0;
           var change = st.priceChange || 0;
-          var ageSec = Math.max(ageMs / 1000, 1);
+          /* Mercado: stats são da janela de 5m, então a intensidade usa
+             300s (não a idade do token, que pode ser de meses). */
+          var ageSec = origin === "mercado" ? 300 : Math.max(ageMs / 1000, 1);
           var prev = scanHistory[t.id] || null;
           var parts = [];
 
@@ -1452,7 +1504,9 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           parts.push({ key: "momentum", v: sMom + sFdv, max: 10, label: fdv > 0 && fdv < 40000 ? "FDV baixo, espaço pra expandir" : "momentum saudável" });
 
           /* Idade ideal + distribuição (10). */
-          var sAge = clamp(1 - Math.abs(ageSec - 35) / 55, 0, 1) * 5;
+          var sAge = origin === "mercado"
+            ? clamp((t.organicScore || 0) / 100, 0, 1) * 5 /* mercado: score orgânico do Jupiter */
+            : clamp(1 - Math.abs(ageSec - 35) / 55, 0, 1) * 5;
           var sDist = audit.devBalancePercentage == null ? 2.5
             : clamp(1 - audit.devBalancePercentage / 15, 0, 1) * 3;
           if (audit.topHoldersPercentage != null) {
@@ -1477,26 +1531,42 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
         function scan() {
           if (!running || scanning || signing) return Promise.resolve();
           scanning = true;
-          setStatus("Varrendo recém-nascidos da Pump.fun (anti-rug + liquidez forte + potencial mínimo " + MIN_POTENTIAL + "/100)…", "running");
-          return fetchJson("https://lite-api.jup.ag/tokens/v2/recent").then(function (list) {
+          setStatus("Varrendo Pump.fun recém-nascido + mercado Solana (anti-rug + liquidez forte + potencial mínimo " + MIN_POTENTIAL + "/100)…", "running");
+          var fetchList = function (url) {
+            return fetchJson(url).then(function (l) { return Array.isArray(l) ? l : []; })
+              .catch(function () { return null; }); /* uma fonte fora não derruba a outra */
+          };
+          return Promise.all([
+            fetchList("https://lite-api.jup.ag/tokens/v2/recent"),
+            fetchList("https://lite-api.jup.ag/tokens/v2/toptrending/1h")
+          ]).then(function (lists) {
             if (!running) return;
+            if (lists[0] == null && lists[1] == null) throw new Error("Jupiter não respondeu nas duas fontes.");
             var now = Date.now();
-            var all = Array.isArray(list) ? list : [];
+            var recentList = lists[0] || [], marketList = lists[1] || [];
+            var all = recentList.concat(marketList);
             var guardianVetoes = 0;
-            var ranked = all
-              .map(function (t) { return { token: t, ageMs: tokenAgeMs(t, now) }; })
-              .filter(function (e) { return passesNewTokenFilters(e.token, e.ageMs); })
+            var seenMint = {};
+            var ranked = []
+              .concat(recentList.map(function (t) { return { token: t, ageMs: tokenAgeMs(t, now), origin: "pumpfun" }; })
+                .filter(function (e) { return passesNewTokenFilters(e.token, e.ageMs); }))
+              .concat(marketList.map(function (t) { return { token: t, ageMs: tokenAgeMs(t, now), origin: "mercado" }; })
+                .filter(function (e) { return passesMarketFilters(e.token, e.ageMs); }))
               .filter(function (e) {
-                var g = guardianCheck(e.token);
+                if (seenMint[e.token.id]) return false; /* mesmo token nas duas frentes: vale a primeira */
+                seenMint[e.token.id] = true;
+                var g = guardianCheck(e.token, e.origin);
                 if (g.veto) { guardianVetoes++; return false; }
                 return true;
               })
               .map(function (e) {
                 var t = e.token, st = t.stats5m || {};
-                var pot = potentialScore(t, e.ageMs, now);
+                var pot = potentialScore(t, e.ageMs, now, e.origin);
                 return {
                   mint: t.id, symbol: t.symbol || "?", name: t.name || "",
                   score: pot.score, reasons: pot.reasons, parts: pot.parts, ageMs: e.ageMs,
+                  origin: e.origin,
+                  originLabel: e.origin === "mercado" ? "Mercado Solana (tendência Jupiter)" : "Pump.fun recém-nascido",
                   liquidity: t.liquidity || 0,
                   volume5m: (st.buyVolume || 0) + (st.sellVolume || 0),
                   buys: st.numBuys || 0, sells: st.numSells || 0,
@@ -1509,10 +1579,10 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
               setAgent("Rug", "● vigiando", "vetou " + guardianVetoes + " nesta varredura · " + ranked.length + " aprovados no anti-rug");
               setAgent("Boom", "● aprendendo", ranked.length ? "melhor potencial " + ranked[0].score + "/100 ($" + ranked[0].symbol + ") · pesos " + boomWeightsText() : "sem candidato anti-rug agora · pesos " + boomWeightsText());
               if (!positions.length) setAgent("Flow", "● vigiando", "aguardando posição p/ ler fluxo de saída");
-              logOp("scan", "Varredura Pump.fun (recém-nascidos): " + all.length + " recém-criados analisados, " +
+              logOp("scan", "Varredura Pump.fun + mercado: " + recentList.length + " recém-criados e " + marketList.length + " em tendência analisados, " +
                 ranked.length + " passaram no anti-rug" +
                 (ranked.length ? " (maior potencial " + ranked[0].score + "/100: $" + ranked[0].symbol +
-                  (ranked[0].reasons.length ? " — " + ranked[0].reasons.join(", ") : "") + ")" : "") + ".");
+                  (ranked[0].reasons.length ? " — " + ranked[0].reasons.join(", ") : "") + ", origem " + ranked[0].originLabel + ")" : "") + ".");
               /* Explosão na hora (Joe, 19/12): além do potencial 70, exige
                  componente de aceleração >= 35% do máximo e fluxo comprador
                  >= 40% — token sem volume acelerando não entra, mesmo com
@@ -1530,7 +1600,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
               if (explosionReady.length && !(pendingConfirm && pendingConfirm.mint === explosionReady[0].mint && explosionReady[0].liquidity >= pendingConfirm.liquidity * 0.9)) {
                 pendingConfirm = { mint: explosionReady[0].mint, liquidity: explosionReady[0].liquidity, at: Date.now() };
                 showOpportunity(explosionReady[0]);
-                logOp("scan", "Candidato $" + explosionReady[0].symbol + " forte (potencial " + explosionReady[0].score + "/100, liquidez " + fmtUsd(explosionReady[0].liquidity) + ") — confirmando na próxima varredura (8s) antes de entrar, p/ não comprar leitura única.");
+                logOp("scan", "Candidato $" + explosionReady[0].symbol + " (" + explosionReady[0].originLabel + ") forte (potencial " + explosionReady[0].score + "/100, liquidez " + fmtUsd(explosionReady[0].liquidity) + ") — confirmando na próxima varredura (8s) antes de entrar, p/ não comprar leitura única.");
                 setStatus("Candidato forte $" + explosionReady[0].symbol + " — confirmando em 8s antes de entrar.", "running");
               } else if (explosionReady.length) {
                 pendingConfirm = null;
@@ -1543,7 +1613,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta (caiu 30 centavos sai · realiza no pico na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo Pump.fun — próxima varredura em 8s." : (eligible.length && eligible[0].score >= MIN_POTENTIAL ? "Melhor potencial agora " + eligible[0].score + "/100, mas sem aceleração/fluxo de explosão na hora — não entra, continua varrendo (8s)." : eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (8s)." : "Nenhum recém-nascido da Pump.fun passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 8s."), "running");
+                setStatus(positions.length ? "Monitorando posição aberta (caiu 30 centavos sai · realiza no pico na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo Pump.fun + mercado — próxima varredura em 8s." : (eligible.length && eligible[0].score >= MIN_POTENTIAL ? "Melhor potencial agora " + eligible[0].score + "/100, mas sem aceleração/fluxo de explosão na hora — não entra, continua varrendo (8s)." : eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (8s)." : "Nenhum token (Pump.fun novo ou mercado) passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 8s."), "running");
               }
             });
           }).catch(function (e) {
@@ -1557,13 +1627,13 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
         function showOpportunity(entry) {
           currentOpp = entry;
           $("oppSymbol").textContent = "$" + entry.symbol;
-          $("oppName").textContent = entry.name + " · Pump.fun recém-nascido (~" + Math.round(entry.ageMs / 1000) + "s) · anti-rug ok (risco nunca é zero)";
+          $("oppName").textContent = entry.name + " · " + (entry.originLabel || "Pump.fun recém-nascido") + " (~" + fmtAge(entry.ageMs) + ") · anti-rug ok (risco nunca é zero, retorno não é garantido)";
           $("oppScore").textContent = entry.score;
           $("oppReasons").textContent = "Potencial " + entry.score + "/100" +
             (entry.reasons && entry.reasons.length ? ": " + entry.reasons.join(", ") + "." : ".");
           $("oppLiq").textContent = fmtCompactUsd(entry.liquidity);
           $("oppVol").textContent = fmtCompactUsd(entry.volume5m);
-          $("oppAge").textContent = Math.round(entry.ageMs / 1000) + "s";
+          $("oppAge").textContent = fmtAge(entry.ageMs);
           $("oppFlow").textContent = entry.buys + " / " + entry.sells;
           $("oppChange").textContent = (entry.change5m > 0 ? "+" : "") + entry.change5m.toFixed(1).replace(".", ",") + "%";
           $("oppPrice").textContent = isFinite(entry.priceUsd)
@@ -1573,12 +1643,12 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           $("oppSolscan").href = "https://solscan.io/token/" + entry.mint;
           $("opp").className = "card show";
           refreshSettings();
-          logOp("scan", "Oportunidade de alto potencial: $" + entry.symbol + " (" + Math.round(entry.ageMs / 1000) +
-            "s de idade, potencial " + entry.score + "/100" +
+          logOp("scan", "Oportunidade de alto potencial: $" + entry.symbol + " (" + (entry.originLabel || "Pump.fun recém-nascido") + ", " + fmtAge(entry.ageMs) +
+            " de idade, potencial " + entry.score + "/100" +
             (entry.reasons && entry.reasons.length ? ": " + entry.reasons.join(", ") : "") +
             ", liquidez " + fmtCompactUsd(entry.liquidity) + "). Comprando " + fmtUsd(nextTradeUsd()) +
             " em SOL — meta " + fmtUsd(targetUsd) + ", com saída antecipada se a movimentação virar contra…");
-          setStatus("Token novo $" + entry.symbol + " passou no anti-rug com potencial " + entry.score + "/100. Comprando " + fmtUsd(nextTradeUsd()) + " com a carteira do bot…", "running");
+          setStatus("Token $" + entry.symbol + " (" + (entry.originLabel || "Pump.fun") + ") passou no anti-rug com potencial " + entry.score + "/100. Comprando " + fmtUsd(nextTradeUsd()) + " com a carteira do bot…", "running");
         }
 
         /* ---------- Compra via Jupiter, assinada na Phantom ---------- */
@@ -1819,7 +1889,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
             });
             renderPositions(); savePositions(); recordBuy(positions[positions.length - 1]);
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
-              " de $" + symbol + " (Pump.fun recém-nascido). Posição aberta — caiu 30 centavos abaixo do investido (abaixo de " + fmtUsd(amountUsd - DROP_EXIT_USD) + ") sai na hora; se explodir e cair 30 centavos do pico, realiza na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada por fluxo como camada extra.", signature);
+              " de $" + symbol + " (origem registrada na oportunidade). Posição aberta — caiu 30 centavos abaixo do investido (abaixo de " + fmtUsd(amountUsd - DROP_EXIT_USD) + ") sai na hora; se explodir e cair 30 centavos do pico, realiza na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada por fluxo como camada extra.", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
               fmtUsd(amountUsd) + " de $" + symbol + (walletMode === "auto" ? " assinado pela carteira dedicada do bot" : " assinado na sua Phantom") +
               (res.state === "confirmed" ? " e confirmado na rede." : ". A confirmação demorou — confira no Solscan.") +
@@ -2148,7 +2218,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
             if (exitNow) {
               exitNow.pos.urgentExit = exitNow.urgent;
               logOp("sell", exitNow.reason + " em $" + exitNow.pos.symbol + " (posição ~" +
-                fmtUsd(exitNow.pos.currentValueUsd) + "). Vendendo e voltando a varrer outro recém-nascido da Pump.fun…");
+                fmtUsd(exitNow.pos.currentValueUsd) + "). Vendendo e voltando a varrer Pump.fun + mercado…");
               sell(exitNow.pos, exitNow.reason);
             }
           }).catch(function () {}).then(function () { monitoring = false; });
@@ -2188,7 +2258,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           startBtn.disabled = true;
           startBtn.textContent = "BOT OPERANDO";
           pauseBtn.disabled = false;
-          logOp("scan", "Estratégia: só recém-nascidos da Pump.fun, entrada confirmada em 2 varreduras, liquidez mínima US$ 10 mil, liq/FDV ≥60%, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
+          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 10 mil, liq/FDV ≥60%) ou mercado estabelecido em tendência (liq. mín. US$ 50 mil, liq/FDV ≥2%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
           setStatus("Bot operando e varrendo agora com " + fmtUsd(tradeUsd) + " por operação (" + shortAddr(activePublicKey()) + ").", "running");
           scan();
           if (scanTimer) clearInterval(scanTimer);
@@ -2736,10 +2806,10 @@ dash.innerHTML=
 '<div class="statCard"><div class="lab">▣ Patrimônio Total</div><div class="val" id="stPat">—</div><div class="sub2" id="stGoal">meta geral US$ 45.000.000</div></div>'+
 '<div class="statCard"><div class="lab">⇄ Operações Hoje</div><div class="val" id="stOps">0</div><div class="sub2" id="stSpent">entrada livre desde US$ 0,01</div></div></div>'+
 '<div id="midGrid"><section class="dcard"><div class="cardHead"><h3>▥ Gráfico em Tempo Real</h3><div class="tfRow"><span class="on">1m</span><span>5m</span><span>15m</span><span>1h</span><span>4h</span><span>1d</span></div></div>'+
-'<div id="chartHead">Varrendo tokens recém-nascidos…</div><canvas id="chartCanvas" width="900" height="260"></canvas><div id="chartEmpty">Sem posição/oportunidade com preço real ainda.<br>O gráfico nasce dos preços reais lidos na varredura — nada inventado.</div></section>'+
+'<div id="chartHead">Varrendo Pump.fun + mercado Solana…</div><canvas id="chartCanvas" width="900" height="260"></canvas><div id="chartEmpty">Sem posição/oportunidade com preço real ainda.<br>O gráfico nasce dos preços reais lidos na varredura — nada inventado.</div></section>'+
 '<section class="dcard"><div class="cardHead"><h3>🤖 Controle do Bot</h3></div><div class="botState"><b id="botStateTxt">● Bot Parado</b><span id="botStateSub">desbloqueie e inicie a operação</span></div>'+
 '<button class="ctrlBtn" id="ctrlStart">▶ Iniciar Bot</button><button class="ctrlBtn" id="ctrlPause">⏸ Pausar Bot</button><button class="ctrlBtn" id="ctrlOff">⏹ Desligar Bot</button>'+
-'<div class="strat"><b>⚙ Estratégia Atual</b><br>Scan Pump.fun recém-nascido (10–90s)<br>Alto potencial · anti-rug · caiu 30 centavos sai · realiza no pico<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
+'<div class="strat"><b>⚙ Estratégia Atual</b><br>Scan Pump.fun recém-nascido + mercado Solana<br>Alto potencial · anti-rug · caiu 30 centavos sai · realiza no pico<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
 '<div class="agentGrid">'+
 '<section class="agentCard"><b>🛡 Guardião Anti-Rug</b><div class="agentState" id="agentRugState">● vigiando</div><div class="agentLast" id="agentRugLast">dev, holders, mint/freeze e liquidez</div></section>'+
 '<section class="agentCard"><b>🌊 Leitor de Fluxo</b><div class="agentState" id="agentFlowState">● vigiando</div><div class="agentLast" id="agentFlowLast">fluxo comprador/vendedor p/ saída antecipada</div></section>'+
@@ -2747,7 +2817,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · Pump.fun recém-nascido · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
