@@ -414,6 +414,7 @@ main{max-width:none;margin:0;padding:0}
 #ctrlPause{background:linear-gradient(90deg,#6d28d9,#8b5cf6)}#ctrlOff{background:linear-gradient(90deg,#e11d48,#ff3355)}#ctrlStart{background:linear-gradient(90deg,#059669,#22e58a);color:#04150d}
 .botState{border:1px solid rgba(34,229,138,.4);border-radius:12px;padding:14px;text-align:center;color:var(--muted);font-size:13px}
 .botState b{color:var(--emerald);font-size:17px;display:block;margin-bottom:3px}
+.agentGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.agentCard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.agentCard b{color:#fff;font-size:14px}.agentState{color:var(--emerald);font-size:12px;font-weight:800;margin:6px 0 3px}.agentLast{color:var(--muted);font-size:12px;line-height:1.45}@media(max-width:900px){.agentGrid{grid-template-columns:1fr}}
 .strat{color:var(--muted);font-size:12.5px;line-height:1.65;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 #dashFoot{display:flex;justify-content:space-between;align-items:center;gap:14px}
 .autoPill{border:1px solid rgba(34,229,138,.45);color:var(--emerald);border-radius:999px;padding:9px 16px;font-weight:800;font-size:13px;white-space:nowrap}
@@ -430,7 +431,7 @@ main>header,main>#topMenu{display:none}
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · visual dashboard · cofre · aposta fixa US$ 5 · só alto potencial</div>
+          <div class="version-badge">Versão 19/12 · 3 agentes · cofre · aposta fixa US$ 5 · só alto potencial</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -814,6 +815,82 @@ main>header,main>#topMenu{display:none}
         }
 
 
+
+        /* ---------- Três agentes do Aurora ----------
+           1) Guardião Anti-Rug: veto de entrada e vigilância contínua de
+              carteira do dev, concentração, mint/freeze e liquidez.
+           2) Leitor de Fluxo: sinais de fluxo p/ saída antecipada.
+           3) Analista de Explosão: aprende com o histórico local e ajusta
+              os pesos do score de potencial (limites 0,7–1,4). */
+        var BOOM_WEIGHTS_KEY = "auroraBotBoomWeightsV1";
+        var boomWeights = { accel: 1, flow: 1, holders: 1, liq: 1, momentum: 1, dist: 1 };
+        try {
+          var savedW = JSON.parse(localStorage.getItem(BOOM_WEIGHTS_KEY) || "null");
+          if (savedW) Object.keys(boomWeights).forEach(function (k) {
+            if (isFinite(savedW[k])) boomWeights[k] = Math.max(0.7, Math.min(1.4, savedW[k]));
+          });
+        } catch (e) {}
+        function setAgent(which, state, last) {
+          var st = document.getElementById("agent" + which + "State");
+          var la = document.getElementById("agent" + which + "Last");
+          if (st && state) st.textContent = state;
+          if (la && last) la.textContent = last;
+        }
+        function boomWeightsText() {
+          return Object.keys(boomWeights).map(function (k) {
+            return k + " " + boomWeights[k].toFixed(2).replace(".", ",");
+          }).join(" · ");
+        }
+        function boomLearn(entry, pnlUsd) {
+          if (!entry || pnlUsd == null || !entry.potentialParts) return;
+          var win = pnlUsd > 0, changed = [];
+          Object.keys(boomWeights).forEach(function (k) {
+            var r = entry.potentialParts[k];
+            if (r == null) return;
+            var before = boomWeights[k];
+            if (win && r >= 0.6) boomWeights[k] += 0.03;
+            else if (win && r < 0.4) boomWeights[k] -= 0.02;
+            else if (!win && r >= 0.6) boomWeights[k] -= 0.03;
+            else if (!win && r < 0.4) boomWeights[k] += 0.02;
+            boomWeights[k] = Math.max(0.7, Math.min(1.4, boomWeights[k]));
+            if (Math.abs(boomWeights[k] - before) > 0.001) changed.push(k);
+          });
+          try { localStorage.setItem(BOOM_WEIGHTS_KEY, JSON.stringify(boomWeights)); } catch (e) {}
+          setAgent("Boom", "● aprendendo", "último ajuste após " + (win ? "ganho" : "perda") +
+            " em $" + (entry.symbol || "?") + ": " + boomWeightsText());
+          if (changed.length) logOp("scan", "🚀 Analista de Explosão ajustou os pesos do potencial (" +
+            changed.join(", ") + ") após " + (win ? "ganho" : "perda") + " em $" + (entry.symbol || "?") +
+            ". Pesos: " + boomWeightsText() + ".");
+        }
+        function guardianCheck(t) {
+          var audit = (t && t.audit) || {};
+          var reasons = [];
+          if (audit.mintAuthorityDisabled !== true) reasons.push("mint authority ativa");
+          if (audit.freezeAuthorityDisabled !== true) reasons.push("freeze authority ativa");
+          if (audit.devBalancePercentage != null && audit.devBalancePercentage > 10)
+            reasons.push("dev com " + audit.devBalancePercentage.toFixed(1).replace(".", ",") + "%");
+          if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 45)
+            reasons.push("top holders " + audit.topHoldersPercentage.toFixed(0) + "%");
+          if (audit.devMints != null && audit.devMints > 500)
+            reasons.push("dev serial (" + audit.devMints + " tokens lançados)");
+          var liq = (t && t.liquidity) || 0, fdv = (t && (t.fdv || t.mcap)) || 0;
+          if (fdv > 0 && liq / fdv < 0.08) reasons.push("liquidez fina vs FDV");
+          return { veto: reasons.length > 0, reasons: reasons };
+        }
+        function guardianPositionRisk(t, pos) {
+          var audit = (t && t.audit) || {};
+          var reasons = [];
+          if (audit.mintAuthorityDisabled === false) reasons.push("mint authority reativada");
+          if (audit.freezeAuthorityDisabled === false) reasons.push("freeze authority reativada");
+          if (audit.devBalancePercentage != null && audit.devBalancePercentage > 15)
+            reasons.push("dev subiu p/ " + audit.devBalancePercentage.toFixed(1).replace(".", ",") + "%");
+          if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 60)
+            reasons.push("concentração subiu p/ " + audit.topHoldersPercentage.toFixed(0) + "%");
+          if (pos.entryLiquidity > 0 && (t.liquidity || 0) < pos.entryLiquidity * 0.5)
+            reasons.push("liquidez abaixo da metade da entrada");
+          return reasons;
+        }
+
         /* ---------- Cofre: tokens comprados (atual + histórico + on-chain) ---------- */
         var HISTORY_KEY = "auroraBotHistoryV1";
         var vaultHistory = [];
@@ -830,7 +907,7 @@ main>header,main>#topMenu{display:none}
         function recordBuy(pos) {
           vaultHistory.unshift({ mint: pos.mint, symbol: pos.symbol, name: pos.name || "",
             investedUsd: pos.investedUsd, openedAt: pos.openedAt, buySignature: pos.signature,
-            wallet: pos.wallet, status: "aberta" });
+            wallet: pos.wallet, status: "aberta", potentialScore: pos.potentialScore || null, potentialParts: pos.potentialParts || null });
           saveHistory(); renderVault();
         }
         function recordSell(pos, proceedsUsd, pnlUsd, signature, reason) {
@@ -841,7 +918,7 @@ main>header,main>#topMenu{display:none}
           if (!h) { h = { mint: pos.mint, symbol: pos.symbol, investedUsd: pos.investedUsd, openedAt: pos.openedAt, wallet: pos.wallet }; vaultHistory.unshift(h); }
           h.status = "vendida"; h.closedAt = Date.now(); h.sellSignature = signature;
           h.reason = reason; h.proceedsUsd = proceedsUsd; h.pnlUsd = pnlUsd;
-          saveHistory(); renderVault();
+          saveHistory(); renderVault(); boomLearn(h, pnlUsd);
         }
         function vaultRow(title, subParts, valueText, valueCap, valueClass, mint, signature) {
           var row = document.createElement("div"); row.className = "vault-row";
@@ -1526,13 +1603,13 @@ main>header,main>#topMenu{display:none}
           } else {
             sAccel += clamp(volPerSec / 60, 0, 1) * 8;
           }
-          parts.push({ v: sAccel, max: 25, label: accelNote || "volume comprador forte" });
+          parts.push({ key: "accel", v: sAccel, max: 25, label: accelNote || "volume comprador forte" });
 
           /* Fluxo comprador (20): proporção de compras e saldo líquido. */
           var ratio = (buys + sells) > 0 ? buys / (buys + sells) : 0.5;
           var netShare = (buyVol + sellVol) > 0 ? (buyVol - sellVol) / (buyVol + sellVol) : 0;
           var sFlow = clamp((ratio - 0.5) * 2, 0, 1) * 12 + clamp(netShare, 0, 1) * 8;
-          parts.push({ v: sFlow, max: 20, label: "fluxo comprador dominante" });
+          parts.push({ key: "flow", v: sFlow, max: 20, label: "fluxo comprador dominante" });
 
           /* Holders/traders crescendo (20): ritmo de entrada + crescimento. */
           var holdersPer10s = holders / (ageSec / 10);
@@ -1544,7 +1621,7 @@ main>header,main>#topMenu{display:none}
           } else {
             sHolders += clamp(holders / 40, 0, 1) * 5;
           }
-          parts.push({ v: sHolders, max: 20, label: holdersNote || "muitos holders entrando" });
+          parts.push({ key: "holders", v: sHolders, max: 20, label: holdersNote || "muitos holders entrando" });
 
           /* Liquidez (15): nível saudável p/ tamanho e crescimento. */
           var sLiq = clamp((Math.log10(Math.max(liq, 1)) - 3.3) / 1.2, 0, 1) * 10;
@@ -1555,13 +1632,13 @@ main>header,main>#topMenu{display:none}
           } else if (fdv > 0) {
             sLiq += clamp((liq / fdv) / 0.35, 0, 1) * 5;
           }
-          parts.push({ v: sLiq, max: 15, label: liqNote || "liquidez saudável" });
+          parts.push({ key: "liq", v: sLiq, max: 15, label: liqNote || "liquidez saudável" });
 
           /* Momentum saudável + espaço pra expandir (10): subindo sem já ter
              explodido; FDV baixo = mais caminho até a meta. */
           var sMom = change >= 5 && change <= 120 ? 6 : change > 120 && change <= 300 ? 3 : change >= 0 ? 4 : 1;
           var sFdv = fdv > 0 ? clamp(1 - (Math.log10(fdv) - 3.7) / 1.5, 0, 1) * 4 : 0;
-          parts.push({ v: sMom + sFdv, max: 10, label: fdv > 0 && fdv < 40000 ? "FDV baixo, espaço pra expandir" : "momentum saudável" });
+          parts.push({ key: "momentum", v: sMom + sFdv, max: 10, label: fdv > 0 && fdv < 40000 ? "FDV baixo, espaço pra expandir" : "momentum saudável" });
 
           /* Idade ideal + distribuição (10). */
           var sAge = clamp(1 - Math.abs(ageSec - 35) / 55, 0, 1) * 5;
@@ -1570,16 +1647,20 @@ main>header,main>#topMenu{display:none}
           if (audit.topHoldersPercentage != null) {
             sDist += clamp(1 - audit.topHoldersPercentage / 55, 0, 1) * 2;
           } else { sDist += 1; }
-          parts.push({ v: sAge + sDist, max: 10, label: "distribuição saudável" });
+          parts.push({ key: "dist", v: sAge + sDist, max: 10, label: "distribuição saudável" });
 
           scanHistory[t.id] = { at: now, buyVol: buyVol, holders: holders, liq: liq };
-          var total = parts.reduce(function (a, x) { return a + x.v; }, 0);
+          /* Analista de Explosão: pesos aprendidos do histórico local. */
+          var wSum = parts.reduce(function (a, x) { return a + x.max * (boomWeights[x.key] || 1); }, 0);
+          var total = wSum > 0 ? parts.reduce(function (a, x) { return a + x.v * (boomWeights[x.key] || 1); }, 0) / wSum * 100 : 0;
+          var partRatios = {};
+          parts.forEach(function (x) { partRatios[x.key] = x.max > 0 ? x.v / x.max : 0; });
           var reasons = parts.slice()
             .sort(function (a, b) { return (b.v / b.max) - (a.v / a.max); })
             .filter(function (x) { return x.v / x.max >= 0.45; })
             .slice(0, 3)
             .map(function (x) { return x.label; });
-          return { score: Math.round(clamp(total, 0, 100)), reasons: reasons };
+          return { score: Math.round(clamp(total, 0, 100)), reasons: reasons, parts: partRatios };
         }
 
         function scan() {
@@ -1590,15 +1671,21 @@ main>header,main>#topMenu{display:none}
             if (!running) return;
             var now = Date.now();
             var all = Array.isArray(list) ? list : [];
+            var guardianVetoes = 0;
             var ranked = all
               .map(function (t) { return { token: t, ageMs: tokenAgeMs(t, now) }; })
               .filter(function (e) { return passesNewTokenFilters(e.token, e.ageMs); })
+              .filter(function (e) {
+                var g = guardianCheck(e.token);
+                if (g.veto) { guardianVetoes++; return false; }
+                return true;
+              })
               .map(function (e) {
                 var t = e.token, st = t.stats5m || {};
                 var pot = potentialScore(t, e.ageMs, now);
                 return {
                   mint: t.id, symbol: t.symbol || "?", name: t.name || "",
-                  score: pot.score, reasons: pot.reasons, ageMs: e.ageMs,
+                  score: pot.score, reasons: pot.reasons, parts: pot.parts, ageMs: e.ageMs,
                   liquidity: t.liquidity || 0,
                   volume5m: (st.buyVolume || 0) + (st.sellVolume || 0),
                   buys: st.numBuys || 0, sells: st.numSells || 0,
@@ -1608,6 +1695,9 @@ main>header,main>#topMenu{display:none}
               .sort(function (a, b) { return b.score - a.score; });
             return loadBalance().catch(function () {}).then(function () {
               if (!running) return;
+              setAgent("Rug", "● vigiando", "vetou " + guardianVetoes + " nesta varredura · " + ranked.length + " aprovados no anti-rug");
+              setAgent("Boom", "● aprendendo", ranked.length ? "melhor potencial " + ranked[0].score + "/100 ($" + ranked[0].symbol + ") · pesos " + boomWeightsText() : "sem candidato anti-rug agora · pesos " + boomWeightsText());
+              if (!positions.length) setAgent("Flow", "● vigiando", "aguardando posição p/ ler fluxo de saída");
               logOp("scan", "Varredura (tokens ~30s): " + all.length + " recém-criados analisados, " +
                 ranked.length + " passaram no anti-rug" +
                 (ranked.length ? " (maior potencial " + ranked[0].score + "/100: $" + ranked[0].symbol +
@@ -1829,6 +1919,8 @@ main>header,main>#topMenu{display:none}
           var mint = currentOpp.mint;
           var symbol = currentOpp.symbol || "";
           var oppPrice = currentOpp.priceUsd;
+          var currentOppScore = currentOpp.score || null;
+          var currentOppParts = currentOpp.parts || null;
           var entryLiquidity = currentOpp.liquidity || null;
           var preRaw = "0", preDecimals = null, quoteOutAmount = null;
           var balanceBeforeBuySol = balanceSol;
@@ -1887,7 +1979,8 @@ main>header,main>#topMenu{display:none}
               openedAt: Date.now(), peakLiquidity: entryLiquidity || 0,
               lastFlow: null, lastPriceUsd: null, priceTrail: [],
               deteriorationStreak: 0, exitSignals: [], urgentExit: false,
-              signature: signature, wallet: activePublicKey()
+              signature: signature, wallet: activePublicKey(),
+              potentialScore: currentOppScore, potentialParts: currentOppParts
             });
             renderPositions(); savePositions(); recordBuy(positions[positions.length - 1]);
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
@@ -2056,7 +2149,7 @@ main>header,main>#topMenu{display:none}
             liquidity: t.liquidity || 0,
             buys: st.numBuys || 0, sells: st.numSells || 0,
             buyVol: st.buyVolume || 0, sellVol: st.sellVolume || 0,
-            traders: st.numTraders || 0,
+            traders: st.numTraders || 0, netBuyers: st.numNetBuyers != null ? st.numNetBuyers : null,
             change5m: st.priceChange || 0,
             holders: t.holderCount != null ? t.holderCount : null
           };
@@ -2087,6 +2180,11 @@ main>header,main>#topMenu{display:none}
             (dSells === 0 && dBuys === 0 && snap.sells >= 6 && snap.sells > snap.buys &&
              snap.sellVol > snap.buyVol * 1.3);
           if (sellFlow) signals.push("fluxo de venda dominando");
+          /* Leitor de Fluxo: alerta precoce de venda acelerando / compradores líquidos sumindo */
+          var flowEarly = !sellFlow && dSells >= 1 && dSellVol > dBuyVol * 1.1 && snap.price < prev.price;
+          if (flowEarly) signals.push("leitor de fluxo: venda acelerando");
+          if (snap.netBuyers != null && prev.netBuyers != null && snap.netBuyers < prev.netBuyers && dSells > 0)
+            signals.push("compradores líquidos caindo");
 
           /* b) liquidez caindo rápido */
           var peak = Math.max(pos.peakLiquidity || 0, prev.liquidity, snap.liquidity);
@@ -2141,6 +2239,12 @@ main>header,main>#topMenu{display:none}
 
               var snap = flowSnapshot(t);
               var verdict = predictiveExitSignals(pos, snap);
+              var guardianRisk = guardianPositionRisk(t, pos);
+              setAgent("Rug", guardianRisk.length ? "⚠ risco na posição" : "● vigiando",
+                guardianRisk.length ? "$" + pos.symbol + ": " + guardianRisk.join(" + ") : "$" + pos.symbol + " sem risco novo de dev/holders/liquidez");
+              setAgent("Flow", verdict.signals.length ? "⚠ movimentação virando" : "● fluxo ok",
+                "$" + pos.symbol + " compras/vendas 5m " + snap.buys + "/" + snap.sells +
+                (verdict.signals.length ? " · " + verdict.signals.join(" + ") : " · saída antecipada armada"));
               pos.exitSignals = verdict.signals;
               var inGrace = pos.openedAt && (now - pos.openedAt) < 6000; /* carência curta p/ montar base; emergência vale desde já */
               if (!verdict.emergency && !inGrace && verdict.signals.length >= 2) {
@@ -2161,6 +2265,8 @@ main>header,main>#topMenu{display:none}
               if (pos.sellCooldownUntil > now || exitNow) return;
               if (pos.currentValueUsd >= targetUsd) {
                 exitNow = { pos: pos, reason: "Meta atingida: posição vale " + fmtUsd(pos.currentValueUsd), urgent: false };
+              } else if (guardianRisk.length) {
+                exitNow = { pos: pos, reason: "🛡 Guardião Anti-Rug mandou sair: " + guardianRisk.join(" + "), urgent: true };
               } else if (verdict.emergency) {
                 exitNow = { pos: pos, reason: "Saída antecipada de emergência: " + verdict.signals.join(" + "), urgent: true };
               } else if (!inGrace && verdict.strong) {
@@ -2780,10 +2886,14 @@ dash.innerHTML=
 '<section class="dcard"><div class="cardHead"><h3>🤖 Controle do Bot</h3></div><div class="botState"><b id="botStateTxt">● Bot Parado</b><span id="botStateSub">desbloqueie e inicie a operação</span></div>'+
 '<button class="ctrlBtn" id="ctrlStart">▶ Iniciar Bot</button><button class="ctrlBtn" id="ctrlPause">⏸ Pausar Bot</button><button class="ctrlBtn" id="ctrlOff">⏹ Desligar Bot</button>'+
 '<div class="strat"><b style="color:#fff">⚙ Estratégia Atual</b><br>Scan de novas meme coins (20–90s)<br>Alto potencial · anti-rug · saída antecipada<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
+'<div class="agentGrid">'+
+'<section class="agentCard"><b>🛡 Guardião Anti-Rug</b><div class="agentState" id="agentRugState">● vigiando</div><div class="agentLast" id="agentRugLast">dev, holders, mint/freeze e liquidez</div></section>'+
+'<section class="agentCard"><b>🌊 Leitor de Fluxo</b><div class="agentState" id="agentFlowState">● vigiando</div><div class="agentLast" id="agentFlowLast">fluxo comprador/vendedor p/ saída antecipada</div></section>'+
+'<section class="agentCard"><b>🚀 Analista de Explosão</b><div class="agentState" id="agentBoomState">● aprendendo</div><div class="agentLast" id="agentBoomLast">pesos do potencial ajustados pelo histórico</div></section></div>'+
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · visual dashboard · cofre · aposta fixa US$ 5 · só alto potencial</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · 3 agentes · cofre · aposta fixa US$ 5 · só alto potencial</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
