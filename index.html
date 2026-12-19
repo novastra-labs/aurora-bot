@@ -113,7 +113,7 @@ body.unlocked #walletGateBtn{display:none}
 #ctrlPause{background:rgba(255,255,255,.06);border:1px solid var(--line)}
 #ctrlOff{background:rgba(248,113,113,.1);color:var(--red);border:1px solid rgba(248,113,113,.35)}
 .strat{margin-top:16px;padding:14px 16px;border-radius:16px;background:linear-gradient(150deg,rgba(124,58,237,.18),rgba(34,197,94,.1));color:#d8d8ee;font-size:14px;font-weight:600}
-.agentGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.agentGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
 .agentCard{position:relative;overflow:hidden;margin-top:0}
 .agentCard::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--violet2),var(--green2))}
 .agentState{color:var(--green2);font-weight:850;margin:6px 0 2px}
@@ -423,7 +423,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 4 agentes sênior · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 5 agentes sênior · Escudo do Capital · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -620,9 +620,13 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             <label for="goalInput">meta geral de saldo</label>
             <div class="input-row"><span class="prefix">US$</span><input id="goalInput" type="number" inputmode="decimal" min="1" step="1000000" value="45000000" /></div>
           </div>
+          <div class="field" id="floorField">
+            <label for="floorInput">piso de segurança do saldo (Escudo)</label>
+            <div class="input-row"><span class="prefix">US$</span><input id="floorInput" type="number" inputmode="decimal" min="0" step="0.01" value="0" /></div>
+          </div>
         </div>
         <div class="warn-line" id="valuesWarn" role="alert"></div>
-        <div class="addr" id="nextTradeLine" style="margin-top:12px">Entrada livre: digite qualquer valor a partir de US$ 0,01 — cada operação usa exatamente o valor que você definiu e nunca consome o restante do saldo da carteira. Uma posição por vez; nova compra só depois da venda confirmada.</div>
+        <div class="addr" id="nextTradeLine" style="margin-top:12px">Entrada livre: digite qualquer valor a partir de US$ 0,01 — cada operação usa exatamente o valor que você definiu e nunca consome o restante do saldo da carteira. Uma posição por vez; nova compra só depois da venda confirmada. 🛡 Escudo do Capital: linha de segurança no valor investido, disparo acima dela com margem de custos e trava que sobe com o ganho — ele tenta impedir a perda, mas o mercado pode cair mais rápido que a leitura/venda: perda zero não é garantida. Piso de segurança 0 = desligado; acima de 0, o bot pausa novas entradas se o saldo for cair abaixo dele.</div>
         <div class="addr" id="spentLine" style="margin-top:12px">Comprado nesta sessão: US$ 0 de US$ 100. Reabrir a página zera este contador — respeite o teto de US$ 100 no dia.</div>
       </section>
 
@@ -833,6 +837,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               <div class="field"><label for="setCapInput" data-i18n>teto por dia</label><div class="input-row"><span class="prefix">US$</span><input id="setCapInput" type="number" inputmode="decimal" min="0.01" step="0.01"></div></div>
               <div class="field"><label for="setTargetInput" data-i18n>sair quando a posição valer</label><div class="input-row"><span class="prefix">US$</span><input id="setTargetInput" type="number" inputmode="decimal" min="1" step="10"></div></div>
               <div class="field"><label for="setGoalInput" data-i18n>meta geral de saldo</label><div class="input-row"><span class="prefix">US$</span><input id="setGoalInput" type="number" inputmode="decimal" min="1" step="1000000"></div></div>
+              <div class="field"><label for="setFloorInput" data-i18n>piso de segurança do saldo (Escudo)</label><div class="input-row"><span class="prefix">US$</span><input id="setFloorInput" type="number" inputmode="decimal" min="0" step="0.01"></div></div>
             </div>
           </div>
         </div>
@@ -858,7 +863,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <button type="button" class="setItem " data-set-panel="about"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="11" y="10.5" width="2" height="6.5" rx="1" fill="#0d0d1a"/><circle cx="12" cy="7.2" r="1.4" fill="#0d0d1a"/></svg></span><span><b data-i18n>Sobre o Aurora Bot</b><span class="sub" data-i18n>Versão 1.0.0</span></span><span class="chev">›</span></button>
           <div class="setPanel" id="setPanel-about" hidden>
             <h3>Aurora Bot · <span data-i18n>Versão 1.0.0</span></h3>
-            <p data-i18n>Trade inteligente em meme coins na Solana: quatro agentes sênior (Guardião Anti-Rug, Leitor de Fluxo, Analista de Explosão e Gestor de Risco/Caixa), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
+            <p data-i18n>Trade inteligente em meme coins na Solana: cinco agentes sênior (Guardião Anti-Rug, Leitor de Fluxo, Analista de Explosão, Gestor de Risco/Caixa e Escudo do Capital — linha de segurança no principal, sem promessa de perda zero), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
             <p class="version-badge" style="text-align:left" id="setVersionBadge"></p>
           </div>
         </div>
@@ -874,7 +879,8 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         var tradeUsd = 5;
         var dailyCapUsd = 100;
         var targetUsd = 500; /* saída por posição: vender quando a posição valer isto (US$ 5 -> US$ 500 = 100x) */
-        var goalUsd = 45000000; /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
+        var goalUsd = 45000000;
+        var shieldFloorUsd = 0; /* Escudo: piso de saldo; 0 = desligado */ /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
         var goalReachedAnnounced = false;
         var SCAN_EVERY_MS = 8000; /* janela de ~30s exige varredura rápida */
         var MONITOR_EVERY_MS = 3000; /* saída antecipada: leitura a cada 3s */
@@ -937,7 +943,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           try { localStorage.setItem(POSITIONS_KEY, JSON.stringify(positions.map(function (p) {
             return { mint: p.mint, symbol: p.symbol, investedUsd: p.investedUsd, rawAmount: p.rawAmount,
               decimals: p.decimals, entryPriceUsd: p.entryPriceUsd, openedAt: p.openedAt,
-              entryLiquidity: p.entryLiquidity, peakValueUsd: p.peakValueUsd, signature: p.signature, wallet: p.wallet };
+              entryLiquidity: p.entryLiquidity, peakValueUsd: p.peakValueUsd, shieldLineUsd: p.shieldLineUsd, shieldArmed: !!p.shieldArmed, signature: p.signature, wallet: p.wallet };
           }))); } catch (e) {}
         }
         function restorePositions() {
@@ -947,6 +953,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               p.currentValueUsd = null; p.pnlPct = null; p.sellCooldownUntil = 0; p.rugWarned = false;
               p.peakLiquidity = p.entryLiquidity || 0; p.peakValueUsd = p.peakValueUsd != null ? p.peakValueUsd : (p.investedUsd || null); p.lastFlow = null; p.lastPriceUsd = null;
               p.priceTrail = []; p.deteriorationStreak = 0; p.exitSignals = []; p.urgentExit = false;
+              p.shieldLineUsd = Math.max(p.investedUsd || 0, p.shieldLineUsd || 0); p.shieldArmed = !!p.shieldArmed; p.shieldLoggedLine = p.shieldLineUsd;
               return p;
             });
           } catch (e) {}
@@ -954,7 +961,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
 
 
 
-        /* ---------- Quatro agentes sênior do Aurora (especialistas) ----------
+        /* ---------- Cinco agentes sênior do Aurora (especialistas) ----------
            1) Guardião Anti-Rug: veto de entrada (mint/freeze, dev, top
               holders, dev serial, liquidez/FDV por origem) e vigilância
               contínua da posição; risco novo = ordem de saída urgente.
@@ -968,7 +975,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
            4) Gestor de Risco/Caixa: aposta exatamente no valor definido
               (desde US$ 0,01, nunca percentual do saldo), uma posição por
               vez, teto diário persistido no aparelho, reserva de taxa,
-              meta geral e pausa ao atingir teto/meta. */
+              meta geral e pausa ao atingir teto/meta.
+           5) Escudo do Capital: proteção do principal — linha de
+              segurança no valor investido, disparo acima dela com margem
+              de custos, trava que sobe com o ganho (nunca desce) e piso
+              de saldo configurável. Tenta impedir a perda; NÃO garante
+              perda zero (o mercado pode cair mais rápido que a venda). */
         var BOOM_WEIGHTS_KEY = "auroraBotBoomWeightsV1";
         var boomWeights = { accel: 1, flow: 1, holders: 1, liq: 1, momentum: 1, dist: 1 };
         try {
@@ -1353,6 +1365,8 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         }
 
         function updateSpent() {
+          if (!positions.length) setAgent("Shield", "● protegendo",
+            shieldFloorUsd > 0 ? "piso de saldo " + fmtUsd(shieldFloorUsd) + " · linha de segurança = valor investido de cada operação" : "linha de segurança = valor investido · piso de saldo desligado (0)");
           setAgent("Cash", spentUsd >= dailyCapUsd ? "⚠ teto atingido" : "● vigiando",
             "aposta exata " + fmtUsd(tradeUsd) + " · comprado hoje " + fmtUsd(spentUsd) + " de " + fmtUsd(dailyCapUsd) +
             " · uma posição por vez · meta " + fmtUsd(goalUsd));
@@ -1378,22 +1392,24 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         /* Lê os campos editáveis, valida e reflete nos botões. Sem armazenamento:
            os valores vivem só nesta sessão da página. */
         function refreshSettings() {
-          var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput"), goalIn = $("goalInput");
-          var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn), goal = parseValue(goalIn);
+          var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput"), goalIn = $("goalInput"), floorIn = $("floorInput");
+          var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn), goal = parseValue(goalIn), floor = floorIn ? parseValue(floorIn) : 0;
           var warn = "";
           $("tradeField").className = "field" + (t >= 0.01 ? "" : " invalid");
           $("capField").className = "field" + (c > 0 && c >= t ? "" : " invalid");
           $("targetField").className = "field" + (g > 0 ? "" : " invalid");
           $("goalField").className = "field" + (goal > 0 ? "" : " invalid");
+          if ($("floorField")) $("floorField").className = "field" + (floor >= 0 ? "" : " invalid");
           if (!(t >= 0.01)) warn = "Informe um valor por operação a partir de US$ 0,01 — qualquer valor acima disso vale, você define.";
           else if (!(c > 0)) warn = "Informe um teto por dia maior que zero.";
           else if (c < t) warn = "O teto por dia precisa ser pelo menos o valor por operação (" + fmtShortUsd(t) + ").";
           else if (!(g > 0)) warn = "Informe o valor de saída da posição maior que zero.";
           else if (!(goal > 0)) warn = "Informe a meta geral de saldo maior que zero.";
+          else if (!(floor >= 0)) warn = "Informe o piso de segurança do Escudo (0 desliga, ou um valor positivo).";
           var valid = !warn;
           if (valid) {
-            tradeUsd = t; dailyCapUsd = c; targetUsd = g; goalUsd = goal;
-            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal })); } catch (e) {}
+            tradeUsd = t; dailyCapUsd = c; targetUsd = g; goalUsd = goal; shieldFloorUsd = floor;
+            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal, floor: floor })); } catch (e) {}
             renderGoalProgress();
             renderNextTrade();
             if (t < 0.5) {
@@ -2133,6 +2149,8 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 ? " · linha de realização " + fmtUsd(realizeLine(pos)) + " (pico − US$ 0,30: caiu 30 centavos do pico, realiza a explosão)"
                 : "") +
               " · meta " + fmtUsd(targetUsd) +
+              " · 🛡 Escudo: linha de segurança " + fmtUsd(shieldLineUsd(pos)) +
+              ", disparo " + fmtUsd(shieldTriggerUsd(pos)) + (pos.shieldArmed ? " (armado)" : " (arma ao cobrir principal + custos)") +
               (pos.exitSignals && pos.exitSignals.length
                 ? " · ⚠ deterioração: " + pos.exitSignals.join(" + ")
                 : " · fluxo ok, regra dos 30 centavos (queda e pico) + saída antecipada armadas");
@@ -2160,6 +2178,16 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (!activePublicKey() || backupPending) { setStatus("Crie a carteira do bot, confirme o backup e deposite antes de operar.", "error"); return; }
           if (spentUsd + amountUsd > dailyCapUsd) {
             pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Bot pausado.");
+            return;
+          }
+          /* Escudo do Capital: piso de saldo — nunca deixar a operação
+             empurrar o saldo para abaixo do piso configurado. */
+          if (shieldFloorUsd > 0 && balanceSol != null && solPriceUsd &&
+              balanceSol * solPriceUsd - amountUsd < shieldFloorUsd) {
+            logOp("error", "🛡 Escudo do Capital pausou novas entradas: saldo ~" + fmtUsd(balanceSol * solPriceUsd) +
+              " menos a operação de " + fmtUsd(amountUsd) + " cairia abaixo do piso de segurança de " + fmtUsd(shieldFloorUsd) + ".");
+            setAgent("Shield", "⚠ piso de saldo", "novas entradas pausadas p/ não furar o piso de " + fmtUsd(shieldFloorUsd));
+            pauseBot("Escudo do Capital: piso de segurança de " + fmtUsd(shieldFloorUsd) + " protege o saldo — novas entradas pausadas.");
             return;
           }
           if (!window.solanaWeb3 || !window.solanaWeb3.VersionedTransaction) {
@@ -2236,11 +2264,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               lastFlow: null, lastPriceUsd: null, priceTrail: [],
               deteriorationStreak: 0, exitSignals: [], urgentExit: false,
               signature: signature, wallet: activePublicKey(),
-              potentialScore: currentOppScore, potentialParts: currentOppParts
+              potentialScore: currentOppScore, potentialParts: currentOppParts,
+              shieldLineUsd: amountUsd, shieldArmed: false, shieldLoggedLine: amountUsd
             });
             renderPositions(); savePositions(); recordBuy(positions[positions.length - 1]);
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
-              " de $" + symbol + " (origem registrada na oportunidade). Posição aberta — caiu 30 centavos abaixo do investido (abaixo de " + fmtUsd(amountUsd - DROP_EXIT_USD) + ") sai na hora; se explodir e cair 30 centavos do pico, realiza na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada por fluxo como camada extra.", signature);
+              " de $" + symbol + " (origem registrada na oportunidade). Posição aberta — caiu 30 centavos abaixo do investido (abaixo de " + fmtUsd(amountUsd - DROP_EXIT_USD) + ") sai na hora; se explodir e cair 30 centavos do pico, realiza na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada por fluxo como camada extra. 🛡 Escudo do Capital armado na linha de segurança de " + fmtUsd(amountUsd) + " (o principal): disparo acima dela com margem de custos, trava sobe com o ganho — tenta impedir a perda, sem garantia de perda zero.", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
               fmtUsd(amountUsd) + " de $" + symbol + (walletMode === "auto" ? " assinado pela carteira dedicada do bot" : " assinado na sua Phantom") +
               (res.state === "confirmed" ? " e confirmado na rede." : ". A confirmação demorou — confira no Solscan.") +
@@ -2492,6 +2521,46 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           return null;
         }
 
+        /* ---------- 🛡 Escudo do Capital (5º agente sênior) ----------
+           Especialista em proteção do principal. Linha de segurança =
+           valor investido (entrou com US$ 1, a linha é US$ 1). A linha de
+           DISPARO fica acima da linha de segurança pela margem estimada
+           de custos de saída (2% do valor, mínimo US$ 0,01: slippage +
+           taxa), para a venda ainda preservar o principal sempre que o
+           mercado permitir. O Escudo ARMA quando o valor da posição
+           cobre principal + custos; armado, se o valor voltar à linha de
+           disparo, ordena saída imediata — antes de consumir o principal.
+           TRAVA DE LUCRO: conforme o pico sobe, a linha sobe junto
+           (principal + metade do ganho do pico) e NUNCA desce, protegendo
+           principal + parte do ganho. Combina com a regra dos 30
+           centavos/pico: dispara o que vier primeiro, motivo no log.
+           Honestidade: reduz e tenta impedir a perda, mas o mercado pode
+           cair mais rápido que a leitura (3s) e a venda — perda zero
+           NÃO é garantida. Antes de armar, quem protege é a regra dos
+           30 centavos + saída antecipada por fluxo. */
+        function shieldCostMarginUsd(line) { return Math.max(0.01, line * 0.02); }
+        function shieldLineUsd(pos) {
+          var inv = pos.investedUsd || 0;
+          var peak = pos.peakValueUsd != null ? pos.peakValueUsd : inv;
+          var trail = peak > inv ? inv + (peak - inv) * 0.5 : inv;
+          return Math.max(inv, pos.shieldLineUsd || 0, trail);
+        }
+        function shieldTriggerUsd(pos) {
+          var line = shieldLineUsd(pos);
+          return line + shieldCostMarginUsd(line);
+        }
+        /* Atualiza linha/trava/armação e diz se disparou nesta leitura. */
+        function shieldUpdate(pos) {
+          var line = shieldLineUsd(pos);
+          var raised = line > (pos.shieldLineUsd || 0) + 1e-9;
+          pos.shieldLineUsd = line;
+          var trigger = line + shieldCostMarginUsd(line);
+          if (pos.currentValueUsd != null && pos.currentValueUsd > trigger) pos.shieldArmed = true;
+          var hit = !!pos.shieldArmed && pos.currentValueUsd != null &&
+            pos.currentValueUsd <= trigger + 1e-9;
+          return { line: line, trigger: trigger, armed: !!pos.shieldArmed, hit: hit, raised: raised };
+        }
+
         function monitorPositions() {
           if (!positions.length || signing || monitoring || !activePublicKey()) return;
           monitoring = true;
@@ -2521,6 +2590,16 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               pos.liquidity = t.liquidity || 0;
               pos.peakLiquidity = Math.max(pos.peakLiquidity || 0, pos.liquidity);
               pos.peakValueUsd = Math.max(pos.peakValueUsd != null ? pos.peakValueUsd : pos.investedUsd, pos.currentValueUsd);
+              var shield = shieldUpdate(pos);
+              setAgent("Shield", shield.hit ? "⚠ disparou" : shield.armed ? "● armado" : "● protegendo",
+                "$" + pos.symbol + " linha de segurança " + fmtUsd(shield.line) + " · disparo " + fmtUsd(shield.trigger) +
+                (shield.armed ? " · principal protegido" : " · arma ao cobrir principal + custos"));
+              if (shield.armed && shield.line > (pos.shieldLoggedLine || 0) + 0.01) {
+                pos.shieldLoggedLine = shield.line;
+                logOp("scan", "🛡 Escudo do Capital subiu a trava em $" + pos.symbol + ": linha de segurança agora " +
+                  fmtUsd(shield.line) + " (principal " + fmtUsd(pos.investedUsd) + " + parte do ganho travada; nunca desce), disparo em " + fmtUsd(shield.trigger) + ".");
+                savePositions();
+              }
 
               var snap = flowSnapshot(t);
               var verdict = predictiveExitSignals(pos, snap);
@@ -2549,7 +2628,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
 
               if (pos.sellCooldownUntil > now || exitNow) return;
               var dropHit = dropExitHit(pos);
-              if (dropHit === "queda") {
+              if (shield.hit) {
+                /* Escudo primeiro: sair antes de consumir o principal */
+                exitNow = { pos: pos, reason: "🛡 Escudo do Capital mandou sair: posição vale ~" + fmtUsd(pos.currentValueUsd) +
+                  " e tocou a linha de disparo " + fmtUsd(shield.trigger) + " (linha de segurança " + fmtUsd(shield.line) +
+                  " = principal/ganho travado + margem de custos) — saindo antes de consumir o principal de " + fmtUsd(pos.investedUsd), urgent: true };
+              } else if (dropHit === "queda") {
                 /* prioridade máxima: caiu 30 centavos, sai na hora */
                 exitNow = { pos: pos, reason: "Queda de 30 centavos: posição vale ~" + fmtUsd(pos.currentValueUsd) +
                   ", investido " + fmtUsd(pos.investedUsd) + " (linha de saída " + fmtUsd(dropExitLine(pos)) +
@@ -2616,7 +2700,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           startBtn.disabled = true;
           startBtn.textContent = "BOT OPERANDO";
           pauseBtn.disabled = false;
-          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 10 mil, liq/FDV ≥60%) ou mercado estabelecido em tendência (liq. mín. US$ 50 mil, liq/FDV ≥2%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
+          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 10 mil, liq/FDV ≥60%) ou mercado estabelecido em tendência (liq. mín. US$ 50 mil, liq/FDV ≥2%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. 🛡 Escudo do Capital protege o principal de cada operação (linha de segurança + trava de lucro, sem garantia de perda zero). Rug pull nunca é risco zero.");
           setStatus("Bot operando e varrendo agora com " + fmtUsd(tradeUsd) + " por operação (" + shortAddr(activePublicKey()) + ").", "running");
           scan();
           if (scanTimer) clearInterval(scanTimer);
@@ -2647,7 +2731,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         startBtn.addEventListener("click", startBot);
         pauseBtn.addEventListener("click", function () { pauseBot(); });
         signBtn.addEventListener("click", buy);
-        ["tradeInput", "capInput", "targetInput", "goalInput"].forEach(function (id) {
+        ["tradeInput", "capInput", "targetInput", "goalInput", "floorInput"].forEach(function (id) {
           $(id).addEventListener("input", refreshSettings);
           $(id).addEventListener("change", refreshSettings);
         });
@@ -3132,6 +3216,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             if (savedLimits.cap > 0) $("capInput").value = savedLimits.cap;
             if (savedLimits.target > 0) $("targetInput").value = savedLimits.target;
             if (savedLimits.goal > 0) $("goalInput").value = savedLimits.goal;
+            if (savedLimits.floor >= 0 && $("floorInput")) $("floorInput").value = savedLimits.floor;
           }
         } catch (e) {}
         (function () { var body = $("topMenuBody");
@@ -3248,11 +3333,12 @@ dash.innerHTML=
 '<section class="agentCard"><b>🛡 Guardião Anti-Rug</b><div class="agentState" id="agentRugState">● vigiando</div><div class="agentLast" id="agentRugLast">dev, holders, mint/freeze e liquidez</div></section>'+
 '<section class="agentCard"><b>🌊 Leitor de Fluxo</b><div class="agentState" id="agentFlowState">● vigiando</div><div class="agentLast" id="agentFlowLast">fluxo comprador/vendedor p/ saída antecipada</div></section>'+
 '<section class="agentCard"><b>🚀 Analista de Explosão</b><div class="agentState" id="agentBoomState">● aprendendo</div><div class="agentLast" id="agentBoomLast">pesos do potencial ajustados pelo histórico</div></section>'+
-'<section class="agentCard"><b>🧮 Gestor de Risco/Caixa</b><div class="agentState" id="agentCashState">● vigiando</div><div class="agentLast" id="agentCashLast">aposta exata, teto diário, reserva de taxa e meta</div></section></div>'+
+'<section class="agentCard"><b>🧮 Gestor de Risco/Caixa</b><div class="agentState" id="agentCashState">● vigiando</div><div class="agentLast" id="agentCashLast">aposta exata, teto diário, reserva de taxa e meta</div></section>'+
+'<section class="agentCard"><b>🛡 Escudo do Capital</b><div class="agentState" id="agentShieldState">● protegendo</div><div class="agentLast" id="agentShieldLast">linha de segurança no principal · trava de lucro · piso de saldo</div></section></div>'+
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 4 agentes sênior · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 5 agentes sênior · Escudo do Capital · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -3600,7 +3686,7 @@ if(logList&&window.MutationObserver){
  new MutationObserver(function(muts){
   muts.forEach(function(m){m.addedNodes.forEach(function(n){
    var t=(n.textContent||"").replace(/\s+/g," ").trim();
-   if(/compra confirmada|venda confirmada|META GERAL|pulando fora|Realização da explosão|Queda de 30/i.test(t))
+   if(/compra confirmada|venda confirmada|META GERAL|pulando fora|Realização da explosão|Queda de 30|Escudo do Capital/i.test(t))
     notify("Aurora Bot",t.slice(0,160));
   })});
  }).observe(logList,{childList:true});
@@ -3619,7 +3705,7 @@ document.querySelectorAll("#setThemeSeg button").forEach(function(b){
 if(mq.addEventListener)mq.addEventListener("change",applyTheme);
 applyTheme();
 /* ---------- valores sincronizados ---------- */
-var pairs=[["setTradeInput","tradeInput"],["setCapInput","capInput"],["setTargetInput","targetInput"],["setGoalInput","goalInput"]];
+var pairs=[["setTradeInput","tradeInput"],["setCapInput","capInput"],["setTargetInput","targetInput"],["setGoalInput","goalInput"],["setFloorInput","floorInput"]];
 function syncValues(){pairs.forEach(function(pr){var a=$(pr[0]),b=$(pr[1]);if(a&&b&&document.activeElement!==a)a.value=b.value})}
 pairs.forEach(function(pr){
  var a=$(pr[0]),b=$(pr[1]);if(!a||!b)return;
@@ -3642,7 +3728,7 @@ var EN={
 "Sair bloqueia a carteira e volta à tela de entrada, sem apagar o cofre nem o histórico deste aparelho.":"Signing out locks the wallet and returns to the entry screen, without deleting the vault or history on this device.",
 "Segurança da carteira":"Wallet security","Bloquear carteira agora":"Lock wallet now",
 "Senha do cofre / salvar carteira":"Vault password / save wallet","Apagar cofre deste aparelho":"Delete vault from this device",
-"por operação":"per trade","teto por dia":"daily cap","sair quando a posição valer":"exit when position is worth","meta geral de saldo":"overall balance goal",
+"por operação":"per trade","piso de segurança do saldo (Escudo)":"balance safety floor (Shield)","teto por dia":"daily cap","sair quando a posição valer":"exit when position is worth","meta geral de saldo":"overall balance goal",
 "Início":"Home","Mercado":"Market","Carteiras":"Wallets","Configurações":"Settings",
 "Criar Carteira":"Create Wallet","Comece agora com uma nova carteira":"Start now with a new wallet",
 "Importar Carteira":"Import Wallet","Recupere sua carteira Solana":"Recover your Solana wallet",
