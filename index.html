@@ -476,7 +476,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · tela ligada vigiando · tokens ao vivo · compra imediata aprovada · topo limpo · páginas Mercado + Carteiras + Configurações · compra imediata rápida (varredura 1s) · recém-nascido fora da Pump.fun · entra mcap US$ 1–1,5 mil · vende mcap US$ 7,5 mil · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · aprendizado a cada operação · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · tela ligada vigiando · tokens ao vivo · compra imediata aprovada · topo limpo · páginas Mercado + Carteiras + Configurações · compra imediata rápida (varredura 1s) · recém-nascido até 10s fora da Pump.fun · entra mcap US$ 1–1,5 mil · vende mcap US$ 7,5 mil · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · aprendizado a cada operação · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -676,6 +676,10 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <div class="field" id="entryMcapMaxField">
             <label for="entryMcapMaxInput">entrar: market cap máximo do token</label>
             <div class="input-row"><span class="prefix">US$</span><input id="entryMcapMaxInput" type="number" inputmode="decimal" min="1" step="100" value="1500" /></div>
+          </div>
+          <div class="field" id="entryAgeField">
+            <label for="entryAgeInput">entrar: idade máxima do token (segundos)</label>
+            <div class="input-row"><input id="entryAgeInput" type="number" inputmode="numeric" min="1" step="1" value="10" /><span class="prefix">s</span></div>
           </div>
           <div class="field" id="exitMcapField">
             <label for="exitMcapInput">vender quando o market cap bater</label>
@@ -967,6 +971,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
            e vende quando o mcap bater US$ 7.500 (faixa dele: 7–8 mil).
            Não é valor adquirido nem lucro: é o market cap do token. */
         var entryMcapMin = 1000, entryMcapMax = 1500, exitMcapUsd = 7500;
+        var entryMaxAgeSec = 10; /* Joe 19/12: só recém-nascido de no máximo 10s */
         var goalUsd = 45000000;
         var shieldFloorUsd = 0; /* Escudo: piso de saldo; 0 = desligado */
         /* ---------- Camada extra de segurança ----------
@@ -1561,7 +1566,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (origin === "mercado") {
             if (liq < 20000) reasons.push("liquidez de mercado fraca (<US$ 20 mil)");
             if (fdv > 0 && liq / fdv < 0.008) reasons.push("liquidez fina vs FDV (<0,8% no mercado)");
-          } else if (fdv > 0 && liq / fdv < 0.30) reasons.push("liquidez fina vs FDV (<30%)");
+          } else if (fdv > 0 && liq / fdv < 0.05) reasons.push("liquidez fina vs FDV (<5%)"); /* v38: alinhado ao filtro recém-nascido <=10s; 30% zerava a faixa mcap 1-1,5k */
           return { veto: reasons.length > 0, reasons: reasons };
         }
         function guardianPositionRisk(t, pos) {
@@ -2113,9 +2118,9 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
            os valores vivem só nesta sessão da página. */
         function refreshSettings() {
           var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput"), goalIn = $("goalInput"), floorIn = $("floorInput");
-          var eMinIn = $("entryMcapMinInput"), eMaxIn = $("entryMcapMaxInput"), exitMcapIn = $("exitMcapInput");
+          var eMinIn = $("entryMcapMinInput"), eMaxIn = $("entryMcapMaxInput"), exitMcapIn = $("exitMcapInput"), eAgeIn = $("entryAgeInput");
           var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn), goal = parseValue(goalIn), floor = floorIn ? parseValue(floorIn) : 0;
-          var eMin = eMinIn ? parseValue(eMinIn) : 1000, eMax = eMaxIn ? parseValue(eMaxIn) : 1500, exitMc = exitMcapIn ? parseValue(exitMcapIn) : 7500;
+          var eMin = eMinIn ? parseValue(eMinIn) : 1000, eMax = eMaxIn ? parseValue(eMaxIn) : 1500, exitMc = exitMcapIn ? parseValue(exitMcapIn) : 7500, eAge = eAgeIn ? parseValue(eAgeIn) : 10;
           var warn = "";
           $("tradeField").className = "field" + (t >= 0.01 ? "" : " invalid");
           $("capField").className = "field" + (c > 0 && c >= t ? "" : " invalid");
@@ -2130,11 +2135,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           else if (!(floor >= 0)) warn = "Informe o piso de segurança do Escudo (0 desliga, ou um valor positivo).";
           else if (!(eMin > 0 && eMax >= eMin)) warn = "Faixa de market cap de entrada inválida: mínimo positivo e máximo maior ou igual ao mínimo.";
           else if (!(exitMc > eMax)) warn = "O market cap de venda precisa ser maior que o máximo de entrada.";
+          else if (!(eAge >= 1 && eAge <= 3600)) warn = "Idade máxima de entrada entre 1 e 3600 segundos (padrão 10s).";
           else if (security.maxOpUsd > 0 && t > security.maxOpUsd) warn = "Teto máximo de segurança por operação é " + fmtShortUsd(security.maxOpUsd) + " (Configurações → Segurança). Reduza o valor por operação ou ajuste o teto.";
           var valid = !warn;
           if (valid) {
-            tradeUsd = t; dailyCapUsd = c; targetUsd = g; goalUsd = goal; shieldFloorUsd = floor; entryMcapMin = eMin; entryMcapMax = eMax; exitMcapUsd = exitMc;
-            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal, floor: floor, entryMcapMin: eMin, entryMcapMax: eMax, exitMcap: exitMc })); } catch (e) {}
+            tradeUsd = t; dailyCapUsd = c; targetUsd = g; goalUsd = goal; shieldFloorUsd = floor; entryMcapMin = eMin; entryMcapMax = eMax; exitMcapUsd = exitMc; entryMaxAgeSec = eAge;
+            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal, floor: floor, entryMcapMin: eMin, entryMcapMax: eMax, exitMcap: exitMc, entryMaxAgeSec: eAge })); } catch (e) {}
             renderGoalProgress();
             renderNextTrade();
             if (t < 0.5) {
@@ -2468,7 +2474,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
            Token com tração real tinha liq US$ 3,3–7 mil, holders 60–75.
            Vetos duros intactos: mint/freeze, dev>10%, impostor, Auditor. */
         function newTokenRejectReason(t, ageMs) {
-          if (ageMs == null || ageMs < 3000 || ageMs > 300000) return "idade fora de 3s–5min";
+          if (ageMs == null || ageMs < 0 || ageMs > entryMaxAgeSec * 1000) return "idade " + (ageMs == null ? "?" : Math.round(ageMs/1000) + "s") + " fora de 0–" + entryMaxAgeSec + "s";
           if (!t.id || EXCLUDED[t.id]) return "excluído";
           var audit = t.audit || {};
           if (audit.mintAuthorityDisabled === false) return "mint authority ativa";
@@ -2482,14 +2488,14 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (!mcap || mcap < entryMcapMin || mcap > entryMcapMax)
             return "market cap " + fmtCompactUsd(mcap) + " fora de " + fmtCompactUsd(entryMcapMin) + "–" + fmtCompactUsd(entryMcapMax);
           var liq = t.liquidity || 0;
-          if (liq < 200) return "liquidez " + fmtCompactUsd(liq) + " < US$ 200";
-          if (t.holderCount != null && t.holderCount < 3) return "holders " + t.holderCount + " < 3";
-          if (liq / mcap < 0.10) return "liquidez/market cap " + Math.round(liq / mcap * 100) + "% < 10%";
+          if (liq < 100) return "liquidez " + fmtCompactUsd(liq) + " < US$ 100"; /* v38: token de <=10s ainda formando pool */
+          if (t.holderCount != null && t.holderCount < 1) return "sem holders";
+          if (liq / mcap < 0.05) return "liquidez/market cap " + Math.round(liq / mcap * 100) + "% < 5%";
           var st = t.stats5m || {};
           var buys = st.numBuys || 0, sells = st.numSells || 0;
-          if (buys < 3 || buys <= sells * 1.15) return "compras fracas (" + buys + "×" + sells + ")";
-          if ((st.numTraders || 0) < 3) return "traders " + (st.numTraders || 0) + " < 3";
-          if ((st.buyVolume || 0) < 50) return "volume comprador baixo";
+          if (buys < 1 || buys < sells) return "compras fracas (" + buys + "×" + sells + ")"; /* v38: em 10s pode haver 1-2 compras */
+          if ((st.numTraders || 0) < 1) return "sem traders";
+          if ((st.buyVolume || 0) < 10) return "volume comprador baixo";
           if ((st.sellVolume || 0) >= (st.buyVolume || 0) * 0.92) return "venda quase igual à compra";
           var change = st.priceChange || 0;
           if (change < -60 || change > 500) return "variação extrema (" + Math.round(change) + "%)";
@@ -2616,7 +2622,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           /* Idade ideal + distribuição (10). */
           var sAge = origin === "mercado"
             ? clamp((t.organicScore || 0) / 100, 0, 1) * 5 /* mercado: score orgânico do Jupiter */
-            : clamp(1 - Math.abs(ageSec - 35) / 55, 0, 1) * 5;
+            : clamp(1 - Math.abs(ageSec - Math.max(entryMaxAgeSec / 2, 1)) / Math.max(entryMaxAgeSec, 10), 0, 1) * 5; /* v38: idade ideal dentro da janela de entrada */
           var sDist = audit.devBalancePercentage == null ? 2.5
             : clamp(1 - audit.devBalancePercentage / 15, 0, 1) * 3;
           if (audit.topHoldersPercentage != null) {
@@ -2745,7 +2751,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                fora das duas frentes) ou mercado (>10min). */
             var classify = function (t) {
               var ageMs = tokenAgeMs(t, now);
-              return { token: t, ageMs: ageMs, origin: ageMs != null && ageMs <= 300000 ? "lancamento" : "mercado" };
+              return { token: t, ageMs: ageMs, origin: ageMs != null && ageMs <= entryMaxAgeSec * 1000 ? "lancamento" : "mercado" };
             };
             var seenAll = {};
             var allEntries = recentList.concat(marketList).map(classify).filter(function (e) {
@@ -2786,7 +2792,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                   dexId: t.dexId || null, fdv: t.fdv || t.mcap || 0, mcap: t.mcap || t.fdv || 0,
                   liquidity: t.liquidity || 0,
                   volume5m: (st.buyVolume || 0) + (st.sellVolume || 0),
-                  buys: st.numBuys || 0, sells: st.numSells || 0,
+                  buys: st.numBuys || 0, sells: st.numSells || 0, holders: t.holderCount, traders: st.numTraders || 0,
                   change5m: st.priceChange || 0, priceUsd: t.usdPrice
                 };
               })
@@ -2848,14 +2854,27 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 if (buyCooldown[e.mint] && buyCooldown[e.mint] > Date.now()) return false;
                 return true;
               });
+              /* v38 (Joe): alvo ser 2º/3º holder — prioriza pouquíssimos
+                 holders/compras. Limiares de score calibrados p/ <=10s:
+                 token de 5s não tem histórico p/ potencial 50/estatístico 42
+                 (medido ao vivo: holders já 8-13 e compras 3-13 aos ~5s fora
+                 da Pump.fun, ou seja a fonte já entrega depois dos primeiros
+                 compradores; priorizamos os menores). Vetos anti-rug/Auditor
+                 intactos. */
+              var earlyRank = function (e) {
+                var h = e.holders != null ? e.holders : 999;
+                return h * 2 + (e.buys || 0);
+              };
               var explosionReady = positions.length ? [] : eligible.filter(function (e) {
-                if (!(e.score >= MIN_POTENTIAL && e.parts && e.parts.accel >= MIN_ACCEL_RATIO && e.parts.flow >= MIN_FLOW_RATIO)) return false;
-                if (!(e.statScore >= MIN_STAT_SCORE)) return false;
-                if (patternIsLoser(e)) return false; /* 🧠 não repete padrão perdedor aprendido */
+                var young = e.ageMs != null && e.ageMs <= entryMaxAgeSec * 1000;
+                var minPot = young ? Math.min(MIN_POTENTIAL, 35) : MIN_POTENTIAL;
+                var minStat = young ? Math.min(MIN_STAT_SCORE, 30) : MIN_STAT_SCORE;
+                if (!(e.score >= minPot && e.parts && e.parts.accel >= 0.10 && e.parts.flow >= 0.05)) return false;
+                if (!(e.statScore >= minStat)) return false;
+                if (patternIsLoser(e)) return false;
                 return true;
               }).sort(function (a, b) {
-                var pa = a.origin === "lancamento" ? 1 : 0, pb = b.origin === "lancamento" ? 1 : 0;
-                return pb - pa || (b.combined || b.score) - (a.combined || a.score);
+                return earlyRank(a) - earlyRank(b) || (b.combined || b.score) - (a.combined || a.score);
               });
               if (explosionReady.length) {
                 /* 🤝 Coordenação entre agentes (Joe, 19/12): o Estatístico
@@ -4410,6 +4429,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             if (savedLimits.entryMcapMin > 0 && $("entryMcapMinInput")) $("entryMcapMinInput").value = savedLimits.entryMcapMin;
             if (savedLimits.entryMcapMax > 0 && $("entryMcapMaxInput")) $("entryMcapMaxInput").value = savedLimits.entryMcapMax;
             if (savedLimits.exitMcap > 0 && $("exitMcapInput")) $("exitMcapInput").value = savedLimits.exitMcap;
+            if (savedLimits.entryMaxAgeSec > 0 && $("entryAgeInput")) $("entryAgeInput").value = savedLimits.entryMaxAgeSec;
           }
         } catch (e) {}
         (function () { var body = $("topMenuBody");
