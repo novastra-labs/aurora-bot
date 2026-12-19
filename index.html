@@ -350,6 +350,28 @@
       body.unlocked #opp .opp-links, body.unlocked #signBtn { display:none !important; }
       #gainLine { font-size:16px; font-weight:900; color:var(--emerald); margin-top:6px; }
       .goal-fill { height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,var(--emerald),#37e0b0 55%,var(--violet)); transition:width .4s ease; }
+      #vaultBtn { width:auto; flex:none; display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:10px 16px; border-radius:999px; background:linear-gradient(94deg,var(--emerald),#37e0b0 55%,var(--violet)); color:var(--btn-text); font-weight:900; font-size:15px; box-shadow:0 10px 26px rgba(31,214,138,.28); }
+      #vaultBtn svg { width:20px; height:20px; }
+      #vaultCount { background:rgba(0,0,0,.22); border-radius:999px; padding:1px 8px; font-size:12.5px; }
+      #vaultCard { display:none; order:7; border-color:rgba(139,124,255,.55); }
+      #vaultCard.show { display:block; }
+      #opLogCard { order:8; } #opp { order:9; } #txArea { order:10; }
+      #infoBox { order:11; background:transparent; border:0; padding:4px 2px; }
+      #infoBox > summary { color:var(--muted); font-weight:800; font-size:14.5px; text-align:center; }
+      #infoBody { display:flex; flex-direction:column; gap:14px; margin-top:14px; }
+      .vault-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+      .vault-head h2 { margin:0; font-size:21px; letter-spacing:-.01em; }
+      .vault-sec { margin-top:16px; }
+      .vault-empty { color:var(--muted); font-size:14.5px; padding:10px 0 2px; }
+      .vault-row { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+      .vault-row:first-of-type { border-top:0; }
+      .vault-row b { font-size:17px; }
+      .vault-sub { color:var(--muted); font-size:13px; margin-top:3px; line-height:1.45; }
+      .vault-sub a { color:var(--violet); font-weight:700; text-decoration:none; }
+      .vault-val { text-align:right; font-weight:900; font-variant-numeric:tabular-nums; flex:none; }
+      .vault-val span { display:block; font-size:12px; font-weight:700; color:var(--muted); margin-top:2px; }
+      .vault-val.up { color:var(--emerald); } .vault-val.down { color:var(--red); }
+      body.unlocked .sub { display:none; }
     </style>
   </head>
   <body>
@@ -357,16 +379,20 @@
       <header>
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
-          <div class="sub">Carteira do bot · Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · aposta fixa US$ 5 · tela limpa · só alto potencial · venda só fecha confirmada</div>
+          <div class="sub">Solana · operação automática</div>
+          <div class="version-badge">Versão 19/12 · cofre · tela limpa · aposta fixa US$ 5 · só alto potencial</div>
         </div>
+        <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
+          Cofre <span id="vaultCount">0</span>
+        </button>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
         <div id="topMenuBody"></div>
       </details>
 
-      <section class="showcase" aria-label="Apresentação do bot operando em loop">
+      <section class="showcase" id="showcase" aria-label="Apresentação do bot operando em loop">
         <div class="show-head">
           <div>
             <h2>O bot <span class="aurora">aberto, operando</span></h2>
@@ -443,11 +469,13 @@
         <div id="noBotWallet">
           <p class="lead">Crie uma carteira <b>só para o bot</b>, deposite nela o valor que você quer operar
             e ele compra e vende sozinho. Sua Phantom fica fora da operação — ela só deposita e recebe o saque.</p>
+          <details class="advanced" style="margin:0 0 14px"><summary>Ver mais informações</summary><div class="adv-body">
           <p class="lead" style="margin-top:0">Esta página é pública, mas <b>cada pessoa opera separado</b>:
             você cria ou importa a <b>sua própria</b> carteira do bot, deposita o <b>seu</b> valor e edita os
             <b>seus</b> limites. Não há conta compartilhada nem carteira de outra pessoa aqui — você cria uma
             senha e a chave fica guardada <b>criptografada só no seu aparelho</b>, nunca em texto puro e nunca
             enviada para servidor. A responsabilidade pela senha, pelo backup e pelo valor depositado é sua.</p>
+          </div></details>
           <button id="createWalletBtn" type="button">CRIAR CARTEIRA DO BOT</button>
           <div class="steps">
             <div class="step"><b>1 · Criar</b>A carteira nasce aqui, no seu navegador.</div>
@@ -605,15 +633,22 @@
       </section>
 
       <section class="card" id="positions" aria-label="Posições abertas">
-        <div class="label">Posições abertas · meta US$ 500 ou saída antecipada ao perceber a movimentação virar (antes da queda)</div>
+        <div class="label">Posição atual</div>
         <div id="positionsList"></div>
       </section>
 
       <section class="card" id="opLogCard" aria-label="Registro de operações ao vivo">
-        <div class="label">Operações ao vivo · varreduras, compras, vendas e erros</div>
+        <div class="label">Ao vivo · varredura, entradas e saídas</div>
         <div class="oplog-list" id="opLogList"></div>
       </section>
 
+      <section class="card" id="vaultCard" aria-label="Cofre de tokens comprados">
+        <div class="vault-head"><h2>🔐 Cofre</h2><button class="small-btn" id="vaultCloseBtn" type="button">Fechar</button></div>
+        <div class="vault-sec"><div class="label">Posição atual</div><div id="vaultCurrent"></div></div>
+        <div class="vault-sec"><div class="label">Tokens na carteira (on-chain)</div><div id="vaultOnChain"><div class="vault-empty">Abra o cofre com a carteira desbloqueada para ler a rede.</div></div></div>
+        <div class="vault-sec"><div class="label">Histórico de compras e vendas</div><div id="vaultHistory"></div></div>
+      </section>
+      <details class="advanced" id="infoBox"><summary>Ver mais informações</summary><div id="infoBody"></div></details>
       <div id="txArea"></div>
 
       <section class="card" id="withdrawCard" hidden aria-label="Sacar da carteira do bot">
@@ -643,7 +678,7 @@
         </div>
       </details>
 
-      <p class="fine">
+      <p class="fine" id="howInfo">
         <b>Como funciona:</b> a carteira do bot é criada no seu navegador e opera sozinha com o saldo que você
         depositar — compra e venda assinadas localmente, dentro do valor por operação, do teto diário, da meta
         da meta de saída da posição e da saída preditiva por deterioração de fluxo. A Phantom só deposita e recebe o saque; nenhuma chave dela é pedida.
@@ -734,6 +769,158 @@
               return p;
             });
           } catch (e) {}
+        }
+
+
+        /* ---------- Cofre: tokens comprados (atual + histórico + on-chain) ---------- */
+        var HISTORY_KEY = "auroraBotHistoryV1";
+        var vaultHistory = [];
+        var vaultOnChainCache = null;
+        function saveHistory() {
+          try { localStorage.setItem(HISTORY_KEY, JSON.stringify(vaultHistory.slice(0, 100))); } catch (e) {}
+        }
+        function restoreHistory() {
+          try {
+            var saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+            if (Array.isArray(saved)) vaultHistory = saved.filter(function (h) { return h && h.mint; });
+          } catch (e) {}
+        }
+        function recordBuy(pos) {
+          vaultHistory.unshift({ mint: pos.mint, symbol: pos.symbol, name: pos.name || "",
+            investedUsd: pos.investedUsd, openedAt: pos.openedAt, buySignature: pos.signature,
+            wallet: pos.wallet, status: "aberta" });
+          saveHistory(); renderVault();
+        }
+        function recordSell(pos, proceedsUsd, pnlUsd, signature, reason) {
+          var h = null;
+          for (var i = 0; i < vaultHistory.length; i++) {
+            if (vaultHistory[i].mint === pos.mint && vaultHistory[i].status === "aberta") { h = vaultHistory[i]; break; }
+          }
+          if (!h) { h = { mint: pos.mint, symbol: pos.symbol, investedUsd: pos.investedUsd, openedAt: pos.openedAt, wallet: pos.wallet }; vaultHistory.unshift(h); }
+          h.status = "vendida"; h.closedAt = Date.now(); h.sellSignature = signature;
+          h.reason = reason; h.proceedsUsd = proceedsUsd; h.pnlUsd = pnlUsd;
+          saveHistory(); renderVault();
+        }
+        function vaultRow(title, subParts, valueText, valueCap, valueClass, mint, signature) {
+          var row = document.createElement("div"); row.className = "vault-row";
+          var left = document.createElement("div");
+          var b = document.createElement("b"); b.textContent = title; left.appendChild(b);
+          var sub = document.createElement("div"); sub.className = "vault-sub";
+          sub.textContent = subParts.filter(Boolean).join(" · ");
+          if (mint) {
+            sub.appendChild(document.createTextNode(" · "));
+            var a = document.createElement("a");
+            a.href = "https://solscan.io/token/" + mint; a.target = "_blank"; a.rel = "noopener";
+            a.textContent = "Solscan"; sub.appendChild(a);
+          }
+          if (signature) {
+            sub.appendChild(document.createTextNode(" · "));
+            var t = document.createElement("a");
+            t.href = "https://solscan.io/tx/" + signature; t.target = "_blank"; t.rel = "noopener";
+            t.textContent = "Transação"; sub.appendChild(t);
+          }
+          left.appendChild(sub);
+          var val = document.createElement("div");
+          val.className = "vault-val" + (valueClass ? " " + valueClass : "");
+          val.textContent = valueText;
+          if (valueCap) { var cap = document.createElement("span"); cap.textContent = valueCap; val.appendChild(cap); }
+          row.appendChild(left); row.appendChild(val);
+          return row;
+        }
+        function vaultEmpty(text) {
+          var d = document.createElement("div"); d.className = "vault-empty"; d.textContent = text; return d;
+        }
+        function renderVault() {
+          var cur = $("vaultCurrent"), hist = $("vaultHistory"), count = $("vaultCount");
+          if (!cur || !hist) return;
+          if (count) count.textContent = String(positions.length + vaultHistory.filter(function (h) { return h.status === "vendida"; }).length);
+          cur.innerHTML = "";
+          if (!positions.length) cur.appendChild(vaultEmpty("Nenhuma posição aberta agora."));
+          positions.forEach(function (pos) {
+            cur.appendChild(vaultRow("$" + pos.symbol,
+              ["Investido " + fmtUsd(pos.investedUsd), "meta " + fmtUsd(targetUsd)],
+              pos.currentValueUsd != null ? "~" + fmtUsd(pos.currentValueUsd) : "—",
+              "estimativa de tela, não é saldo",
+              pos.pnlPct == null ? "" : (pos.pnlPct >= 0 ? "up" : "down"),
+              pos.mint, pos.signature));
+          });
+          hist.innerHTML = "";
+          var sold = vaultHistory.filter(function (h) { return h.status === "vendida"; });
+          if (!sold.length) hist.appendChild(vaultEmpty("Nenhuma venda registrada ainda neste aparelho."));
+          sold.slice(0, 30).forEach(function (h) {
+            hist.appendChild(vaultRow("$" + (h.symbol || shortAddr(h.mint)),
+              ["Investido " + fmtUsd(h.investedUsd),
+               h.proceedsUsd != null ? "recebido ~" + fmtUsd(h.proceedsUsd) : "venda confirmada (crédito não refletido na leitura)",
+               h.reason || ""],
+              h.pnlUsd != null ? fmtSignedUsd(h.pnlUsd) : "—",
+              "resultado realizado",
+              h.pnlUsd == null ? "" : (h.pnlUsd >= 0 ? "up" : "down"),
+              h.mint, h.sellSignature));
+          });
+          renderVaultOnChain();
+        }
+        function renderVaultOnChain() {
+          var box = $("vaultOnChain");
+          if (!box) return;
+          if (!vaultOnChainCache) return; /* mantém a mensagem inicial até a primeira leitura */
+          box.innerHTML = "";
+          if (!vaultOnChainCache.length) { box.appendChild(vaultEmpty("Nenhum token parado na carteira além da posição atual.")); return; }
+          vaultOnChainCache.forEach(function (t) {
+            box.appendChild(vaultRow(t.symbol ? "$" + t.symbol : shortAddr(t.mint),
+              [t.name || "", t.uiAmount + " tokens", "parado na carteira"],
+              t.estUsd != null ? "~" + fmtUsd(t.estUsd) : "—",
+              "estimativa de tela, não é saldo", "", t.mint, null));
+          });
+        }
+        function loadVaultOnChain() {
+          var owner = activePublicKey();
+          var box = $("vaultOnChain");
+          if (!owner) { if (box) { box.innerHTML = ""; box.appendChild(vaultEmpty("Desbloqueie a carteira para ler os tokens on-chain.")); } return; }
+          if (box) { box.innerHTML = ""; box.appendChild(vaultEmpty("Lendo a rede…")); }
+          var programs = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
+          Promise.all(programs.map(function (pid) {
+            return rpcCall("getTokenAccountsByOwner", [owner, { programId: pid }, { encoding: "jsonParsed" }])
+              .then(function (r) { return (r && r.value) || []; }).catch(function () { return []; });
+          })).then(function (lists) {
+            var openMints = {};
+            positions.forEach(function (pos) { openMints[pos.mint] = true; });
+            var tokens = [];
+            lists.forEach(function (list) { list.forEach(function (v) {
+              try {
+                var info = v.account.data.parsed.info;
+                var amt = info.tokenAmount;
+                if (EXCLUDED[info.mint] || openMints[info.mint]) return;
+                if (!(parseFloat(amt.uiAmountString) > 0)) return;
+                tokens.push({ mint: info.mint, uiAmount: amt.uiAmountString,
+                  ui: parseFloat(amt.uiAmountString), symbol: "", name: "", estUsd: null });
+              } catch (e) {}
+            }); });
+            vaultOnChainCache = tokens;
+            renderVaultOnChain();
+            if (!tokens.length) return;
+            /* Nome/símbolo/preço estimados via DexScreener (somente leitura). */
+            return fetchJson("https://api.dexscreener.com/latest/dex/tokens/" +
+              tokens.slice(0, 20).map(function (t) { return t.mint; }).join(",")).then(function (data) {
+              var best = {};
+              (data.pairs || []).forEach(function (pr) {
+                if (!pr.baseToken) return;
+                var liq = (pr.liquidity && pr.liquidity.usd) || 0;
+                if (!best[pr.baseToken.address] || liq > best[pr.baseToken.address].liq)
+                  best[pr.baseToken.address] = { liq: liq, pair: pr };
+              });
+              tokens.forEach(function (t) {
+                var hit = best[t.mint];
+                if (!hit) return;
+                t.symbol = hit.pair.baseToken.symbol || "";
+                t.name = hit.pair.baseToken.name || "";
+                var price = parseFloat(hit.pair.priceUsd || "0");
+                if (price > 0) t.estUsd = price * t.ui;
+              });
+              renderVaultOnChain();
+            }).catch(function () {});
+          }).catch(function () {
+            if (box) { box.innerHTML = ""; box.appendChild(vaultEmpty("Não consegui ler a rede agora. Feche e abra o cofre para tentar de novo.")); }
+          });
         }
 
         var $ = function (id) { return document.getElementById(id); };
@@ -1572,6 +1759,7 @@
             row.appendChild(pnl);
             list.appendChild(row);
           });
+          renderVault();
         }
 
         function buy() {
@@ -1654,7 +1842,7 @@
               deteriorationStreak: 0, exitSignals: [], urgentExit: false,
               signature: signature, wallet: activePublicKey()
             });
-            renderPositions(); savePositions();
+            renderPositions(); savePositions(); recordBuy(positions[positions.length - 1]);
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
               " de $" + symbol + ". Posição aberta — meta " + fmtUsd(targetUsd) + "; se o fluxo deteriorar, saída antecipada antes da queda e troca de token.", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
@@ -1756,6 +1944,7 @@
                 proceedsUsd = (bal.sol - balanceBeforeSellSol) * solPriceUsd;
                 pnlUsd = proceedsUsd - pos.investedUsd;
               } /* sem estimativa: só SOL efetivamente creditado conta */
+              recordSell(pos, proceedsUsd, pnlUsd, res.signature, reason);
               if (pnlUsd != null) { sessionPnlUsd += pnlUsd; var gl = $("gainLine"); if (gl) gl.textContent = "Ganho da sessão: " + fmtSignedUsd(sessionPnlUsd); }
               logOp("sell", "Saldo ganho atualizado na hora: venda de $" + pos.symbol +
                 (proceedsUsd != null ? " creditou " + ((bal.sol - balanceBeforeSellSol).toFixed(6).replace(".", ",")) + " SOL (~" + fmtUsd(proceedsUsd) + ")" : " confirmada; crédito em SOL ainda não refletido na leitura — saldo relido a cada 5s") +
@@ -2426,6 +2615,19 @@
           ["depositBox", "valuesCard", "withdrawCard", "advancedBox"].forEach(function (id) {
             var el = $(id); if (el && body) body.appendChild(el);
           }); })();
+        (function () { var body = $("infoBody");
+          ["showcase", "noWallet", "howInfo"].forEach(function (id) {
+            var el = $(id); if (el && body) body.appendChild(el);
+          }); })();
+        restoreHistory();
+        renderVault();
+        $("vaultBtn").addEventListener("click", function () {
+          var card = $("vaultCard");
+          var open = card.className.indexOf("show") < 0;
+          card.className = "card" + (open ? " show" : "");
+          if (open) { renderVault(); loadVaultOnChain(); card.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        });
+        $("vaultCloseBtn").addEventListener("click", function () { $("vaultCard").className = "card"; });
         provider = getProvider();
         restorePositions();
         renderPositions();
