@@ -488,14 +488,62 @@ body{font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hel
 }
 @media(prefers-reduced-motion:reduce){.oplog-row,.online::before{animation:none}.statCard,.accessBtn,.agentCard,.navItem,.ctrlBtn{transition:none}}
 </style>
-  </head>
+  <style>
+/* ===== Encaixe mobile perfeito 19/12 ===== */
+html,body{max-width:100%;overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+img,svg,canvas,video{max-width:100%}
+#dash,#content,#side{min-width:0}
+.dcard,.statCard,.agentCard,#content .card{min-width:0;overflow-wrap:break-word}
+.statCard .val,.cardHead h3{overflow-wrap:anywhere}
+@media(max-width:900px){
+  body{padding:0}
+  #dash{grid-template-columns:minmax(0,1fr);width:100%}
+  #side{position:sticky;top:0;z-index:50;height:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #side::-webkit-scrollbar{display:none}
+  .logoA{font-size:30px;flex:0 0 auto}
+  .brand{font-size:17px;white-space:nowrap;flex:0 0 auto}
+  .brandSub,.sideFoot{display:none}
+  .navItem{width:auto;flex:0 0 auto;padding:10px 12px;font-size:13px;min-height:44px;white-space:nowrap}
+  #content{width:100%;max-width:100%;padding:10px max(12px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  #topbar{flex-wrap:wrap;justify-content:space-between;gap:8px}
+  #accessCard,#midGrid,#botGrid,.agentGrid{grid-template-columns:minmax(0,1fr)}
+  #statGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .accessBtns{grid-template-columns:minmax(0,1fr)}
+  .dcard,.statCard,.agentCard,#content .card{padding:15px;border-radius:17px}
+  .statCard .val{font-size:clamp(18px,5.6vw,23px)}
+  .cardHead{flex-wrap:wrap;gap:8px}
+  .tfRow{flex-wrap:wrap}
+  .tfRow span{min-height:36px;display:inline-flex;align-items:center}
+  #chartCanvas{height:200px;width:100%}
+  #chartEmpty{padding:44px 12px}
+  .ctrlBtn,.accessBtn,.small-btn,button{min-height:48px}
+  .limits,.fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .oplog-list{max-height:320px}
+  #dashFoot{flex-direction:column;align-items:stretch;text-align:left}
+  .autoPill{text-align:center}
+  input,select,textarea{font-size:16px;max-width:100%}
+  table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+}
+@media(max-width:430px){
+  #statGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .limits,.fields,.stats{grid-template-columns:minmax(0,1fr)}
+  .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scan-row{grid-template-columns:96px minmax(0,1fr)}
+  #content{padding-left:10px;padding-right:10px}
+  .dcard,.statCard,.agentCard,#content .card{padding:14px}
+}
+</style>
+</head>
   <body>
     <main>
       <header>
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · visual premium · 3 agentes · cofre · aposta fixa US$ 5</div>
+          <div class="version-badge">Versão 19/12 · encaixe mobile · visual premium · 3 agentes · cofre · aposta fixa US$ 5</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -2957,7 +3005,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · visual premium · 3 agentes · cofre · aposta fixa US$ 5</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · encaixe mobile · visual premium · 3 agentes · cofre · aposta fixa US$ 5</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
