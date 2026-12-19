@@ -94,7 +94,7 @@ body.unlocked #walletGateBtn{display:none}
 /* cards dashboard preto/roxo */
 #dash{display:flex;flex-direction:column;gap:18px;margin-top:22px}
 #content{display:flex;flex-direction:column;gap:18px}
-.card,.dcard,.statCard,.agentCard{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:20px;margin-top:18px}
+.card,.dcard,.statCard{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:20px;margin-top:18px}
 #dash .card,#dash .dcard{margin-top:0}
 .dcard h3,.card h2{margin:0;font-size:19px;font-weight:850}
 .label{font-size:12px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
@@ -135,11 +135,32 @@ body.theme-light .liveChip{background:rgba(109,40,217,.07)}
 .ctrlHint{margin-top:12px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:rgba(124,58,237,.1);color:var(--muted);font-size:14.5px;line-height:1.5}
 .ctrlHint b{color:var(--text)}
 .strat{margin-top:16px;padding:14px 16px;border-radius:16px;background:linear-gradient(150deg,rgba(124,58,237,.18),rgba(34,197,94,.1));color:#d8d8ee;font-size:14px;font-weight:600}
-.agentGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
-.agentCard{position:relative;overflow:hidden;margin-top:0}
-.agentCard::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--violet2),var(--green2))}
-.agentState{color:var(--green2);font-weight:850;margin:6px 0 2px}
-.agentLast{color:var(--muted);font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+/* Agentes: lista enxuta de auditoria ao vivo (sem cards quadrados) */
+#agentAudit{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+#agentAuditHead{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;margin-bottom:6px}
+#agentAuditHead .liveDot{width:9px;height:9px;border-radius:50%;background:#6b6b8c;flex:none}
+#agentAudit.running #agentAuditHead .liveDot{background:var(--green2);box-shadow:0 0 10px var(--green2);animation:agentPulse 1.2s ease-in-out infinite}
+#agentAuditHead span{color:var(--muted);font-size:12.5px;font-weight:700}
+.agentList{display:flex;flex-direction:column}
+.agentRow{display:flex;align-items:center;gap:9px;padding:7px 2px;border-bottom:1px solid var(--line);min-width:0;font-size:14px}
+.agentRow:last-child{border-bottom:0}
+.agentDot{flex:none;width:9px;height:9px;border-radius:50%;background:#6b6b8c}
+#agentAudit.running .agentDot{background:var(--green2);box-shadow:0 0 8px var(--green2);animation:agentPulse 1.6s ease-in-out infinite}
+#agentAudit.running .agentRow.warn .agentDot{background:#fbbf24;box-shadow:0 0 8px #fbbf24}
+.agentRow b{flex:none;font-weight:850;white-space:nowrap}
+.agentState{flex:none;color:var(--green2);font-weight:800;font-size:13px;white-space:nowrap}
+.agentRow.warn .agentState{color:#fbbf24}
+.agentLast{flex:1;min-width:0;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes agentPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.78)}}
+#auditFeed{margin-top:10px;max-height:168px;overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:2px}
+.auditRow{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-radius:9px;background:rgba(124,58,237,.07);font-size:12.5px;min-width:0;animation:auditIn .35s ease}
+.auditRow time{flex:none;color:var(--muted);font-weight:750;font-variant-numeric:tabular-nums}
+.auditRow b{flex:none;font-weight:850;white-space:nowrap}
+.auditRow span{flex:1;min-width:0;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auditRow.warn{background:rgba(251,191,36,.1)}
+@keyframes auditIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#auditEmpty{color:var(--muted);font-size:13px;font-weight:650;padding:6px 2px}
+@media(max-width:560px){.agentRow{flex-wrap:wrap;row-gap:1px}.agentLast{flex-basis:100%;padding-left:18px}}
 #botGrid{display:grid;grid-template-columns:1fr 1.25fr;gap:18px;align-items:start}
 .status{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-radius:18px;background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);box-shadow:var(--sh);font-weight:700}
 .status .dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--green2);margin-top:6px;box-shadow:0 0 12px var(--green2)}
@@ -217,9 +238,9 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
 #slotRest:empty{display:none}
 #vaultBtn{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.05);font-weight:800}
 #vaultCount{background:var(--violet);color:#fff;border-radius:999px;min-width:26px;padding:2px 7px;text-align:center}
-@media (max-width:980px){#midGrid,#botGrid{grid-template-columns:1fr}#statGrid{grid-template-columns:1fr 1fr}.agentGrid{grid-template-columns:1fr 1fr}}
+@media (max-width:980px){#midGrid,#botGrid{grid-template-columns:1fr}#statGrid{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){
-.card,.dcard,.statCard,.agentCard{padding:16px;border-radius:20px}
+.card,.dcard,.statCard{padding:16px;border-radius:20px}
 #chartCanvas,#chartEmpty{min-height:230px;height:230px}
 .stats{grid-template-columns:1fr 1fr}
 .fields,.steps{grid-template-columns:1fr}
@@ -445,7 +466,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -1146,11 +1167,27 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             if (isFinite(savedW[k])) boomWeights[k] = Math.max(0.7, Math.min(1.4, savedW[k]));
           });
         } catch (e) {}
+        var AGENT_NAMES = { Rug: "🛡 Guardião Anti-Rug", Flow: "🌊 Leitor de Fluxo",
+          Boom: "🚀 Analista de Explosão", Cash: "🧮 Gestor de Risco/Caixa",
+          Shield: "🛡 Escudo do Capital", Crash: "🎯 Interceptador de Queda",
+          Audit: "🔍 Auditor de Código", Stat: "📊 Estatístico de Explosão" };
         function setAgent(which, state, last) {
           var st = document.getElementById("agent" + which + "State");
           var la = document.getElementById("agent" + which + "Last");
+          var row = document.getElementById("agent" + which + "Row");
           if (st && state) st.textContent = state;
-          if (la && last) la.textContent = last;
+          if (la && last) { la.textContent = last; la.title = last; }
+          var warn = !!state && state.indexOf("⚠") >= 0;
+          if (row) row.className = "agentRow" + (warn ? " warn" : "");
+          /* Auditoria ao vivo: cada verificação/decisão entra em sequência,
+             com horário; repetição idêntica do mesmo agente não duplica. */
+          window.__auroraAudit = window.__auroraAudit || [];
+          var feed = window.__auroraAudit, text = ((state || "") + " — " + (last || "")).trim();
+          for (var i = feed.length - 1; i >= 0; i--) {
+            if (feed[i].which === which) { if (feed[i].text === text) return; break; }
+          }
+          feed.push({ at: Date.now(), which: which, name: AGENT_NAMES[which] || which, text: text, warn: warn });
+          if (feed.length > 60) feed.shift();
         }
         function boomWeightsText() {
           return Object.keys(boomWeights).map(function (k) {
@@ -4186,23 +4223,26 @@ dash.innerHTML=
 '<div class="liveChip"><span>Ganho/perda posição</span><b id="livePnl">—</b></div>'+
 '<div class="liveChip"><span>Ganho do dia (confirmado)</span><b id="liveDay">US$ 0,00</b></div>'+
 '<div class="liveChip"><span>Saldo na carteira</span><b id="liveBal">—</b></div></div>'+
-'<div id="scanCounters">Aguardando a primeira varredura…</div><div id="scanFeed"></div></section>'+
+'<div id="scanCounters">Aguardando a primeira varredura…</div><div id="scanFeed"></div>'+
+'<div id="agentAudit"><div id="agentAuditHead"><i class="liveDot"></i>Auditoria ao vivo · agentes trabalhando<span id="agentAuditSub">inicie o bot e acompanhe cada verificação</span></div>'+
+'<div class="agentList">'+
+'<div class="agentRow" id="agentRugRow"><i class="agentDot"></i><b>🛡 Guardião Anti-Rug</b><span class="agentState" id="agentRugState">● vigiando</span><span class="agentLast" id="agentRugLast">dev, holders, mint/freeze e liquidez</span></div>'+
+'<div class="agentRow" id="agentFlowRow"><i class="agentDot"></i><b>🌊 Leitor de Fluxo</b><span class="agentState" id="agentFlowState">● vigiando</span><span class="agentLast" id="agentFlowLast">fluxo comprador/vendedor p/ saída antecipada</span></div>'+
+'<div class="agentRow" id="agentBoomRow"><i class="agentDot"></i><b>🚀 Analista de Explosão</b><span class="agentState" id="agentBoomState">● aprendendo</span><span class="agentLast" id="agentBoomLast">pesos do potencial ajustados pelo histórico</span></div>'+
+'<div class="agentRow" id="agentCashRow"><i class="agentDot"></i><b>🧮 Gestor de Risco/Caixa</b><span class="agentState" id="agentCashState">● vigiando</span><span class="agentLast" id="agentCashLast">aposta exata, teto diário, reserva de taxa e meta</span></div>'+
+'<div class="agentRow" id="agentShieldRow"><i class="agentDot"></i><b>🛡 Escudo do Capital</b><span class="agentState" id="agentShieldState">● protegendo</span><span class="agentLast" id="agentShieldLast">linha de segurança no principal · trava de lucro · piso de saldo</span></div>'+
+'<div class="agentRow" id="agentCrashRow"><i class="agentDot"></i><b>🎯 Interceptador de Queda</b><span class="agentState" id="agentCrashState">● vigiando · risco 0/100</span><span class="agentLast" id="agentCrashLast">precursores do desabamento — crítico sai antes da queda</span></div>'+
+'<div class="agentRow" id="agentAuditRow"><i class="agentDot"></i><b>🔍 Auditor de Código</b><span class="agentState" id="agentAuditState">● vigiando</span><span class="agentLast" id="agentAuditLast">lê o mint on-chain antes de entrar — malicioso é vetado</span></div>'+
+'<div class="agentRow" id="agentStatRow"><i class="agentDot"></i><b>📊 Estatístico de Explosão</b><span class="agentState" id="agentStatState">● vigiando recém-nascidos</span><span class="agentLast" id="agentStatLast">ranking dos recém-nascidos p/ os demais validarem</span></div>'+
+'</div><div id="auditFeed"><div id="auditEmpty">Aguardando o bot iniciar — cada agente registra aqui sua verificação, com horário, em sequência.</div></div></div></section>'+
+
 '<section class="dcard"><div class="cardHead"><h3>🤖 Controle do Bot</h3></div><div class="botState"><b id="botStateTxt">● Bot Parado</b><span id="botStateSub">desbloqueie e inicie a operação</span></div>'+
 '<div class="ctrlHint">Operar é num botão só: <b>▶ INICIAR OPERAÇÃO</b> no topo da Início — ele pisca chamando atenção e, ao apertar, vira <b>⏸ PAUSAR BOT</b> no mesmo lugar.</div>'+
 '<div class="strat"><b>⚙ Estratégia Atual</b><br>Scan Pump.fun recém-nascido + mercado Solana<br>Alto potencial · anti-rug · caiu 30 centavos sai · realiza no pico<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
-'<div class="agentGrid">'+
-'<section class="agentCard"><b>🛡 Guardião Anti-Rug</b><div class="agentState" id="agentRugState">● vigiando</div><div class="agentLast" id="agentRugLast">dev, holders, mint/freeze e liquidez</div></section>'+
-'<section class="agentCard"><b>🌊 Leitor de Fluxo</b><div class="agentState" id="agentFlowState">● vigiando</div><div class="agentLast" id="agentFlowLast">fluxo comprador/vendedor p/ saída antecipada</div></section>'+
-'<section class="agentCard"><b>🚀 Analista de Explosão</b><div class="agentState" id="agentBoomState">● aprendendo</div><div class="agentLast" id="agentBoomLast">pesos do potencial ajustados pelo histórico</div></section>'+
-'<section class="agentCard"><b>🧮 Gestor de Risco/Caixa</b><div class="agentState" id="agentCashState">● vigiando</div><div class="agentLast" id="agentCashLast">aposta exata, teto diário, reserva de taxa e meta</div></section>'+
-'<section class="agentCard"><b>🛡 Escudo do Capital</b><div class="agentState" id="agentShieldState">● protegendo</div><div class="agentLast" id="agentShieldLast">linha de segurança no principal · trava de lucro · piso de saldo</div></section>'+
-'<section class="agentCard"><b>🎯 Interceptador de Queda</b><div class="agentState" id="agentCrashState">● vigiando · risco 0/100</div><div class="agentLast" id="agentCrashLast">precursores do desabamento: liquidez saindo, whale vendendo, compradores sumindo — crítico sai antes da queda</div></section>'+
-'<section class="agentCard"><b>🔍 Auditor de Código</b><div class="agentState" id="agentAuditState">● vigiando</div><div class="agentLast" id="agentAuditLast">lê o mint on-chain antes de entrar: autoridades, extensões Token-2022 perigosas e imitação — malicioso é vetado</div></section>'+
-'<section class="agentCard"><b>📊 Estatístico de Explosão</b><div class="agentState" id="agentStatState">● vigiando recém-nascidos</div><div class="agentLast" id="agentStatLast">estatística dos recém-nascidos: holders/traders por segundo, aceleração, tração vs coorte — ranking p/ os demais agentes validarem; múltiplo é estimativa, não promessa</div></section></div>'+
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -4422,6 +4462,16 @@ function sync(){
   if(hd)hd.className=inPos?"pos":running?"on":"";
   if(hh)hh.textContent=running?"Bot operando. Toque em PAUSAR BOT para parar novas entradas.":unlocked?"Carteira pronta. Toque em INICIAR OPERAÇÃO para varrer e comprar no valor definido.":"Toque em INICIAR OPERAÇÃO para desbloquear a carteira e começar.";
  }
+ var aa=$("agentAudit");
+ if(aa){aa.className=running?"running":"";
+  var sub=$("agentAuditSub");if(sub)sub.textContent=running?"verificando em tempo real":"inicie o bot e acompanhe cada verificação";
+  var feed=window.__auroraAudit||[];
+  if(feed.length&&aa.dataset.n!=String(feed.length)+":"+String(feed[feed.length-1].at)){
+   aa.dataset.n=String(feed.length)+":"+String(feed[feed.length-1].at);
+   $("auditFeed").innerHTML=feed.slice(-30).reverse().map(function(e){
+    var d=new Date(e.at),p=function(n){return(n<10?"0":"")+n};
+    return '<div class="auditRow'+(e.warn?" warn":"")+'"><time>'+p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds())+'</time><b>'+esc2(e.name)+'</b><span title="'+esc2(e.text)+'">'+esc2(e.text)+'</span></div>'}).join("");
+  }}
  livePanel();
 }
 setInterval(sync,1000);sync();
