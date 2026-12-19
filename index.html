@@ -240,6 +240,76 @@ body.market-open .hero,body.market-open #topMenu,body.market-open #showcase,body
 .mktMeta{margin-top:16px;color:#8b8ba8;font-size:13px;text-align:center}
 .mktState{margin-top:22px;padding:26px;border-radius:26px;border:1px dashed rgba(168,85,247,.4);text-align:center;color:#c9c9de}
 @media (max-width:430px){.mktRow{gap:9px;padding:14px 12px}.mktRow img{width:44px;height:44px}.mktBadge{padding:7px 9px;font-size:13px}.mktRow .chev{display:none}.mktAlta{flex-wrap:wrap}.mktAlta button{margin-left:76px}}
+
+/* ===== PÁGINA CONFIGURAÇÕES (referência do Joe) ===== */
+#settingsPage{display:none;position:relative;padding-top:calc(10px + env(safe-area-inset-top))}
+body.settings-open #settingsPage{display:block}
+body.settings-open .hero,body.settings-open #topMenu,body.settings-open #showcase,body.settings-open #walletCard,body.settings-open #dash,body.settings-open #marketPage{display:none!important}
+.setProfile{display:flex;align-items:center;gap:20px;margin-top:28px;padding:26px 24px;border-radius:30px;border:1px solid rgba(168,85,247,.5);background:linear-gradient(140deg,rgba(26,26,52,.95),rgba(46,16,101,.72));box-shadow:var(--sh),0 0 44px -12px rgba(124,58,237,.8);width:100%;text-align:left}
+.setAvatar{position:relative;flex:none;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#a855f7,#6d28d9 62%,#4c1d95);display:grid;place-items:center;box-shadow:0 18px 36px -12px rgba(124,58,237,.9),inset 0 2px 0 rgba(255,255,255,.45)}
+.setAvatar svg{width:58px;height:58px;color:#fff}
+.setAvatar .shield{position:absolute;right:-2px;bottom:2px;width:34px;height:34px;color:#38bdf8;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.setProfile h2{margin:0;font-size:clamp(26px,7vw,36px);font-weight:900;letter-spacing:-.02em}
+.setProfile p{margin:4px 0 12px;color:#c9c9de;font-weight:600}
+.setVerified{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;border:1.5px solid rgba(168,85,247,.75);color:#d8b4fe;font-weight:800;font-size:14.5px;background:rgba(124,58,237,.14)}
+.setVerified i{width:20px;height:20px;border-radius:50%;background:var(--violet2);color:#fff;display:grid;place-items:center;font-style:normal;font-size:12px}
+.setProfile .chev{margin-left:auto;font-size:30px;color:#d9d9ec;flex:none}
+.setGroup{margin-top:26px;display:flex;flex-direction:column;gap:14px}
+.setItem{display:flex;align-items:center;gap:18px;width:100%;text-align:left;padding:20px 22px;border-radius:26px;border:1px solid var(--line);background:linear-gradient(150deg,rgba(26,26,52,.92),rgba(10,10,22,.94));box-shadow:var(--sh);min-height:84px}
+.setItem .ic{flex:none;width:52px;display:grid;place-items:center;color:var(--violet2)}
+.setItem .ic svg{width:42px;height:42px}
+.setItem b{display:block;font-size:clamp(18px,5vw,22px);font-weight:850}
+.setItem .sub{color:#a7a7c2;font-weight:600;font-size:14.5px}
+.setItem .chev{margin-left:auto;font-size:28px;color:#d9d9ec;flex:none}
+.setSwitch{margin-left:auto;flex:none;width:76px;height:44px;border-radius:999px;border:0;background:rgba(255,255,255,.14);position:relative;transition:background .2s}
+.setSwitch::after{content:"";position:absolute;top:4px;left:4px;width:36px;height:36px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 4px 10px rgba(0,0,0,.45)}
+.setSwitch.on{background:linear-gradient(120deg,#6d28d9,#9333ea)}
+.setSwitch.on::after{left:36px}
+.setSeg{margin-left:auto;flex:none;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.setSeg button{border:0;background:transparent;color:#d9d9ec;font-weight:800;font-size:15px;min-height:46px;padding:0 16px;border-radius:999px}
+.setSeg button.on{background:linear-gradient(120deg,#6d28d9,#9333ea);color:#fff;box-shadow:0 10px 22px -10px rgba(124,58,237,.9)}
+.setSelect{margin-left:auto;flex:none;min-height:54px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:rgba(16,16,34,.95);color:var(--ink);font:inherit;font-weight:750;font-size:16px}
+.setPanel{margin-top:-4px;padding:20px 22px;border-radius:26px;border:1px solid rgba(168,85,247,.45);background:linear-gradient(150deg,rgba(30,18,64,.92),rgba(10,10,22,.96));color:#d8d8ee;font-weight:600;line-height:1.6}
+.setPanel h3{margin:0 0 8px;color:var(--ink);font-size:19px}
+.setPanel p{margin:8px 0}
+.setPanel .btn-row{margin-top:14px}
+.setValues{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.setLogout{width:100%;min-height:72px;margin-top:30px;border-radius:26px;border:1.5px solid rgba(248,113,113,.55);background:linear-gradient(120deg,rgba(69,10,10,.85),rgba(127,29,29,.55));color:#f87171;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;gap:14px;box-shadow:var(--sh)}
+.setLogout svg{width:30px;height:30px}
+.setNote{margin-top:16px;text-align:center;color:#8b8ba8;font-size:13px;font-weight:600}
+@media (max-width:560px){.setAvatar{width:82px;height:82px}.setAvatar svg{width:46px;height:46px}.setItem{gap:12px;padding:18px 16px}.setItem .ic{width:42px}.setItem .ic svg{width:34px;height:34px}.setSeg button{padding:0 11px;font-size:14px}.setValues{grid-template-columns:1fr}.setItem .sub{font-size:13.5px}}
+@media (max-width:400px){.setItem.wrap{flex-wrap:wrap}.setSeg,.setSelect{margin-left:54px}}
+/* ===== TEMA CLARO (Aparência) ===== */
+body.theme-light{color-scheme:light;--bg:#f4f2fb;--card:#ffffff;--card2:#ffffff;--ink:#17132b;--muted:#5b5675;--line:rgba(109,40,217,.18);--sh:0 24px 44px -26px rgba(76,29,149,.35),inset 0 1px 0 rgba(255,255,255,.9);background:radial-gradient(900px 560px at 110% -10%,rgba(168,85,247,.22),transparent 60%),radial-gradient(700px 500px at -20% 30%,rgba(196,181,253,.35),transparent 60%),var(--bg)}
+body.theme-light .tagline,body.theme-light .bigCard .arr,body.theme-light #menuBtn svg{color:#2a2145;stroke:#2a2145}
+body.theme-light .bigCard,body.theme-light .secCard,body.theme-light #walletGateBtn,body.theme-light .mktRow,body.theme-light .setItem,body.theme-light .setProfile{background:linear-gradient(150deg,#ffffff,#efeaff)}
+body.theme-light .bigCard.primary{background:linear-gradient(120deg,#5b21b6,#7c3aed 45%,#9333ea);color:#fff}
+body.theme-light .setProfile p,body.theme-light .setItem .sub,body.theme-light .mktHead p,body.theme-light .mktRow .nm span,body.theme-light .mktRow .pr span,body.theme-light .mktCols{color:var(--muted)}
+body.theme-light .setItem .chev,body.theme-light .setProfile .chev,body.theme-light .mktRow .chev{color:#6d28d9}
+body.theme-light .setPanel,body.theme-light .mktDetail{background:linear-gradient(150deg,#ffffff,#f1eaff);color:#3d365e}
+body.theme-light .setPanel h3{color:var(--ink)}
+body.theme-light .setSeg{background:rgba(109,40,217,.08)}
+body.theme-light .setSeg button{color:#4c3a86}
+body.theme-light .setSeg button.on{color:#fff}
+body.theme-light .setSelect,body.theme-light .mktSearch,body.theme-light .mktTabs{background:#fff}
+body.theme-light .mktTabs button{color:#4c3a86}
+body.theme-light .mktTabs button.on{color:#fff}
+body.theme-light #bottomNav{background:rgba(255,255,255,.94)}
+body.theme-light #bottomNav button{color:#5b5675}
+body.theme-light #bottomNav button.active{color:var(--violet)}
+body.theme-light .stat,body.theme-light .step,body.theme-light .botState,body.theme-light .pos-row,body.theme-light .vault-row,body.theme-light .tfRow{background:rgba(109,40,217,.06)}
+body.theme-light .key-input,body.theme-light .input-row{background:#fff}
+body.theme-light .chip{background:#fff;color:#4c3a86}
+body.theme-light .chip.active{color:#fff}
+body.theme-light .small-btn{background:#fff}
+body.theme-light .small-btn.primary{color:#fff}
+body.theme-light .strat,body.theme-light .goal-line,body.theme-light .adv-body,body.theme-light .oplog-body{color:#3d365e}
+body.theme-light #chartCanvas{background:linear-gradient(180deg,#f3efff,#e9e2ff)}
+body.theme-light .onlinePill{background:rgba(220,252,231,.9)}
+body.theme-light .mktAlta{background:linear-gradient(120deg,#ffffff,#e9e2ff)}
+body.theme-light .mktAlta p{color:var(--muted)}
+body.theme-light .version-badge,body.theme-light .mktMeta,body.theme-light .setNote{color:#7a7396}
+
 </style>
   </head>
   <body>
@@ -278,7 +348,7 @@ body.market-open .hero,body.market-open #topMenu,body.market-open #showcase,body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · página Mercado ao vivo · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · páginas Mercado + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -604,6 +674,77 @@ body.market-open .hero,body.market-open #topMenu,body.market-open #showcase,body
           <button type="button" id="mktGraphBtn">Ver Gráfico ›</button>
         </div>
         <div class="mktMeta" id="mktMeta">Fonte: CoinGecko · preços reais, sem número inventado</div>
+      </section>
+
+      <section id="settingsPage" aria-label="Configurações">
+        <div class="mktTop">
+          <div class="mktBrand"><svg class="logoSvg" viewBox="0 0 120 92" aria-hidden="true"><polygon points="60,4 116,88 88,88 60,40 32,88 4,88" fill="#7c3aed"/><polygon points="60,52 88,80 74,80 60,64 46,80 32,80" fill="#2e1065" opacity=".85"/><polygon points="60,4 116,88 100,88 60,22" fill="#a855f7" opacity=".55"/></svg><span>Aurora <span class="bot">Bot</span></span></div>
+          <span class="onlinePill"><i></i>Online</span>
+        </div>
+        <button type="button" class="setProfile" id="setProfile">
+          <span class="setAvatar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 20.5c1.2-4 4.4-6 8.5-6s7.3 2 8.5 6z"/></svg><svg class="shield" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3zm-1.2 13.6 5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3z"/></svg></span>
+          <span><h2 data-i18n>Olá, Trader!</h2><p id="setProfileSub">Sua conta está segura e ativa.</p><span class="setVerified" id="setVerified"><i>✓</i><span data-i18n>Perfil Verificado</span></span></span>
+          <span class="chev">›</span>
+        </button>
+        <div class="setGroup">
+          <button type="button" class="setItem " data-set-panel="security"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg></span><span><b data-i18n>Segurança</b><span class="sub" data-i18n>Gerencie a segurança da sua conta.</span></span><span class="chev">›</span></button>
+          <div class="setPanel" id="setPanel-security" hidden>
+            <h3 data-i18n>Segurança da carteira</h3>
+            <p id="setVaultState">Verificando o cofre deste aparelho…</p>
+            <p data-i18n>A chave privada fica só neste aparelho: criptografada com a sua senha no cofre local e, durante a operação, apenas na memória desta página. Ela nunca é enviada para servidor. Sem a senha e sem o backup offline da chave, não há recuperação — guarde o backup fora do celular.</p>
+            <div class="btn-row">
+              <button class="small-btn" id="setLockBtn" type="button" data-i18n>Bloquear carteira agora</button>
+              <button class="small-btn" id="setSaveVaultBtn" type="button" data-i18n>Senha do cofre / salvar carteira</button>
+              <button class="small-btn danger" id="setDeleteVaultBtn" type="button" data-i18n>Apagar cofre deste aparelho</button>
+            </div>
+          </div>
+          <button type="button" class="setItem " id="setNotif" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.7 0 3-1.3 3-3H9c0 1.7 1.3 3 3 3zm7-5v1H5v-1l2-2v-5c0-3 1.6-5.6 4-6.7V3a1 1 0 0 1 2 0v.3c2.4 1.1 4 3.7 4 6.7v5l2 2z"/></svg></span><span><b data-i18n>Notificações</b><span class="sub" data-i18n>Receba alertas e atualizações.</span></span><span class="setSwitch" id="setNotifSwitch" role="switch" aria-checked="false"></span></button>
+          <div class="setItem wrap"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20c1.2 0 2-.9 2-2 0-.6-.2-1-.6-1.4-.3-.4-.4-.8-.4-1.2 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 22 10.7C21.6 5.8 17.3 2 12 2zM6.5 12a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm3-5.5a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm6 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm3 5.5a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/></svg></span><span><b data-i18n>Aparência</b><span class="sub" data-i18n>Escolha o tema do aplicativo.</span></span>
+            <span class="setSeg" id="setThemeSeg" role="group" aria-label="Tema">
+              <button type="button" data-theme="auto" data-i18n>Auto</button><button type="button" data-theme="light" data-i18n>Claro</button><button type="button" data-theme="dark" data-i18n>Escuro</button>
+            </span></div>
+          <div class="setItem wrap"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg></span><span><b data-i18n>Idioma</b><span class="sub" data-i18n>Selecione seu idioma.</span></span>
+            <select class="setSelect" id="setLang" aria-label="Idioma"><option value="pt">Português</option><option value="en">English</option></select></div>
+          <button type="button" class="setItem " data-set-panel="values"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.4"/><circle cx="10" cy="17" r="2.4"/></svg></span><span><b data-i18n>Valores do bot</b><span class="sub" data-i18n>Aposta, teto diário e metas da operação.</span></span><span class="chev">›</span></button>
+          <div class="setPanel" id="setPanel-values" hidden>
+            <h3 data-i18n>Valores do bot</h3>
+            <p data-i18n>Os mesmos valores da tela inicial — mudar aqui muda lá na hora. Cada operação usa exatamente o valor definido, desde US$ 0,01, sem consumir o restante do saldo.</p>
+            <div class="setValues">
+              <div class="field"><label for="setTradeInput" data-i18n>por operação</label><div class="input-row"><span class="prefix">US$</span><input id="setTradeInput" type="number" inputmode="decimal" min="0.01" step="0.01"></div></div>
+              <div class="field"><label for="setCapInput" data-i18n>teto por dia</label><div class="input-row"><span class="prefix">US$</span><input id="setCapInput" type="number" inputmode="decimal" min="0.01" step="0.01"></div></div>
+              <div class="field"><label for="setTargetInput" data-i18n>sair quando a posição valer</label><div class="input-row"><span class="prefix">US$</span><input id="setTargetInput" type="number" inputmode="decimal" min="1" step="10"></div></div>
+              <div class="field"><label for="setGoalInput" data-i18n>meta geral de saldo</label><div class="input-row"><span class="prefix">US$</span><input id="setGoalInput" type="number" inputmode="decimal" min="1" step="1000000"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="setGroup">
+          <button type="button" class="setItem " data-set-panel="help"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2A2.6 2.6 0 1 1 12 12v1.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></span><span><b data-i18n>Ajuda e Suporte</b><span class="sub" data-i18n>Tire suas dúvidas ou entre em contato.</span></span><span class="chev">›</span></button>
+          <div class="setPanel" id="setPanel-help" hidden>
+            <h3 data-i18n>Ajuda e Suporte</h3>
+            <p data-i18n>Como funciona: crie ou importe a carteira do bot, guarde a chave offline, crie a senha do cofre, deposite SOL e toque em iniciar. O bot varre recém-nascidos da Pump.fun e o mercado Solana, entra só em candidato forte e sai na regra dos 30 centavos, no pico, na meta da posição ou quando o fluxo deteriora.</p>
+            <p data-i18n>Problemas comuns: saldo que não atualiza (aguarde a leitura da rede), compra que não entra (filtro seletivo — ele continua varrendo e registra o motivo no log ao vivo), senha esquecida (só o backup offline da chave recupera). Nunca compartilhe sua chave privada com ninguém, nem com suporte.</p>
+          </div>
+          <button type="button" class="setItem " data-set-panel="terms"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V8h4.5L13 3.5zM8 12h8v2H8v-2zm0 4h8v2H8v-2z"/></svg></span><span><b data-i18n>Termos de Uso</b><span class="sub" data-i18n>Leia nossos termos e condições.</span></span><span class="chev">›</span></button>
+          <div class="setPanel" id="setPanel-terms" hidden>
+            <h3 data-i18n>Termos de Uso</h3>
+            <p data-i18n>O Aurora Bot é uma ferramenta que opera, no seu navegador, a carteira que você mesmo cria ou importa, dentro dos valores e limites que você define. Não é recomendação de investimento e não promete lucro: memecoin é risco alto, pode cair a zero em segundos e você pode perder tudo o que depositar.</p>
+            <p data-i18n>A responsabilidade pela senha, pelo backup da chave, pelo valor depositado e pelas operações é sua. Deposite só o que aceita arriscar. Taxas de rede e slippage podem reduzir o resultado de cada operação.</p>
+          </div>
+          <button type="button" class="setItem " data-set-panel="privacy"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3zm-1.2 13.6 5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3z"/></svg></span><span><b data-i18n>Política de Privacidade</b><span class="sub" data-i18n>Saiba como protegemos seus dados.</span></span><span class="chev">›</span></button>
+          <div class="setPanel" id="setPanel-privacy" hidden>
+            <h3 data-i18n>Política de Privacidade</h3>
+            <p data-i18n>Sua chave privada e sua senha nunca saem deste aparelho: a chave fica criptografada no cofre local e, operando, só na memória da página. Não há conta compartilhada nem servidor guardando sua carteira.</p>
+            <p data-i18n>A página lê dados públicos da rede Solana e de preços (Jupiter, DexScreener, CoinGecko) para varrer o mercado. Preferências como tema, idioma, favoritos e limites ficam salvas só no seu navegador.</p>
+          </div>
+          <button type="button" class="setItem " data-set-panel="about"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="11" y="10.5" width="2" height="6.5" rx="1" fill="#0d0d1a"/><circle cx="12" cy="7.2" r="1.4" fill="#0d0d1a"/></svg></span><span><b data-i18n>Sobre o Aurora Bot</b><span class="sub" data-i18n>Versão 1.0.0</span></span><span class="chev">›</span></button>
+          <div class="setPanel" id="setPanel-about" hidden>
+            <h3>Aurora Bot · <span data-i18n>Versão 1.0.0</span></h3>
+            <p data-i18n>Trade inteligente em meme coins na Solana: três agentes (Guardião Anti-Rug, Leitor de Fluxo e Analista de Explosão), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
+            <p class="version-badge" style="text-align:left" id="setVersionBadge"></p>
+          </div>
+        </div>
+        <button type="button" class="setLogout" id="setLogout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span data-i18n>Sair da Conta</span></button>
+        <div class="setNote" data-i18n>Sair bloqueia a carteira e volta à tela de entrada, sem apagar o cofre nem o histórico deste aparelho.</div>
       </section>
     </main>
 
@@ -2893,7 +3034,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · página Mercado ao vivo · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · páginas Mercado + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -2917,9 +3058,10 @@ nav.innerHTML=
 '<button type="button" class="active" data-go="top"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3l9-8z"/></svg>Início</button>'+
 '<button type="button" data-go="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Mercado</button>'+
 '<button type="button" data-go="vaultCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16.5 15h.01"/></svg>Carteiras</button>'+
-'<button type="button" data-go="topMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Configurações</button>';
+'<button type="button" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Configurações</button>';
 document.body.appendChild(nav);
 function goTo(t){
+ if(t==="settings"){if(window.__showSettings)window.__showSettings();return}
  if(t==="market"){if(window.__showMarket)window.__showMarket();return}
  if(window.__hideMarket)window.__hideMarket();
  if(t==="top"){window.scrollTo({top:0,behavior:"smooth"});return}
@@ -2932,7 +3074,7 @@ nav.querySelectorAll("button").forEach(function(n){n.addEventListener("click",fu
  nav.querySelectorAll("button").forEach(function(x){x.classList.remove("active")});n.classList.add("active");
  goTo(n.getAttribute("data-go"))})});
 $("menuBtn").addEventListener("click",function(){
- if(document.body.classList.contains("unlocked"))goTo("topMenu");else openWallet("walletGateBtn")});
+ if(document.body.classList.contains("unlocked")){if(window.__hideSettings)window.__hideSettings();if(window.__hideMarket)window.__hideMarket();var tm=$("topMenu");if(tm){tm.open=true;tm.scrollIntoView({behavior:"smooth"})}}else openWallet("walletGateBtn")});
 var pts=[],lastSym="";
 function parsePrice(){var e=$("oppPrice");if(!e)return null;var m=(e.textContent||"").replace(/\./g,"").replace(",",".").match(/[\d.]+/);return m?parseFloat(m[0]):null}
 function draw(){var c=$("chartCanvas"),empty=$("chartEmpty");if(!c)return;
@@ -3129,6 +3271,175 @@ window.__showMarket=function(){
  timer=setInterval(function(){if(document.body.classList.contains("market-open")&&!document.hidden)load()},45000);
 };
 window.__hideMarket=function(){document.body.classList.remove("market-open")};
+})();
+</script>
+
+<script>(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var PREF_KEY="auroraBotPrefsV1";
+var prefs={notif:false,theme:"dark",lang:"pt"};
+try{var saved=JSON.parse(localStorage.getItem(PREF_KEY)||"null");if(saved)prefs=Object.assign(prefs,saved)}catch(e){}
+function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(prefs))}catch(e){}}
+/* ---------- navegação ---------- */
+function setActiveNav(go){document.querySelectorAll("#bottomNav button").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-go")===go)})}
+window.__showSettings=function(){
+ document.body.classList.remove("market-open");
+ document.body.classList.add("settings-open");
+ setActiveNav("settings");window.scrollTo({top:0});
+ syncProfile();syncValues();
+};
+window.__hideSettings=function(){document.body.classList.remove("settings-open")};
+document.querySelectorAll("#bottomNav button").forEach(function(b){
+ if(b.getAttribute("data-go")==="settings")b.addEventListener("click",function(){window.__showSettings()});
+ else b.addEventListener("click",function(){window.__hideSettings()});
+});
+/* painéis */
+document.querySelectorAll("[data-set-panel]").forEach(function(b){
+ b.addEventListener("click",function(){
+  var p=$("setPanel-"+b.getAttribute("data-set-panel"));if(!p)return;
+  var open=p.hidden;
+  document.querySelectorAll(".setPanel").forEach(function(x){x.hidden=true});
+  p.hidden=!open;
+  if(open){if(b.getAttribute("data-set-panel")==="security")syncProfile();p.scrollIntoView({behavior:"smooth",block:"nearest"})}
+ });
+});
+$("setProfile").addEventListener("click",function(){
+ var p=$("setPanel-security");document.querySelectorAll(".setPanel").forEach(function(x){x.hidden=true});
+ p.hidden=false;syncProfile();p.scrollIntoView({behavior:"smooth",block:"center"});
+});
+function syncProfile(){
+ var unlocked=document.body.classList.contains("unlocked");
+ var sub=$("setProfileSub"),ver=$("setVerified"),state=$("setVaultState");
+ var addr=($("botAddress")||{}).textContent||"";
+ var vaultAddr=($("vaultAddr")||{}).textContent||"";
+ if(sub)sub.textContent=unlocked?(prefs.lang==="en"?"Your account is secure and active.":"Sua conta está segura e ativa."):(prefs.lang==="en"?"Wallet locked on this device.":"Carteira bloqueada neste aparelho.");
+ if(ver)ver.style.display=unlocked?"":"none";
+ if(state)state.textContent=unlocked
+  ?((prefs.lang==="en"?"Bot wallet unlocked":"Carteira do bot desbloqueada")+(addr?": "+addr.slice(0,6)+"…"+addr.slice(-4):"")+".")
+  :(vaultAddr?(prefs.lang==="en"?"Encrypted vault saved on this device. Unlock with your password to operate.":"Cofre criptografado salvo neste aparelho. Desbloqueie com sua senha para operar.")
+             :(prefs.lang==="en"?"No vault saved yet. Create or import the bot wallet and set a password.":"Nenhum cofre salvo ainda. Crie ou importe a carteira do bot e defina uma senha."));
+ var vb=$("setVersionBadge"),src=document.querySelector(".version-badge");
+ if(vb&&src)vb.textContent=src.textContent;
+}
+/* segurança: atalhos para os fluxos reais existentes */
+function goHomeThen(fn){window.__hideSettings();setActiveNav("top");window.scrollTo({top:0,behavior:"smooth"});setTimeout(fn,350)}
+$("setLockBtn").addEventListener("click",function(){var b=$("lockBtn");if(b)b.click();syncProfile()});
+$("setSaveVaultBtn").addEventListener("click",function(){goHomeThen(function(){
+ var w=$("saveVaultWrap");
+ if(w&&!w.hidden){w.open=true;w.scrollIntoView({behavior:"smooth",block:"center"});var i=$("saveVaultPasswordInput");if(i)i.focus()}
+ else{var g=$("walletGateBtn"),panel=$("walletPanel");if(panel&&panel.className.indexOf("open")<0&&g)g.click();
+  var wc=$("walletCard");if(wc)wc.scrollIntoView({behavior:"smooth"})}
+})});
+$("setDeleteVaultBtn").addEventListener("click",function(){goHomeThen(function(){
+ var g=$("walletGateBtn"),panel=$("walletPanel");if(panel&&panel.className.indexOf("open")<0&&g)g.click();
+ var d=$("deleteVaultBtn");if(d){d.scrollIntoView({behavior:"smooth",block:"center"});d.focus()}
+})});
+/* ---------- notificações ---------- */
+var sw=$("setNotifSwitch");
+function renderNotif(){sw.classList.toggle("on",!!prefs.notif);sw.setAttribute("aria-checked",prefs.notif?"true":"false");$("setNotif").setAttribute("aria-pressed",prefs.notif?"true":"false")}
+function notify(title,body){
+ if(!prefs.notif||!("Notification" in window)||Notification.permission!=="granted")return;
+ try{new Notification(title,{body:body})}catch(e){}
+}
+$("setNotif").addEventListener("click",function(){
+ if(!prefs.notif){
+  prefs.notif=true;savePrefs();renderNotif();
+  if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().then(function(){notify("Aurora Bot",prefs.lang==="en"?"Alerts on.":"Alertas ligados.")});
+  else notify("Aurora Bot",prefs.lang==="en"?"Alerts on.":"Alertas ligados.");
+ }else{prefs.notif=false;savePrefs();renderNotif()}
+});
+renderNotif();
+/* alerta a partir do log ao vivo real (compra/venda/erro/meta) */
+var logList=$("opLogList");
+if(logList&&window.MutationObserver){
+ new MutationObserver(function(muts){
+  muts.forEach(function(m){m.addedNodes.forEach(function(n){
+   var t=(n.textContent||"").replace(/\s+/g," ").trim();
+   if(/compra confirmada|venda confirmada|META GERAL|pulando fora|Realização da explosão|Queda de 30/i.test(t))
+    notify("Aurora Bot",t.slice(0,160));
+  })});
+ }).observe(logList,{childList:true});
+}
+/* ---------- aparência ---------- */
+var mq=window.matchMedia("(prefers-color-scheme: light)");
+function applyTheme(){
+ var light=prefs.theme==="light"||(prefs.theme==="auto"&&mq.matches);
+ document.body.classList.toggle("theme-light",light);
+ var meta=document.querySelector('meta[name="color-scheme"]');if(meta)meta.setAttribute("content",light?"light":"dark");
+ document.querySelectorAll("#setThemeSeg button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-theme")===prefs.theme)});
+}
+document.querySelectorAll("#setThemeSeg button").forEach(function(b){
+ b.addEventListener("click",function(){prefs.theme=b.getAttribute("data-theme");savePrefs();applyTheme()});
+});
+if(mq.addEventListener)mq.addEventListener("change",applyTheme);
+applyTheme();
+/* ---------- valores sincronizados ---------- */
+var pairs=[["setTradeInput","tradeInput"],["setCapInput","capInput"],["setTargetInput","targetInput"],["setGoalInput","goalInput"]];
+function syncValues(){pairs.forEach(function(pr){var a=$(pr[0]),b=$(pr[1]);if(a&&b&&document.activeElement!==a)a.value=b.value})}
+pairs.forEach(function(pr){
+ var a=$(pr[0]),b=$(pr[1]);if(!a||!b)return;
+ a.addEventListener("input",function(){b.value=a.value;b.dispatchEvent(new Event("input",{bubbles:true}));b.dispatchEvent(new Event("change",{bubbles:true}))});
+ b.addEventListener("input",function(){if(document.activeElement!==a)a.value=b.value});
+});
+syncValues();
+/* ---------- idioma ---------- */
+var EN={
+"Olá, Trader!":"Hello, Trader!","Perfil Verificado":"Verified Profile","Segurança":"Security",
+"Gerencie a segurança da sua conta.":"Manage your account security.","Notificações":"Notifications",
+"Receba alertas e atualizações.":"Get alerts and updates.","Aparência":"Appearance",
+"Escolha o tema do aplicativo.":"Choose the app theme.","Auto":"Auto","Claro":"Light","Escuro":"Dark",
+"Idioma":"Language","Selecione seu idioma.":"Select your language.",
+"Valores do bot":"Bot values","Aposta, teto diário e metas da operação.":"Bet, daily cap and trade targets.",
+"Ajuda e Suporte":"Help & Support","Tire suas dúvidas ou entre em contato.":"Get answers or contact us.",
+"Termos de Uso":"Terms of Use","Leia nossos termos e condições.":"Read our terms and conditions.",
+"Política de Privacidade":"Privacy Policy","Saiba como protegemos seus dados.":"See how we protect your data.",
+"Sobre o Aurora Bot":"About Aurora Bot","Versão 1.0.0":"Version 1.0.0","Sair da Conta":"Sign Out",
+"Sair bloqueia a carteira e volta à tela de entrada, sem apagar o cofre nem o histórico deste aparelho.":"Signing out locks the wallet and returns to the entry screen, without deleting the vault or history on this device.",
+"Segurança da carteira":"Wallet security","Bloquear carteira agora":"Lock wallet now",
+"Senha do cofre / salvar carteira":"Vault password / save wallet","Apagar cofre deste aparelho":"Delete vault from this device",
+"por operação":"per trade","teto por dia":"daily cap","sair quando a posição valer":"exit when position is worth","meta geral de saldo":"overall balance goal",
+"Início":"Home","Mercado":"Market","Carteiras":"Wallets","Configurações":"Settings",
+"Criar Carteira":"Create Wallet","Comece agora com uma nova carteira":"Start now with a new wallet",
+"Importar Carteira":"Import Wallet","Recupere sua carteira Solana":"Recover your Solana wallet",
+"Rede Principal":"Mainnet","Rápido":"Fast","Acesso instantâneo":"Instant access","Seguro":"Secure",
+"Com criptografia":"With encryption","Eficiente":"Efficient","Performance máxima":"Maximum performance",
+"Segurança em Primeiro Lugar":"Security First","Seus ativos sempre protegidos":"Your assets always protected",
+"Acompanhe os principais ativos do mercado em tempo real.":"Follow the main market assets in real time.",
+"Favoritos":"Favorites","Todos":"All","Ativo":"Asset","Preço":"Price","Ver Gráfico ›":"View Chart ›",
+"Carteira do bot":"Bot wallet","Valores da operação":"Trade values","Melhor oportunidade agora":"Best opportunity now",
+"Posição atual":"Current position","Ao vivo · varredura, entradas e saídas":"Live · scan, entries and exits",
+"Ver mais informações":"More information","Opções":"Options"
+};
+var originals=new WeakMap();
+function translateNode(el){
+ el.childNodes.forEach(function(n){
+  if(n.nodeType===3){
+   if(!originals.has(n))originals.set(n,n.textContent);
+   var orig=originals.get(n),key=orig.trim();
+   if(prefs.lang==="en"&&EN[key])n.textContent=orig.replace(key,EN[key]);
+   else n.textContent=orig;
+  }else if(n.nodeType===1&&n.tagName!=="SCRIPT"&&n.tagName!=="STYLE")translateNode(n);
+ });
+}
+function applyLang(){
+ document.documentElement.lang=prefs.lang==="en"?"en":"pt-BR";
+ var sel=$("setLang");if(sel)sel.value=prefs.lang;
+ document.querySelectorAll("#settingsPage,#bottomNav,.hero,#marketPage,#walletCard,#valuesCard,#opp,#positions,#opLogCard,#topMenu summary").forEach(translateNode);
+ var search=$("mktSearch");if(search)search.placeholder=prefs.lang==="en"?"Search asset...":"Buscar ativo...";
+ syncProfile();
+}
+$("setLang").addEventListener("change",function(){prefs.lang=this.value;savePrefs();applyLang()});
+applyLang();
+/* ---------- sair da conta ---------- */
+$("setLogout").addEventListener("click",function(){
+ var pause=$("pauseBtn");if(pause&&!pause.disabled)pause.click();
+ var lock=$("lockBtn");if(lock)lock.click();
+ window.__hideSettings();if(window.__hideMarket)window.__hideMarket();
+ setActiveNav("top");window.scrollTo({top:0,behavior:"smooth"});
+ syncProfile();
+});
+syncProfile();
 })();
 </script>
 </body>
