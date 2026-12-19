@@ -110,6 +110,23 @@ body.unlocked #walletGateBtn{display:none}
 #midGrid{display:grid;grid-template-columns:1.9fr 1fr;gap:18px;align-items:stretch}
 #chartHead{font-weight:850;font-size:17px;margin:2px 0 10px;font-variant-numeric:tabular-nums}
 #chartCanvas{width:100%;height:280px;display:block;border-radius:16px;background:linear-gradient(180deg,#0a0a18,#070714);box-shadow:inset 0 2px 12px rgba(0,0,0,.7)}
+#liveSummary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.liveChip{padding:9px 10px;border-radius:13px;background:rgba(124,58,237,.1);border:1px solid rgba(150,130,255,.22);min-width:0}
+.liveChip span{display:block;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
+.liveChip b{display:block;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.liveChip b.up{color:var(--green2)}.liveChip b.down{color:var(--red)}
+#scanFeed{margin-top:10px;display:grid;gap:6px}
+.scanRow{display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:13px;font-weight:700;min-width:0}
+.scanRow .sym{font-weight:900;white-space:nowrap}
+.scanRow .org{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scanBar{flex:1;height:8px;border-radius:99px;background:rgba(150,130,255,.18);overflow:hidden;min-width:36px}
+.scanBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--green2))}
+.scanRow .st{white-space:nowrap;font-size:12px;font-weight:850}
+.scanRow .st.ok{color:var(--green2)}.scanRow .st.wait{color:#fbbf24}.scanRow .st.veto{color:var(--red)}
+#scanCounters{color:var(--muted);font-size:13px;font-weight:750;margin-top:8px;font-variant-numeric:tabular-nums}
+body.theme-light .scanRow{background:rgba(109,40,217,.05)}
+body.theme-light .liveChip{background:rgba(109,40,217,.07)}
+@media(max-width:640px){#liveSummary{grid-template-columns:repeat(2,1fr)}.scanRow .org{display:none}}
 #chartEmpty{display:grid;place-items:center;min-height:280px;text-align:center;color:var(--muted);font-weight:650;border:1.5px dashed rgba(150,130,255,.35);border-radius:16px;padding:20px}
 .botState{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.04);margin-bottom:14px}
 .botState b{font-size:18px}.botState span{color:var(--muted);font-weight:600;font-size:14px}
@@ -428,7 +445,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 7 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · camada extra de segurança · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 7 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -1523,6 +1540,23 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           statusBox.className = "status" + (kind ? " " + kind : "");
         }
         /* Registro visível de operações: o usuário vê varredura, compra, venda e erro acontecendo. */
+        /* Ponte ao vivo p/ o Gráfico em Tempo Real: varredura, posição e
+           eventos reais (compra/venda/ganho) sem inventar número. */
+        window.__auroraLive = window.__auroraLive || { scan: null, position: null, events: [], lastTrade: null };
+        function liveEvent(ev) {
+          ev.at = Date.now();
+          window.__auroraLive.events.push(ev);
+          if (window.__auroraLive.events.length > 40) window.__auroraLive.events.shift();
+        }
+        function publishLivePosition(pos) {
+          window.__auroraLive.position = pos ? {
+            symbol: pos.symbol, mint: pos.mint, investedUsd: pos.investedUsd,
+            currentValueUsd: pos.currentValueUsd, pnlPct: pos.pnlPct,
+            peakValueUsd: pos.peakValueUsd, openedAt: pos.openedAt,
+            shieldLineUsd: shieldLineUsd(pos), shieldTriggerUsd: shieldTriggerUsd(pos),
+            dropLineUsd: dropExitLine(pos), crashScore: pos.crashScore || 0, at: Date.now()
+          } : null;
+        }
         function logOp(kind, text, signature) {
           var card = $("opLogCard"), list = $("opLogList");
           if (!card || !list) return;
@@ -2256,6 +2290,18 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               setAgent("Rug", "● vigiando", "vetou " + guardianVetoes + " nesta varredura · " + ranked.length + " aprovados no anti-rug");
               setAgent("Boom", "● aprendendo", ranked.length ? "melhor potencial " + ranked[0].score + "/100 ($" + ranked[0].symbol + ") · pesos " + boomWeightsText() : "sem candidato anti-rug agora · pesos " + boomWeightsText());
               if (!positions.length) setAgent("Flow", "● vigiando", "aguardando posição p/ ler fluxo de saída");
+              window.__auroraLive.scan = {
+                at: Date.now(), analyzed: recentList.length + marketList.length,
+                recent: recentList.length, market: marketList.length,
+                passed: ranked.length, vetoed: guardianVetoes,
+                candidates: ranked.slice(0, 6).map(function (e) {
+                  var ready = e.score >= MIN_POTENTIAL && e.parts && e.parts.accel >= 0.35 && e.parts.flow >= 0.40;
+                  return { symbol: e.symbol, origin: e.origin === "mercado" ? "Mercado Solana" : "Pump.fun novo",
+                    score: e.score, liquidity: e.liquidity, priceUsd: e.priceUsd,
+                    status: ready ? "pronto p/ entrada" : e.score >= MIN_POTENTIAL ? "sem explosão ainda" : "abaixo do potencial 70",
+                    ok: ready };
+                })
+              };
               logOp("scan", "Varredura Pump.fun + mercado: " + recentList.length + " recém-criados e " + marketList.length + " em tendência analisados, " +
                 ranked.length + " passaram no anti-rug" +
                 (ranked.length ? " (maior potencial " + ranked[0].score + "/100: $" + ranked[0].symbol +
@@ -2501,6 +2547,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             row.appendChild(pnl);
             list.appendChild(row);
           });
+          publishLivePosition(positions[0] || null);
           renderVault();
         }
 
@@ -2612,6 +2659,8 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               shieldLineUsd: amountUsd, shieldArmed: false, shieldLoggedLine: amountUsd
             });
             renderPositions(); savePositions(); recordBuy(positions[positions.length - 1]);
+            publishLivePosition(positions[positions.length - 1]);
+            liveEvent({ type: "buy", symbol: symbol, valueUsd: amountUsd, text: "ENTRADA $" + symbol + " · " + fmtUsd(amountUsd) });
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
               " de $" + symbol + " (origem registrada na oportunidade). Posição aberta — caiu 30 centavos abaixo do investido (abaixo de " + fmtUsd(amountUsd - DROP_EXIT_USD) + ") sai na hora; se explodir e cair 30 centavos do pico, realiza na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada por fluxo como camada extra. 🛡 Escudo do Capital armado na linha de segurança de " + fmtUsd(amountUsd) + " (o principal): disparo acima dela com margem de custos, trava sobe com o ganho — tenta impedir a perda, sem garantia de perda zero.", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
@@ -2715,6 +2764,13 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 pnlUsd = proceedsUsd - pos.investedUsd;
               } /* sem estimativa: só SOL efetivamente creditado conta */
               recordSell(pos, proceedsUsd, pnlUsd, res.signature, reason);
+              window.__auroraLive.position = null;
+              window.__auroraLive.lastTrade = { symbol: pos.symbol, reason: reason, proceedsUsd: proceedsUsd,
+                pnlUsd: pnlUsd, pnlPct: pos.investedUsd && pnlUsd != null ? pnlUsd / pos.investedUsd * 100 : pos.pnlPct,
+                balanceBeforeUsd: balanceBeforeSellSol != null && solPriceUsd ? balanceBeforeSellSol * solPriceUsd : null,
+                balanceAfterUsd: bal.usd, at: Date.now() };
+              liveEvent({ type: "sell", symbol: pos.symbol, valueUsd: proceedsUsd, pnlUsd: pnlUsd,
+                text: "SAÍDA $" + pos.symbol + (pnlUsd != null ? " · " + fmtSignedUsd(pnlUsd) : "") });
               if (pnlUsd != null) { sessionPnlUsd += pnlUsd; var gl = $("gainLine"); if (gl) gl.textContent = "Ganho da sessão: " + fmtSignedUsd(sessionPnlUsd); }
               logOp("sell", "Saldo ganho atualizado na hora: venda de $" + pos.symbol +
                 (proceedsUsd != null ? " creditou " + ((bal.sol - balanceBeforeSellSol).toFixed(6).replace(".", ",")) + " SOL (~" + fmtUsd(proceedsUsd) + ")" : " confirmada; crédito em SOL ainda não refletido na leitura — saldo relido a cada 5s") +
@@ -3033,6 +3089,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               }
               var ui = Number(pos.rawAmount) / Math.pow(10, pos.decimals);
               pos.currentValueUsd = ui * t.usdPrice;
+              publishLivePosition(pos);
               pos.pnlPct = (t.usdPrice / pos.entryPriceUsd - 1) * 100;
               pos.liquidity = t.liquidity || 0;
               pos.peakLiquidity = Math.max(pos.peakLiquidity || 0, pos.liquidity);
@@ -3901,8 +3958,14 @@ dash.innerHTML=
 '<div class="statCard"><div class="lab">↗ Lucro Total</div><div class="val up" id="stGain">US$ 0,00</div><div class="sub2">ganho realizado da sessão</div></div>'+
 '<div class="statCard"><div class="lab">▣ Patrimônio Total</div><div class="val" id="stPat">—</div><div class="sub2" id="stGoal">meta geral US$ 45.000.000</div></div>'+
 '<div class="statCard"><div class="lab">⇄ Operações Hoje</div><div class="val" id="stOps">0</div><div class="sub2" id="stSpent">entrada livre desde US$ 0,01</div></div></div>'+
-'<div id="midGrid"><section class="dcard"><div class="cardHead"><h3>▥ Gráfico em Tempo Real</h3><div class="tfRow"><span class="on">1m</span><span>5m</span><span>15m</span><span>1h</span><span>4h</span><span>1d</span></div></div>'+
-'<div id="chartHead">Varrendo Pump.fun + mercado Solana…</div><canvas id="chartCanvas" width="900" height="260"></canvas><div id="chartEmpty">Sem posição/oportunidade com preço real ainda.<br>O gráfico nasce dos preços reais lidos na varredura — nada inventado.</div></section>'+
+'<div id="midGrid"><section class="dcard"><div class="cardHead"><h3>▥ Gráfico em Tempo Real</h3><div class="tfRow" id="tfRow"><span class="on" data-tf="1">1m</span><span data-tf="5">5m</span><span data-tf="15">15m</span><span data-tf="60">1h</span><span data-tf="240">4h</span><span data-tf="1440">1d</span></div></div>'+
+'<div id="chartHead">Varredura ao vivo: Pump.fun + mercado Solana</div><canvas id="chartCanvas" width="900" height="260"></canvas>'+
+'<div id="liveSummary">'+
+'<div class="liveChip"><span>Posição (estimativa)</span><b id="livePos">sem posição</b></div>'+
+'<div class="liveChip"><span>Ganho/perda posição</span><b id="livePnl">—</b></div>'+
+'<div class="liveChip"><span>Ganho do dia (confirmado)</span><b id="liveDay">US$ 0,00</b></div>'+
+'<div class="liveChip"><span>Saldo na carteira</span><b id="liveBal">—</b></div></div>'+
+'<div id="scanCounters">Aguardando a primeira varredura…</div><div id="scanFeed"></div></section>'+
 '<section class="dcard"><div class="cardHead"><h3>🤖 Controle do Bot</h3></div><div class="botState"><b id="botStateTxt">● Bot Parado</b><span id="botStateSub">desbloqueie e inicie a operação</span></div>'+
 '<button class="ctrlBtn" id="ctrlStart">▶ INICIAR OPERAÇÃO</button><button class="ctrlBtn" id="ctrlPause">⏸ PAUSAR BOT</button><button class="ctrlBtn" id="ctrlOff">⏹ Desligar Bot</button>'+
 '<div class="strat"><b>⚙ Estratégia Atual</b><br>Scan Pump.fun recém-nascido + mercado Solana<br>Alto potencial · anti-rug · caiu 30 centavos sai · realiza no pico<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
@@ -3917,7 +3980,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 7 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 7 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · gráfico ao vivo da operação · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -3974,61 +4037,148 @@ nav.querySelectorAll("button").forEach(function(n){n.addEventListener("click",fu
  goTo(n.getAttribute("data-go"))})});
 $("menuBtn").addEventListener("click",function(){
  if(document.body.classList.contains("unlocked")){if(window.__hideSettings)window.__hideSettings();if(window.__hideMarket)window.__hideMarket();var tm=$("topMenu");if(tm){tm.open=true;tm.scrollIntoView({behavior:"smooth"})}}else openWallet("walletGateBtn")});
-var pts=[],lastSym="";
+var pts=[],lastSym="",tfMin=1,seriesKey="";
 function parsePrice(){var e=$("oppPrice");if(!e)return null;var m=(e.textContent||"").replace(/\./g,"").replace(",",".").match(/[\d.]+/);return m?parseFloat(m[0]):null}
-function draw(){var c=$("chartCanvas"),empty=$("chartEmpty");if(!c)return;
- if(pts.length<2){c.style.display="none";empty.style.display="grid";return}
- c.style.display="block";empty.style.display="none";
+function fmtU(v){return v==null||!isFinite(v)?"—":"US$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtS(v){return v==null||!isFinite(v)?"—":(v>0?"+":v<0?"−":"")+fmtU(Math.abs(v))}
+function esc2(t){return String(t||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+document.querySelectorAll("#tfRow span").forEach(function(sp){sp.addEventListener("click",function(){
+ document.querySelectorAll("#tfRow span").forEach(function(x){x.classList.remove("on")});
+ sp.classList.add("on");tfMin=parseFloat(sp.getAttribute("data-tf"))||1;draw()})});
+function windowPts(){var cut=Date.now()-tfMin*60000;var w=pts.filter(function(p){return p.t>=cut});return w.length>=2?w:pts.slice(-42)}
+function draw(){
+ var c=$("chartCanvas");if(!c)return;
+ var live=window.__auroraLive||{},pos=live.position,scan=live.scan;
+ var light=document.body.classList.contains("theme-light");
  var dpr=Math.min(2,window.devicePixelRatio||1),rect=c.getBoundingClientRect();
  var W=Math.max(320,rect.width),H=Math.max(200,rect.height);
  if(c.width!==Math.round(W*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
  var ctx=c.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
- var padL=14,padR=64,padT=20,padB=30,iw=W-padL-padR,ih=H-padT-padB;
- var n=Math.min(42,pts.length),slice=pts.slice(-n);
- var vals=slice.map(function(p){return p.v}),min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
- if(max===min){max*=1.01;min*=0.99}
- var span=max-min;max+=span*.12;min-=span*.12;
+ var bg=ctx.createLinearGradient(0,0,0,H);
+ if(light){bg.addColorStop(0,"#f6f1ff");bg.addColorStop(1,"#e9e2ff")}else{bg.addColorStop(0,"#101024");bg.addColorStop(.7,"#0a0a1a");bg.addColorStop(1,"#060612")}
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ var padL=14,padR=70,padT=26,padB=30,iw=W-padL-padR,ih=H-padT-padB;
+ var slice=windowPts();
+ /* MODO VARREDURA: sem série ainda, mostra candidatos reais + radar */
+ if(slice.length<2){
+  var cands=(scan&&scan.candidates)||[];
+  ctx.fillStyle=light?"#3b2a63":"#c9c9de";ctx.font="800 14px Inter,system-ui";ctx.textAlign="left";
+  ctx.fillText(scan?"🔍 Varredura ao vivo — potencial dos candidatos":"🔍 Toque em INICIAR OPERAÇÃO para varrer ao vivo",padL,22);
+  var sweep=((Date.now()/1400)%1)*iw;
+  var sg=ctx.createLinearGradient(padL+sweep-70,0,padL+sweep,0);
+  sg.addColorStop(0,"rgba(168,85,247,0)");sg.addColorStop(1,"rgba(168,85,247,.28)");
+  ctx.fillStyle=sg;ctx.fillRect(padL+sweep-70,padT,70,ih);
+  ctx.strokeStyle="rgba(168,85,247,.8)";ctx.beginPath();ctx.moveTo(padL+sweep,padT);ctx.lineTo(padL+sweep,padT+ih);ctx.stroke();
+  if(!cands.length){
+   ctx.fillStyle=light?"#6d5aa8":"#a7a7c2";ctx.font="650 13px Inter,system-ui";
+   ctx.fillText(scan?"Nenhum candidato passou no anti-rug nesta varredura — segue varrendo a cada 8s.":"Pump.fun recém-nascido + mercado Solana, com os 7 agentes avaliando.",padL,padT+34);
+  }
+  var bw=Math.min(64,iw/Math.max(6,cands.length)*.55);
+  cands.forEach(function(cd,i){
+   var x=padL+iw*(i+.5)/Math.max(6,cands.length)-bw/2;
+   var h=Math.max(8,ih*(cd.score/100));
+   var g=ctx.createLinearGradient(0,padT+ih-h,0,padT+ih);
+   g.addColorStop(0,cd.ok?"#32d583":"#a855f7");g.addColorStop(1,cd.ok?"#079455":"#5b21b6");
+   ctx.save();ctx.shadowColor=cd.ok?"rgba(50,213,131,.6)":"rgba(168,85,247,.55)";ctx.shadowBlur=12;
+   ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,padT+ih-h,bw,h,6);ctx.fill();ctx.restore();
+   ctx.fillStyle=light?"#2a1a4d":"#fff";ctx.font="900 12px Inter,system-ui";ctx.textAlign="center";
+   ctx.fillText(cd.score,x+bw/2,padT+ih-h-6);
+   ctx.font="750 11px Inter,system-ui";ctx.fillStyle=light?"#5b4a8a":"#c9c9de";
+   ctx.fillText("$"+String(cd.symbol).slice(0,9),x+bw/2,H-10);
+  });
+  /* linha do mínimo 70 */
+  var y70=padT+ih*(1-.7);
+  ctx.setLineDash([5,5]);ctx.strokeStyle="rgba(50,213,131,.65)";ctx.beginPath();ctx.moveTo(padL,y70);ctx.lineTo(padL+iw,y70);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#32d583";ctx.font="800 11px Inter,system-ui";ctx.textAlign="left";ctx.fillText("potencial mín. 70",padL+4,y70-5);
+  return;
+ }
+ /* MODO POSIÇÃO/OPORTUNIDADE: série real + linhas + marcadores */
+ var n=slice.length,vals=slice.map(function(p){return p.v});
+ var refs=[];
+ if(pos){refs.push({v:pos.investedUsd,label:"investido",col:"#fbbf24"});
+  refs.push({v:pos.shieldLineUsd,label:"🛡 Escudo",col:"#38bdf8"});
+  refs.push({v:pos.dropLineUsd,label:"−30¢ sai",col:"#f97066"});
+  if(pos.peakValueUsd>pos.investedUsd)refs.push({v:pos.peakValueUsd,label:"pico",col:"#32d583"})}
+ var all=vals.concat(refs.map(function(r){return r.v}));
+ var min=Math.min.apply(null,all),max=Math.max.apply(null,all);
+ if(max===min){max*=1.05;min*=.95}
+ var span=max-min;max+=span*.14;min-=span*.14;if(min<0&&Math.min.apply(null,all)>=0)min=Math.min(0,min);
  function X(i){return padL+iw*(n===1?.5:i/(n-1))}
  function Y(v){return padT+ih*(1-(v-min)/(max-min))}
- /* fundo com profundidade */
- var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#101024");bg.addColorStop(.7,"#0a0a1a");bg.addColorStop(1,"#060612");
- ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- /* grade em perspectiva sutil */
  ctx.lineWidth=1;
- for(var g=0;g<=4;g++){var gy=padT+ih*g/4;ctx.strokeStyle="rgba(168,85,247,.18)";ctx.beginPath();ctx.moveTo(padL,gy);ctx.lineTo(padL+iw,gy);ctx.stroke();
-  ctx.fillStyle="rgba(200,200,225,.85)";ctx.font="600 11px Inter,system-ui";ctx.textAlign="left";
-  var gv=max-(max-min)*g/4;ctx.fillText("$"+gv.toPrecision(3),padL+iw+8,gy+4)}
- for(var vx=0;vx<=6;vx++){var bx=padL+iw*vx/6;ctx.strokeStyle="rgba(168,85,247,.1)";ctx.beginPath();ctx.moveTo(bx,padT);ctx.lineTo(padL+iw*(.06+.88*vx/6),padT+ih);ctx.stroke()}
- /* sombra projetada da área */
- ctx.save();ctx.translate(0,10);ctx.beginPath();
- slice.forEach(function(p,i){i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v))});
- ctx.lineTo(X(n-1),padT+ih);ctx.lineTo(X(0),padT+ih);ctx.closePath();
- ctx.fillStyle="rgba(124,58,237,.3)";ctx.filter="blur(6px)";ctx.fill();ctx.restore();
- /* área com gradiente */
- var ag=ctx.createLinearGradient(0,padT,0,padT+ih);ag.addColorStop(0,"rgba(168,85,247,.42)");ag.addColorStop(.55,"rgba(124,58,237,.2)");ag.addColorStop(1,"rgba(34,197,94,.03)");
+ for(var g2=0;g2<=4;g2++){var gy=padT+ih*g2/4;ctx.strokeStyle=light?"rgba(124,58,237,.16)":"rgba(168,85,247,.18)";ctx.beginPath();ctx.moveTo(padL,gy);ctx.lineTo(padL+iw,gy);ctx.stroke();
+  ctx.fillStyle=light?"#5b4a8a":"rgba(200,200,225,.85)";ctx.font="600 11px Inter,system-ui";ctx.textAlign="left";
+  ctx.fillText(fmtU(max-(max-min)*g2/4),padL+iw+6,gy+4)}
+ var ag=ctx.createLinearGradient(0,padT,0,padT+ih);ag.addColorStop(0,"rgba(168,85,247,.42)");ag.addColorStop(1,"rgba(34,197,94,.03)");
  ctx.beginPath();slice.forEach(function(p,i){i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v))});
  ctx.lineTo(X(n-1),padT+ih);ctx.lineTo(X(0),padT+ih);ctx.closePath();ctx.fillStyle=ag;ctx.fill();
- /* candles 3D com face lateral */
- var bw=Math.max(5,iw/n*.58),depth=Math.min(5,bw*.45);
- for(var i=0;i<n;i++){var o=i?slice[i-1].v:slice[i].v,cl=slice[i].v,up=cl>=o;
-  var x=X(i)-bw/2,yT=Y(Math.max(o,cl)),yB=Y(Math.min(o,cl)),h=Math.max(3,yB-yT);
-  ctx.fillStyle=up?"rgba(7,148,85,.35)":"rgba(217,45,32,.32)";
-  ctx.beginPath();ctx.moveTo(x+bw,yT);ctx.lineTo(x+bw+depth,yT-depth);ctx.lineTo(x+bw+depth,yT+h-depth);ctx.lineTo(x+bw,yT+h);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.moveTo(x,yT);ctx.lineTo(x+depth,yT-depth);ctx.lineTo(x+bw+depth,yT-depth);ctx.lineTo(x+bw,yT);ctx.closePath();
-  ctx.fillStyle=up?"rgba(18,183,106,.55)":"rgba(240,68,56,.5)";ctx.fill();
-  var cg=ctx.createLinearGradient(x,yT,x,yT+h);cg.addColorStop(0,up?"#32d583":"#f97066");cg.addColorStop(1,up?"#079455":"#d92d20");
-  ctx.fillStyle=cg;ctx.beginPath();ctx.roundRect(x,yT,bw,h,2);ctx.fill()}
- /* linha com brilho */
+ refs.forEach(function(r){var y=Y(r.v);ctx.setLineDash([6,5]);ctx.strokeStyle=r.col;ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+iw,y);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=r.col;ctx.font="800 11px Inter,system-ui";ctx.textAlign="left";ctx.fillText(r.label+" "+fmtU(r.v),padL+4,y-5)});
  ctx.save();ctx.shadowColor="rgba(168,85,247,.8)";ctx.shadowBlur=10;
- ctx.strokeStyle="#a855f7";ctx.lineWidth=2.6;ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();
+ ctx.strokeStyle="#a855f7";ctx.lineWidth=2.8;ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();
  slice.forEach(function(p,i){i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v))});ctx.stroke();ctx.restore();
- /* último preço */
+ /* marcadores compra/venda */
+ (live.events||[]).forEach(function(ev){
+  var idx=-1,best=1e18;
+  slice.forEach(function(p,i){var d=Math.abs(p.t-ev.at);if(d<best){best=d;idx=i}});
+  if(idx<0||best>tfMin*60000)return;
+  var x=X(idx),y=Y(slice[idx].v),buy=ev.type==="buy";
+  ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fillStyle=buy?"#079455":"#d92d20";ctx.fill();
+  ctx.lineWidth=2.5;ctx.strokeStyle="#fff";ctx.stroke();
+  ctx.fillStyle="#fff";ctx.font="900 11px Inter,system-ui";ctx.textAlign="center";ctx.fillText(buy?"▲":"▼",x,y+4);
+  ctx.fillStyle=buy?"#32d583":"#f97066";ctx.font="850 11px Inter,system-ui";
+  ctx.fillText(ev.text,Math.max(padL+40,Math.min(x,padL+iw-40)),buy?y-16:y+24);
+ });
  var lv=slice[n-1].v,lx=X(n-1),ly=Y(lv);
- ctx.setLineDash([5,5]);ctx.strokeStyle="rgba(168,85,247,.55)";ctx.beginPath();ctx.moveTo(padL,ly);ctx.lineTo(padL+iw,ly);ctx.stroke();ctx.setLineDash([]);
- ctx.beginPath();ctx.arc(lx,ly,6,0,7);ctx.fillStyle="#a855f7";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#0a0a18";ctx.stroke();
- var label="$"+lv.toPrecision(4);ctx.font="800 12px Inter,system-ui";var tw=ctx.measureText(label).width+16;
+ ctx.beginPath();ctx.arc(lx,ly,6,0,7);ctx.fillStyle="#a855f7";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=light?"#fff":"#0a0a18";ctx.stroke();
+ var label=fmtU(lv);ctx.font="800 12px Inter,system-ui";var tw=ctx.measureText(label).width+16;
  ctx.fillStyle="#7c3aed";ctx.beginPath();ctx.roundRect(Math.min(lx+10,W-tw-4),ly-13,tw,26,9);ctx.fill();
  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText(label,Math.min(lx+10,W-tw-4)+tw/2,ly+4);
+}
+function livePanel(){
+ var live=window.__auroraLive||{},pos=live.position,scan=live.scan,lt=live.lastTrade;
+ var running=$("pauseBtn")&&!$("pauseBtn").disabled;
+ if(pos){
+  $("chartHead").textContent="● Em posição: $"+pos.symbol+" · vale ~"+fmtU(pos.currentValueUsd)+" (estimativa) · investido "+fmtU(pos.investedUsd);
+  $("livePos").textContent="$"+pos.symbol+" ~"+fmtU(pos.currentValueUsd);
+  var pnl=pos.currentValueUsd!=null?pos.currentValueUsd-pos.investedUsd:null;
+  $("livePnl").textContent=pnl==null?"lendo preço…":fmtS(pnl)+(pos.pnlPct!=null?" ("+(pos.pnlPct>0?"+":"")+pos.pnlPct.toFixed(1).replace(".",",")+"%)":"");
+  $("livePnl").className=pnl==null?"":pnl>=0?"up":"down";
+ }else if(lt&&Date.now()-lt.at<10*60000){
+  $("chartHead").textContent="✔ Saída de $"+lt.symbol+": "+(lt.pnlUsd!=null?fmtS(lt.pnlUsd)+(lt.pnlPct!=null?" ("+(lt.pnlPct>0?"+":"")+lt.pnlPct.toFixed(1).replace(".",",")+"%)":""):"confirmada")+
+   (lt.balanceAfterUsd!=null?" · saldo agora "+fmtU(lt.balanceAfterUsd):"");
+  $("livePos").textContent="sem posição";
+  $("livePnl").textContent=lt.pnlUsd!=null?fmtS(lt.pnlUsd)+" confirmado":"—";
+  $("livePnl").className=lt.pnlUsd==null?"":lt.pnlUsd>=0?"up":"down";
+ }else{
+  $("chartHead").textContent=running?"🔍 Varrendo ao vivo: Pump.fun + mercado Solana":"Varredura ao vivo: Pump.fun + mercado Solana";
+  $("livePos").textContent="sem posição";$("livePnl").textContent="—";$("livePnl").className="";
+ }
+ try{var hist=JSON.parse(localStorage.getItem("auroraBotHistoryV1")||"[]"),today=new Date().toDateString(),day=0;
+  hist.forEach(function(h){if(h.closedAt&&new Date(h.closedAt).toDateString()===today&&h.pnlUsd!=null)day+=h.pnlUsd});
+  $("liveDay").textContent=fmtS(day);$("liveDay").className=day>=0?"up":"down"}catch(e){}
+ var bu=$("balanceUsd");if(bu&&bu.textContent.indexOf("—")<0)$("liveBal").textContent=bu.textContent;
+ if(scan){
+  $("scanCounters").textContent="Última varredura "+new Date(scan.at).toLocaleTimeString("pt-BR")+
+   " · analisados "+scan.analyzed+" ("+scan.recent+" Pump.fun + "+scan.market+" mercado) · aprovados no anti-rug "+scan.passed+" · vetados "+scan.vetoed;
+  $("scanFeed").innerHTML=(scan.candidates||[]).map(function(cd){
+   return '<div class="scanRow"><span class="sym">$'+esc2(cd.symbol)+'</span><span class="org">'+esc2(cd.origin)+'</span>'+
+   '<span class="scanBar"><i style="width:'+Math.max(2,Math.min(100,cd.score))+'%"></i></span>'+
+   '<b>'+cd.score+'/100</b><span class="st '+(cd.ok?"ok":"wait")+'">'+esc2(cd.status)+'</span></div>'}).join("");
+ }else if(running){
+  $("scanCounters").textContent="Varrendo agora… primeira leitura em instantes.";
+ }
+ /* série: valor da posição (real, 3s) ou preço da oportunidade */
+ var key=pos?"pos:"+pos.mint:($("oppSymbol")||{}).textContent||"";
+ var val=pos?pos.currentValueUsd:parsePrice();
+ if(key&&key!=="—"&&val!=null&&isFinite(val)){
+  if(key!==seriesKey){pts=[];seriesKey=key;
+   if(pos)pts.push({t:pos.openedAt||Date.now(),v:pos.investedUsd})}
+  if(!pts.length||pts[pts.length-1].v!==val||Date.now()-pts[pts.length-1].t>2500)pts.push({t:Date.now(),v:val});
+  if(pts.length>2000)pts.shift();
+ }
+ draw();
 }
 function sync(){
  var bs=$("balanceSol"),bu=$("balanceUsd"),gl=$("gainLine"),sp=$("spentLine");
@@ -4053,15 +4203,9 @@ function sync(){
   if(hd)hd.className=inPos?"pos":running?"on":"";
   if(hh)hh.textContent=running?"Bot operando. Toque em PAUSAR BOT para parar novas entradas.":unlocked?"Carteira pronta. Toque em INICIAR OPERAÇÃO para varrer e comprar no valor definido.":"Toque em INICIAR OPERAÇÃO para desbloquear a carteira e começar.";
  }
- var sym=($("oppSymbol")||{}).textContent||"";
- var price=parsePrice();
- if(sym&&sym!=="—"&&price){if(sym!==lastSym){pts=[];lastSym=sym}
-  if(!pts.length||pts[pts.length-1].v!==price)pts.push({t:Date.now(),v:price});
-  if(pts.length>300)pts.shift();
-  $("chartHead").textContent=sym+" · Solana · $"+price;
-  draw()}
+ livePanel();
 }
-setInterval(sync,2000);sync();
+setInterval(sync,1000);sync();
 })();
 </script>
 <script>(function(){
