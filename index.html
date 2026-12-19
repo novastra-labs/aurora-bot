@@ -193,6 +193,53 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
 .bigCard{padding:22px 18px;gap:14px}.bigCard .ic{width:52px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== PÁGINA MERCADO (referência do Joe) ===== */
+#marketPage{display:none;position:relative;padding-top:calc(10px + env(safe-area-inset-top))}
+body.market-open #marketPage{display:block}
+body.market-open .hero,body.market-open #topMenu,body.market-open #showcase,body.market-open #walletCard,body.market-open #dash{display:none!important}
+.mktTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mktBrand{display:flex;align-items:center;gap:12px;font-size:clamp(24px,6.4vw,34px);font-weight:900;letter-spacing:-.02em}
+.mktBrand .logoSvg{width:52px}
+.mktBrand .bot{color:var(--violet2)}
+.mktHead{position:relative;margin-top:30px;min-height:150px}
+.mktHead h2{margin:0;font-size:clamp(42px,11vw,58px);font-weight:900;letter-spacing:-.03em}
+.mktHead p{margin:10px 0 0;color:#c9c9de;font-size:clamp(16px,4.4vw,20px);max-width:62%;line-height:1.45}
+.mktArt{position:absolute;right:-6px;bottom:0;width:min(46vw,240px);filter:drop-shadow(0 14px 26px rgba(124,58,237,.65))}
+.mktTabs{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:4px;margin-top:26px;padding:5px;border-radius:999px;border:1px solid var(--line);background:rgba(16,16,34,.9)}
+.mktTabs button{border:0;background:transparent;color:#d9d9ec;font-weight:750;font-size:clamp(14px,4vw,18px);min-height:54px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px}
+.mktTabs button.on{background:linear-gradient(120deg,#5b21b6,#7c3aed 50%,#9333ea);color:#fff;box-shadow:0 16px 32px -14px rgba(124,58,237,.9),inset 0 1px 0 rgba(255,255,255,.4)}
+.mktSearch{display:flex;align-items:center;gap:12px;margin-top:18px;padding:0 20px;min-height:60px;border-radius:999px;border:1px solid var(--line);background:rgba(16,16,34,.9)}
+.mktSearch svg{width:24px;height:24px;color:#a7a7c2;flex:none}
+.mktSearch input{flex:1;background:transparent;border:0;outline:0;color:var(--ink);font-size:17px;min-width:0}
+.mktSearch input::placeholder{color:#8b8ba8}
+.mktCols{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:22px 8px 10px;color:#a7a7c2;font-weight:650}
+.mktRow{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;padding:16px;border-radius:26px;border:1px solid var(--line);background:linear-gradient(150deg,rgba(26,26,50,.92),rgba(10,10,22,.94));box-shadow:var(--sh)}
+.mktRow img{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.06)}
+.mktRow .nm b{display:block;font-size:clamp(16px,4.6vw,20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:32vw}
+.mktRow .nm span{color:#a7a7c2;font-weight:600;text-transform:uppercase;font-size:14px}
+.mktRow .pr{text-align:right}
+.mktRow .pr b{display:block;font-size:clamp(15px,4.4vw,19px);white-space:nowrap}
+.mktRow .pr span{color:#a7a7c2;font-size:13.5px;white-space:nowrap}
+.mktBadge{padding:8px 12px;border-radius:999px;font-weight:850;font-size:14.5px;white-space:nowrap}
+.mktBadge.up{background:rgba(34,197,94,.16);color:var(--green2);border:1px solid rgba(74,222,128,.45)}
+.mktBadge.down{background:rgba(248,113,113,.14);color:var(--red);border:1px solid rgba(248,113,113,.45)}
+.mktRow .chev{color:#d9d9ec;font-size:24px}
+.mktFav{border:0;background:transparent;font-size:20px;color:#55556e;padding:6px 2px}
+.mktFav.on{color:#fbbf24}
+.mktDetail{margin-top:10px;padding:18px;border-radius:26px;border:1px solid rgba(168,85,247,.4);background:linear-gradient(150deg,rgba(30,18,64,.95),rgba(10,10,22,.96))}
+.mktDetail canvas{width:100%;height:150px;display:block}
+.mktStats{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:14px;font-size:14.5px}
+.mktStats span{color:#a7a7c2;display:block}
+.mktAlta{display:flex;align-items:center;gap:16px;margin-top:26px;padding:22px;border-radius:28px;border:1px solid rgba(168,85,247,.45);background:linear-gradient(120deg,rgba(18,18,36,.95),rgba(46,16,101,.8));box-shadow:var(--sh)}
+.mktAlta .ic{flex:none;width:60px;height:60px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(140deg,#5b21b6,#7c3aed);color:#fff}
+.mktAlta .ic svg{width:32px;height:32px}
+.mktAlta b{display:block;font-size:20px}
+.mktAlta p{margin:4px 0 0;color:#c9c9de;font-size:14.5px}
+.mktAlta button{margin-left:auto;flex:none;border:0;min-height:52px;padding:0 20px;border-radius:999px;background:linear-gradient(120deg,#5b21b6,#9333ea);color:#fff;font-weight:850}
+.mktMeta{margin-top:16px;color:#8b8ba8;font-size:13px;text-align:center}
+.mktState{margin-top:22px;padding:26px;border-radius:26px;border:1px dashed rgba(168,85,247,.4);text-align:center;color:#c9c9de}
+@media (max-width:430px){.mktRow{gap:9px;padding:14px 12px}.mktRow img{width:44px;height:44px}.mktBadge{padding:7px 9px;font-size:13px}.mktRow .chev{display:none}.mktAlta{flex-wrap:wrap}.mktAlta button{margin-left:76px}}
 </style>
   </head>
   <body>
@@ -231,7 +278,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · página Mercado ao vivo · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -529,6 +576,35 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
         backup significa perder o acesso. Memecoin é risco alto e pode zerar; não há promessa de lucro, e operar
         é decisão e responsabilidade de cada usuário.
       </p>
+
+      <section id="marketPage" aria-label="Mercado de criptoativos">
+        <div class="mktTop">
+          <div class="mktBrand"><svg class="logoSvg" viewBox="0 0 120 92" aria-hidden="true"><polygon points="60,4 116,88 88,88 60,40 32,88 4,88" fill="#7c3aed"/><polygon points="60,52 88,80 74,80 60,64 46,80 32,80" fill="#2e1065" opacity=".85"/><polygon points="60,4 116,88 100,88 60,22" fill="#a855f7" opacity=".55"/></svg><span>Aurora <span class="bot">Bot</span></span></div>
+          <span class="onlinePill"><i></i>Online</span>
+        </div>
+        <div class="mktHead">
+          <h2>Mercado</h2>
+          <p>Acompanhe os principais ativos do mercado em tempo real.</p>
+          <svg class="mktArt" viewBox="0 0 240 150" aria-hidden="true"><defs><linearGradient id="mktBar" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4c1d95"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+          <rect x="18" y="104" width="24" height="38" rx="5" fill="url(#mktBar)"/><rect x="58" y="88" width="24" height="54" rx="5" fill="url(#mktBar)"/><rect x="98" y="96" width="24" height="46" rx="5" fill="url(#mktBar)"/><rect x="138" y="72" width="24" height="70" rx="5" fill="url(#mktBar)"/><rect x="178" y="44" width="24" height="98" rx="5" fill="url(#mktBar)"/>
+          <polyline points="24,92 66,58 104,80 146,44 196,16" fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M176 10h24v24" fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="mktTabs" role="tablist">
+          <button type="button" data-mtab="fav" class="on">★ Favoritos</button>
+          <button type="button" data-mtab="top">🔥 Top 100</button>
+          <button type="button" data-mtab="all">▦ Todos</button>
+        </div>
+        <label class="mktSearch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="mktSearch" type="search" placeholder="Buscar ativo..." autocomplete="off"></label>
+        <div class="mktCols"><span>Ativo</span><span>Preço</span><span>24h</span></div>
+        <div id="mktList"><div class="mktState">Carregando preços reais do mercado…</div></div>
+        <div class="mktAlta">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M9.5 19V13M15 19V8M20.5 19V5"/><path d="M4 12l5-4 4 3 6-6"/><path d="M15.5 5H19v3.5"/></svg></span>
+          <span><b id="mktAltaTitle">Mercado</b><p id="mktAltaText">Lendo o mercado global de criptoativos…</p></span>
+          <button type="button" id="mktGraphBtn">Ver Gráfico ›</button>
+        </div>
+        <div class="mktMeta" id="mktMeta">Fonte: CoinGecko · preços reais, sem número inventado</div>
+      </section>
     </main>
 
     <script>
@@ -2817,7 +2893,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · página Mercado ao vivo · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -2839,11 +2915,13 @@ $("ctrlOff").addEventListener("click",function(){var b=$("pauseBtn");if(b&&!b.di
 var nav=document.createElement("nav");nav.id="bottomNav";nav.setAttribute("aria-label","Navegação principal");
 nav.innerHTML=
 '<button type="button" class="active" data-go="top"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3l9-8z"/></svg>Início</button>'+
-'<button type="button" data-go="opp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Mercado</button>'+
+'<button type="button" data-go="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Mercado</button>'+
 '<button type="button" data-go="vaultCard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16.5 15h.01"/></svg>Carteiras</button>'+
 '<button type="button" data-go="topMenu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Configurações</button>';
 document.body.appendChild(nav);
 function goTo(t){
+ if(t==="market"){if(window.__showMarket)window.__showMarket();return}
+ if(window.__hideMarket)window.__hideMarket();
  if(t==="top"){window.scrollTo({top:0,behavior:"smooth"});return}
  if(!document.body.classList.contains("unlocked")){openWallet("walletGateBtn");return}
  var el=$(t);if(!el)return;
@@ -2934,5 +3012,124 @@ function sync(){
 }
 setInterval(sync,2000);sync();
 })();
-</script></body>
+</script>
+<script>(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var coins=[],brlRate=null,tab="fav",query="",openId=null,loaded=false,loading=false,timer=null;
+var FAV_KEY="auroraMarketFavsV1";
+var favs;
+try{favs=JSON.parse(localStorage.getItem(FAV_KEY)||"null")}catch(e){favs=null}
+if(!Array.isArray(favs))favs=["bitcoin","ethereum","solana","binancecoin","ripple","dogecoin"];
+function saveFavs(){try{localStorage.setItem(FAV_KEY,JSON.stringify(favs))}catch(e){}}
+function fmtUsd(v){if(v==null||!isFinite(v))return"—";var d=v>=100?2:v>=1?2:v>=0.01?4:6;return"US$ "+v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function fmtBrl(v){if(v==null||!isFinite(v)||!brlRate)return"≈ R$ —";var b=v*brlRate,d=b>=100?2:b>=1?2:4;return"≈ R$ "+b.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function fmtBig(v){if(v==null||!isFinite(v))return"—";if(v>=1e12)return"US$ "+(v/1e12).toLocaleString("pt-BR",{maximumFractionDigits:2})+" tri";if(v>=1e9)return"US$ "+(v/1e9).toLocaleString("pt-BR",{maximumFractionDigits:2})+" bi";if(v>=1e6)return"US$ "+(v/1e6).toLocaleString("pt-BR",{maximumFractionDigits:2})+" mi";return fmtUsd(v)}
+function esc(t){return String(t||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function visible(){
+ var list=coins.slice();
+ if(tab==="fav")list=list.filter(function(c){return favs.indexOf(c.id)>=0});
+ if(query){var q=query.toLowerCase();list=list.filter(function(c){return c.name.toLowerCase().indexOf(q)>=0||c.symbol.toLowerCase().indexOf(q)>=0})}
+ return list;
+}
+function detailHtml(c){
+ var spark=(c.sparkline_in_7d&&c.sparkline_in_7d.price)||[];
+ return '<div class="mktDetail" data-detail="'+esc(c.id)+'"><b>'+esc(c.name)+' · últimos 7 dias</b>'+
+ (spark.length>1?'<canvas data-spark="'+esc(c.id)+'" width="800" height="300"></canvas>':'<p style="color:#a7a7c2">Sem série de preços nesta leitura.</p>')+
+ '<div class="mktStats">'+
+ '<div><span>Valor de mercado</span>'+fmtBig(c.market_cap)+'</div>'+
+ '<div><span>Volume 24h</span>'+fmtBig(c.total_volume)+'</div>'+
+ '<div><span>Máxima 24h</span>'+fmtUsd(c.high_24h)+'</div>'+
+ '<div><span>Mínima 24h</span>'+fmtUsd(c.low_24h)+'</div>'+
+ '<div><span>Ranking</span>#'+(c.market_cap_rank||"—")+'</div>'+
+ '<div><span>Variação 24h</span>'+(c.price_change_percentage_24h==null?"—":c.price_change_percentage_24h.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%")+'</div>'+
+ '</div></div>';
+}
+function drawSpark(c){
+ var cv=document.querySelector('canvas[data-spark="'+c.id+'"]');if(!cv)return;
+ var pts=c.sparkline_in_7d.price,dpr=Math.min(2,window.devicePixelRatio||1),r=cv.getBoundingClientRect();
+ var W=Math.max(280,r.width),H=150;cv.width=W*dpr;cv.height=H*dpr;
+ var ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ var min=Math.min.apply(null,pts),max=Math.max.apply(null,pts);if(max===min){max*=1.01;min*=.99}
+ function X(i){return 8+(W-16)*i/(pts.length-1)}function Y(v){return 12+(H-30)*(1-(v-min)/(max-min))}
+ var up=pts[pts.length-1]>=pts[0],col=up?"#4ade80":"#f87171";
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,up?"rgba(74,222,128,.35)":"rgba(248,113,113,.35)");g.addColorStop(1,"rgba(124,58,237,.02)");
+ ctx.beginPath();pts.forEach(function(v,i){i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v))});
+ ctx.lineTo(X(pts.length-1),H-8);ctx.lineTo(X(0),H-8);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+ ctx.save();ctx.shadowColor=col;ctx.shadowBlur=8;ctx.strokeStyle=col;ctx.lineWidth=2.4;ctx.lineJoin="round";ctx.beginPath();
+ pts.forEach(function(v,i){i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v))});ctx.stroke();ctx.restore();
+ ctx.fillStyle="#c9c9de";ctx.font="600 11px Inter,system-ui";ctx.fillText(fmtUsd(max),8,12);ctx.fillText(fmtUsd(min),8,H-2);
+}
+function render(){
+ var box=$("mktList");if(!box)return;
+ if(!loaded){box.innerHTML='<div class="mktState">Carregando preços reais do mercado…</div>';return}
+ var list=visible();
+ if(!list.length){box.innerHTML='<div class="mktState">'+(tab==="fav"&&!query?"Nenhum favorito ainda. Toque na estrela de um ativo em Top 100 para favoritar.":"Nenhum ativo encontrado para essa busca.")+'</div>';return}
+ box.innerHTML=list.map(function(c){
+  var ch=c.price_change_percentage_24h,up=ch!=null&&ch>=0;
+  var badge=ch==null?'<span class="mktBadge">—</span>':'<span class="mktBadge '+(up?"up":"down")+'">'+(up?"▲ +":"▼ ")+ch.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+'%</span>';
+  var fav=favs.indexOf(c.id)>=0;
+  return '<button type="button" class="mktRow" data-coin="'+esc(c.id)+'"><img src="'+esc(c.image)+'" alt="" loading="lazy">'+
+   '<span class="nm"><b>'+esc(c.name)+'</b><span>'+esc(c.symbol)+'</span></span>'+
+   '<span class="pr"><b>'+fmtUsd(c.current_price)+'</b><span>'+fmtBrl(c.current_price)+'</span></span>'+badge+'<span class="chev">›</span></button>'+
+   '<div style="display:flex;justify-content:flex-end;margin-top:-6px"><button type="button" class="mktFav'+(fav?" on":"")+'" data-fav="'+esc(c.id)+'" aria-label="Favoritar '+esc(c.name)+'">'+(fav?"★ favorito":"☆ favoritar")+'</button></div>'+
+   (openId===c.id?detailHtml(c):"");
+ }).join("");
+ box.querySelectorAll("[data-coin]").forEach(function(b){b.addEventListener("click",function(){
+  var id=b.getAttribute("data-coin");openId=openId===id?null:id;render();
+  if(openId){var d=box.querySelector('[data-detail="'+id+'"]');if(d)d.scrollIntoView({behavior:"smooth",block:"nearest"})}
+ })});
+ box.querySelectorAll("[data-fav]").forEach(function(b){b.addEventListener("click",function(ev){
+  ev.stopPropagation();var id=b.getAttribute("data-fav"),i=favs.indexOf(id);
+  if(i>=0)favs.splice(i,1);else favs.push(id);saveFavs();render();
+ })});
+ if(openId){var c=coins.filter(function(x){return x.id===openId})[0];if(c&&c.sparkline_in_7d)drawSpark(c)}
+}
+function alta(){
+ var top=coins.slice(0,10).filter(function(c){return c.price_change_percentage_24h!=null});
+ if(!top.length)return;
+ var avg=top.reduce(function(a,c){return a+c.price_change_percentage_24h},0)/top.length;
+ var up=avg>=0;
+ $("mktAltaTitle").textContent=up?"Mercado em Alta":"Mercado em Baixa";
+ $("mktAltaText").textContent="O mercado global de criptoativos registra "+(up?"alta":"queda")+" de "+(up?"+":"")+avg.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"% hoje (média do Top 10).";
+}
+function load(){
+ if(loading)return;loading=true;
+ var per=tab==="all"?250:100;
+ var url="https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page="+per+"&page=1&sparkline=true&price_change_percentage=24h";
+ Promise.all([
+  fetch(url).then(function(r){if(!r.ok)throw new Error("CoinGecko "+r.status);return r.json()}),
+  fetch("https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=brl").then(function(r){return r.ok?r.json():null}).catch(function(){return null})
+ ]).then(function(res){
+  if(!Array.isArray(res[0])||!res[0].length)throw new Error("resposta vazia");
+  coins=res[0];loaded=true;
+  if(res[1]&&res[1].tether&&res[1].tether.brl)brlRate=res[1].tether.brl;
+  var now=new Date();
+  $("mktMeta").textContent="Fonte: CoinGecko · atualizado às "+now.toLocaleTimeString("pt-BR")+(brlRate?" · US$ 1 ≈ R$ "+brlRate.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):" · câmbio R$ indisponível nesta leitura");
+  render();alta();
+ }).catch(function(e){
+  if(!loaded)$("mktList").innerHTML='<div class="mktState">Não consegui ler os preços reais agora ('+esc(e.message)+').<br>Nenhum número falso foi mostrado. Toque em Mercado de novo para tentar outra vez.</div>';
+  else $("mktMeta").textContent="Última leitura válida mantida · nova tentativa falhou ("+e.message+")";
+ }).then(function(){loading=false});
+}
+document.querySelectorAll("[data-mtab]").forEach(function(b){b.addEventListener("click",function(){
+ document.querySelectorAll("[data-mtab]").forEach(function(x){x.classList.remove("on")});b.classList.add("on");
+ tab=b.getAttribute("data-mtab");if(tab==="all"&&coins.length<250)load();render();
+})});
+$("mktSearch").addEventListener("input",function(){query=this.value.trim();render()});
+$("mktGraphBtn").addEventListener("click",function(){
+ tab="top";document.querySelectorAll("[data-mtab]").forEach(function(x){x.classList.toggle("on",x.getAttribute("data-mtab")==="top")});
+ openId="bitcoin";query="";$("mktSearch").value="";render();
+ var d=document.querySelector('[data-detail="bitcoin"]');if(d)d.scrollIntoView({behavior:"smooth",block:"center"});
+});
+window.__showMarket=function(){
+ document.body.classList.add("market-open");window.scrollTo({top:0});
+ load();
+ if(timer)clearInterval(timer);
+ timer=setInterval(function(){if(document.body.classList.contains("market-open")&&!document.hidden)load()},45000);
+};
+window.__hideMarket=function(){document.body.classList.remove("market-open")};
+})();
+</script>
+</body>
 </html>
