@@ -476,7 +476,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · tela ligada vigiando · tokens ao vivo · compra imediata aprovada · topo limpo · páginas Mercado + Carteiras + Configurações · recém-nascido fora da Pump.fun · entra mcap US$ 1–1,5 mil · vende mcap US$ 7,5 mil · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · aprendizado a cada operação · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão único INICIAR piscando · vira PAUSAR · agentes em lista de auditoria ao vivo · tela ligada vigiando · tokens ao vivo · compra imediata aprovada · topo limpo · páginas Mercado + Carteiras + Configurações · compra imediata rápida (varredura 1s) · recém-nascido fora da Pump.fun · entra mcap US$ 1–1,5 mil · vende mcap US$ 7,5 mil · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 8 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · Estatístico de Explosão · gráfico ao vivo da operação · camada extra de segurança · aprendizado a cada operação · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -1063,8 +1063,8 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             throw new Error("Cotação com mint diferente do esperado — operação cancelada por segurança, nada foi enviado.");
         } /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
         var goalReachedAnnounced = false;
-        var SCAN_EVERY_MS = 3000; /* lançamento em segundos: varredura a cada 3s p/ ser dos primeiros na fila */ /* entrada rápida (Joe 19/12): varredura a cada 5s */ /* janela de ~30s exige varredura rápida */
-        var MONITOR_EVERY_MS = 3000; /* saída antecipada: leitura a cada 3s */
+        var SCAN_EVERY_MS = 1000; /* v37 rápido: varredura a cada 1s (medido: Jupiter recent ~0,5s, sem 429 a 1s) */ /* lançamento em segundos: varredura a cada 3s p/ ser dos primeiros na fila */ /* entrada rápida (Joe 19/12): varredura a cada 5s */ /* janela de ~30s exige varredura rápida */
+        var MONITOR_EVERY_MS = 1500; /* v37: monitor de posição a cada 1,5s p/ sair rápido */ /* saída antecipada: leitura a cada 3s */
         /* Saídas da posição (monitoramento a cada 5s):
            1) META: valor absoluto atingir targetUsd (padrão US$ 500).
            2) PREDITIVA: não esperar a queda — se a movimentação deteriorar
@@ -2339,6 +2339,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         }
 
         function fetchJson(url, options) {
+          options = options || {};
+          if (!options.signal && typeof AbortController !== "undefined") {
+            var ctl = new AbortController();
+            options.signal = ctl.signal;
+            setTimeout(function () { ctl.abort(); }, 6000); /* v37: fonte travada não segura a compra */
+          }
           return fetch(url, options).then(function (r) {
             if (!r.ok) throw new Error("HTTP " + r.status + " em " + url.split("/")[2]);
             return r.json();
@@ -2649,7 +2655,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           return false;
         }
         function fetchDexPairs() {
-          if (Date.now() - dexCache.at < 12000 && dexCache.pairs.length) return Promise.resolve(dexCache.pairs);
+          if (Date.now() - dexCache.at < 6000 && dexCache.pairs.length) return Promise.resolve(dexCache.pairs);
           var grab = function (url) {
             return fetchJson(url).then(function (l) { return Array.isArray(l) ? l : []; }).catch(function () { return []; });
           };
@@ -2701,6 +2707,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           };
         }
         var scanBackoffUntil = 0;
+        var preQuote = null; /* v37: cotação buscada em paralelo com a auditoria */
         function scan() {
           if (!running || scanning || signing) return Promise.resolve();
           if (Date.now() < scanBackoffUntil) return Promise.resolve(); /* Jupiter limitou (429): espera sem martelar */
@@ -2712,7 +2719,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           };
           return Promise.all([
             fetchList("https://lite-api.jup.ag/tokens/v2/recent"),
-            fetchList("https://lite-api.jup.ag/tokens/v2/toptrending/5m"),
+            Promise.resolve([]), /* v37: frente de mercado desligada — sem toptrending no caminho rápido */
             fetchDexPairs().catch(function () { return []; })
           ]).then(function (lists) {
             if (!running) return;
@@ -2784,7 +2791,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 };
               })
               .sort(function (a, b) { return b.score - a.score; });
-            return loadBalance().catch(function () {}).then(function () {
+            loadBalance().catch(function () {}); /* v37: saldo em paralelo, não trava a compra (cache usado pelos agentes) */ return Promise.resolve().then(function () {
               if (!running) return;
               setAgent("Rug", "● vigiando", "vetou " + guardianVetoes + " nesta varredura · " + ranked.length + " aprovados no anti-rug");
               setAgent("Boom", "● aprendendo", ranked.length ? "melhor potencial " + ranked[0].score + "/100 ($" + ranked[0].symbol + ") · pesos " + boomWeightsText() : "sem candidato anti-rug agora · pesos " + boomWeightsText());
@@ -2898,13 +2905,23 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                     return Promise.resolve();
                   }
                   logOp("scan", "🛡 Escudo do Capital aprovou " + tag + " (linha de segurança no principal de " + fmtUsd(nextTradeUsd()) + (shieldFloorUsd > 0 ? ", piso de saldo respeitado" : "") + ").");
-                  /* 🔍 Auditor de Código lê o mint on-chain ANTES de entrar. */
+                  /* 🔍 Auditor de Código lê o mint on-chain ANTES de entrar.
+                     v37: em paralelo, já busca a cotação de compra (preço do
+                     SOL em cache) p/ não esperar depois da aprovação. */
+                  if (solPriceUsd && nextTradeUsd() > 0) {
+                    var pqLamports = Math.floor((nextTradeUsd() / solPriceUsd) * 1000000000);
+                    if (pqLamports >= 1) {
+                      preQuote = { mint: cand.mint, lamports: pqLamports, at: Date.now(),
+                        promise: fetchJson("https://lite-api.jup.ag/swap/v1/quote?inputMint=" + SOL_MINT +
+                          "&outputMint=" + cand.mint + "&amount=" + pqLamports + "&slippageBps=800").catch(function () { return null; }) };
+                    }
+                  }
                   return auditToken(cand).then(function (aud) {
                     if (!running || positions.length) return;
                     if (aud.unknown && !cand._auditRetried) {
                       cand._auditRetried = true;
-                      logOp("scan", "🔍 Auditor de Código sem leitura de " + tag + " (" + aud.reasons.join(" + ") + ") — tentando de novo em 1,5s antes de desistir deste candidato.");
-                      return new Promise(function (r) { setTimeout(r, 1500); }).then(function () { return tryCandidate(idx); });
+                      logOp("scan", "🔍 Auditor de Código sem leitura de " + tag + " (" + aud.reasons.join(" + ") + ") — tentando de novo em 0,6s antes de desistir deste candidato.");
+                      return new Promise(function (r) { setTimeout(r, 600); }).then(function () { return tryCandidate(idx); });
                     }
                     if (aud.unknown) {
                       logOp("error", "🔍 Auditor de Código não conseguiu ler o mint de " + tag + " (" + aud.reasons.join(" + ") + ") — sem auditoria, sem compra neste candidato. Passando ao próximo do ranking.");
@@ -2927,14 +2944,14 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                     setAgent("Stat", "● topo aprovado por todos", tag + " · explosão " + (cand.statScore != null ? cand.statScore + "/100 · " + cand.statMultiple : "mercado DexScreener/Raydium"));
                     pendingConfirm = null;
                     showOpportunity(cand);
-                    setTimeout(function () { if (running && !signing) buy(); }, 300);
+                    if (running && !signing) buy(); /* v37: compra imediata, sem espera */
                   });
                 };
                 return tryCandidate(0);
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta (caiu 30 centavos sai · realiza no pico na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo lançamento + DexScreener/Raydium — próxima varredura em 3s." : (eligible.length && eligible[0].score >= MIN_POTENTIAL ? "Melhor potencial agora " + eligible[0].score + "/100, mas sem aceleração/fluxo de explosão na hora — não entra, continua varrendo (3s)." : eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (3s)." : "Nenhum token (lançamento ou DexScreener/Raydium) passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 3s."), "running");
+                setStatus(positions.length ? "Monitorando posição aberta (caiu 30 centavos sai · realiza no pico na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo lançamento + DexScreener/Raydium — próxima varredura em 1s." : (eligible.length && eligible[0].score >= MIN_POTENTIAL ? "Melhor potencial agora " + eligible[0].score + "/100, mas sem aceleração/fluxo de explosão na hora — não entra, continua varrendo (1s)." : eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (1s)." : "Nenhum token (lançamento ou DexScreener/Raydium) passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 1s."), "running");
               }
             });
           }).catch(function (e) {
@@ -3015,11 +3032,11 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 if (st && st.err) return "failed";
                 if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return "confirmed";
                 if (Date.now() > deadline) return "timeout";
-                return new Promise(function (r) { setTimeout(r, 3000); }).then(poll);
+                return new Promise(function (r) { setTimeout(r, 800); }).then(poll);
               })
               .catch(function () {
                 if (Date.now() > deadline) return "timeout";
-                return new Promise(function (r) { setTimeout(r, 3000); }).then(poll);
+                return new Promise(function (r) { setTimeout(r, 800); }).then(poll);
               });
           };
           return poll();
@@ -3034,7 +3051,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               userPublicKey: activePublicKey(),
               wrapAndUnwrapSol: true,
               dynamicComputeUnitLimit: true,
-              prioritizationFeeLamports: "auto"
+              prioritizationFeeLamports: { priorityLevelWithMaxLamports: { priorityLevel: "veryHigh", maxLamports: 500000 } } /* v37: prioridade alta p/ confirmar rápido, teto 0,0005 SOL */
             })
           }).then(function (swap) {
             if (!swap || !swap.swapTransaction) throw new Error("Jupiter não retornou a transação.");
@@ -3181,10 +3198,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           var preRaw = "0", preDecimals = null, quoteOutAmount = null;
           var balanceBeforeBuySol = balanceSol;
 
-          tokenBalance(mint).catch(function () { return { raw: "0", decimals: null }; })
-          .then(function (tb) {
-            preRaw = tb.raw; preDecimals = tb.decimals;
-            return loadSolPrice();
+          Promise.all([
+            tokenBalance(mint).catch(function () { return { raw: "0", decimals: null }; }),
+            loadSolPrice() /* v37: saldo do token e preço do SOL em paralelo */
+          ]).then(function (res0) {
+            preRaw = res0[0].raw; preDecimals = res0[0].decimals;
+            return res0[1];
           }).then(function (price) {
             if (!price) throw new Error("Preço do SOL indisponível agora; tente de novo.");
             var lamports = Math.floor((amountUsd / price) * 1000000000);
@@ -3195,7 +3214,11 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 balanceSol.toFixed(4).replace(".", ",") + " SOL. Deposite um pouco mais de SOL e tente de novo.");
             }
             var quoteUrl = "https://lite-api.jup.ag/swap/v1/quote?inputMint=" + SOL_MINT +
-              "&outputMint=" + mint + "&amount=" + lamports + "&slippageBps=500";
+              "&outputMint=" + mint + "&amount=" + lamports + "&slippageBps=800"; /* v37: 8% p/ recém-nascido não falhar por movimento; impacto >10% ainda cancela */
+            if (preQuote && preQuote.mint === mint && Math.abs(preQuote.lamports - lamports) / lamports < 0.02 && Date.now() - preQuote.at < 4000) {
+              var pq = preQuote; preQuote = null;
+              return pq.promise.then(function (q) { return q || fetchJson(quoteUrl); });
+            }
             return fetchJson(quoteUrl);
           }).then(function (quote) {
             verifyQuoteMints(quote, SOL_MINT, mint); /* mint exato da compra */
@@ -3284,7 +3307,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           }).then(function () {
             signing = false;
             refreshSettings();
-            if (running && !currentOpp) setTimeout(scan, 3000);
+            if (running && !currentOpp) setTimeout(scan, 1000);
           });
         }
 
@@ -4703,7 +4726,7 @@ function draw(){
   ctx.strokeStyle="rgba(168,85,247,.8)";ctx.beginPath();ctx.moveTo(padL+sweep,padT);ctx.lineTo(padL+sweep,padT+ih);ctx.stroke();
   if(!cands.length){
    ctx.fillStyle=light?"#6d5aa8":"#a7a7c2";ctx.font="650 13px Inter,system-ui";
-   ctx.fillText(scan?"Nenhum candidato passou no anti-rug nesta varredura — segue varrendo a cada 3s.":"Lançamento em segundos + DexScreener/Raydium, com os 8 agentes avaliando.",padL,padT+34);
+   ctx.fillText(scan?"Nenhum candidato passou no anti-rug nesta varredura — segue varrendo a cada 1s.":"Lançamento em segundos + DexScreener/Raydium, com os 8 agentes avaliando.",padL,padT+34);
   }
   var bw=Math.min(64,iw/Math.max(6,cands.length)*.55);
   cands.forEach(function(cd,i){
