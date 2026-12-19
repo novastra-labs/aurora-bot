@@ -113,7 +113,7 @@ body.unlocked #walletGateBtn{display:none}
 #ctrlPause{background:rgba(255,255,255,.06);border:1px solid var(--line)}
 #ctrlOff{background:rgba(248,113,113,.1);color:var(--red);border:1px solid rgba(248,113,113,.35)}
 .strat{margin-top:16px;padding:14px 16px;border-radius:16px;background:linear-gradient(150deg,rgba(124,58,237,.18),rgba(34,197,94,.1));color:#d8d8ee;font-size:14px;font-weight:600}
-.agentGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.agentGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .agentCard{position:relative;overflow:hidden;margin-top:0}
 .agentCard::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--violet2),var(--green2))}
 .agentState{color:var(--green2);font-weight:850;margin:6px 0 2px}
@@ -195,7 +195,7 @@ details.advanced summary::-webkit-details-marker,#topMenu summary::-webkit-detai
 #slotRest:empty{display:none}
 #vaultBtn{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.05);font-weight:800}
 #vaultCount{background:var(--violet);color:#fff;border-radius:999px;min-width:26px;padding:2px 7px;text-align:center}
-@media (max-width:980px){#midGrid,#botGrid{grid-template-columns:1fr}#statGrid{grid-template-columns:1fr 1fr}.agentGrid{grid-template-columns:1fr}}
+@media (max-width:980px){#midGrid,#botGrid{grid-template-columns:1fr}#statGrid{grid-template-columns:1fr 1fr}.agentGrid{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){
 .card,.dcard,.statCard,.agentCard{padding:16px;border-radius:20px}
 #chartCanvas,#chartEmpty{min-height:230px;height:230px}
@@ -423,7 +423,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 4 agentes sênior · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -858,7 +858,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <button type="button" class="setItem " data-set-panel="about"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="11" y="10.5" width="2" height="6.5" rx="1" fill="#0d0d1a"/><circle cx="12" cy="7.2" r="1.4" fill="#0d0d1a"/></svg></span><span><b data-i18n>Sobre o Aurora Bot</b><span class="sub" data-i18n>Versão 1.0.0</span></span><span class="chev">›</span></button>
           <div class="setPanel" id="setPanel-about" hidden>
             <h3>Aurora Bot · <span data-i18n>Versão 1.0.0</span></h3>
-            <p data-i18n>Trade inteligente em meme coins na Solana: três agentes (Guardião Anti-Rug, Leitor de Fluxo e Analista de Explosão), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
+            <p data-i18n>Trade inteligente em meme coins na Solana: quatro agentes sênior (Guardião Anti-Rug, Leitor de Fluxo, Analista de Explosão e Gestor de Risco/Caixa), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
             <p class="version-badge" style="text-align:left" id="setVersionBadge"></p>
           </div>
         </div>
@@ -911,7 +911,11 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         var scanTimer = null;
         var solPriceUsd = null;
         var balanceSol = null;
+        var SPENT_KEY = "auroraBotSpentV1";
         var spentUsd = 0;
+        try { var _sp = JSON.parse(localStorage.getItem(SPENT_KEY) || "null");
+          if (_sp && _sp.day === new Date().toDateString() && isFinite(_sp.usd)) spentUsd = _sp.usd; } catch (e) {}
+        function saveSpent() { try { localStorage.setItem(SPENT_KEY, JSON.stringify({ day: new Date().toDateString(), usd: spentUsd })); } catch (e) {} }
         var sessionPnlUsd = 0;
         var currentOpp = null;
         var positions = [];
@@ -950,12 +954,21 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
 
 
 
-        /* ---------- Três agentes do Aurora ----------
-           1) Guardião Anti-Rug: veto de entrada e vigilância contínua de
-              carteira do dev, concentração, mint/freeze e liquidez.
-           2) Leitor de Fluxo: sinais de fluxo p/ saída antecipada.
-           3) Analista de Explosão: aprende com o histórico local e ajusta
-              os pesos do score de potencial (limites 0,7–1,4). */
+        /* ---------- Quatro agentes sênior do Aurora (especialistas) ----------
+           1) Guardião Anti-Rug: veto de entrada (mint/freeze, dev, top
+              holders, dev serial, liquidez/FDV por origem) e vigilância
+              contínua da posição; risco novo = ordem de saída urgente.
+           2) Leitor de Fluxo: saída antecipada lendo fluxo comprador/
+              vendedor, liquidez, momentum, holders e compradores líquidos
+              entre leituras de 3s; sinal forte sai sem confirmação.
+           3) Analista de Explosão: score de potencial (aceleração, fluxo,
+              holders, liquidez, momentum, distribuição), exigência de
+              aceleração/fluxo mínimos e aprendizado com o histórico local
+              ajustando pesos (limites 0,7–1,4), decisão registrada no log.
+           4) Gestor de Risco/Caixa: aposta exatamente no valor definido
+              (desde US$ 0,01, nunca percentual do saldo), uma posição por
+              vez, teto diário persistido no aparelho, reserva de taxa,
+              meta geral e pausa ao atingir teto/meta. */
         var BOOM_WEIGHTS_KEY = "auroraBotBoomWeightsV1";
         var boomWeights = { accel: 1, flow: 1, holders: 1, liq: 1, momentum: 1, dist: 1 };
         try {
@@ -1340,9 +1353,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         }
 
         function updateSpent() {
+          setAgent("Cash", spentUsd >= dailyCapUsd ? "⚠ teto atingido" : "● vigiando",
+            "aposta exata " + fmtUsd(tradeUsd) + " · comprado hoje " + fmtUsd(spentUsd) + " de " + fmtUsd(dailyCapUsd) +
+            " · uma posição por vez · meta " + fmtUsd(goalUsd));
           $("spentLine").textContent =
-            "Comprado nesta sessão: " + fmtUsd(spentUsd) + " de " + fmtUsd(dailyCapUsd) +
-            ". Reabrir a página zera este contador — respeite o teto de " + fmtUsd(dailyCapUsd) + " no dia.";
+            "Comprado hoje neste aparelho: " + fmtUsd(spentUsd) + " de " + fmtUsd(dailyCapUsd) +
+            " (contador salvo no dia; não zera ao recarregar).";
         }
 
         function fmtShortUsd(v) {
@@ -1930,7 +1946,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 if (buyCooldown[e.mint] && buyCooldown[e.mint] > Date.now()) return false;
                 return true;
               });
-              var explosionReady = eligible.filter(function (e) {
+              var explosionReady = positions.length ? [] : eligible.filter(function (e) {
                 return e.score >= MIN_POTENTIAL && e.parts && e.parts.accel >= MIN_ACCEL_RATIO && e.parts.flow >= MIN_FLOW_RATIO;
               });
               if (explosionReady.length && !(pendingConfirm && pendingConfirm.mint === explosionReady[0].mint && explosionReady[0].liquidity >= pendingConfirm.liquidity * 0.9)) {
@@ -2202,13 +2218,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             });
           }).then(function (res) {
             var signature = res.signature;
-            spentUsd += amountUsd;
-            updateSpent();
             currentOpp = null;
             $("opp").className = "card";
             var decimals = res.post.decimals != null ? res.post.decimals : (preDecimals != null ? preDecimals : 6);
             var delta = BigInt(res.post.raw) - BigInt(preRaw);
             if (delta <= 0n) throw new Error("Compra não confirmada on-chain (nenhum token recebido). Posição NÃO aberta na tela; confira no Solscan antes de tentar de novo.");
+            spentUsd += amountUsd; saveSpent(); updateSpent();
             var rawAmount = delta.toString();
             var uiAmount = Number(rawAmount) / Math.pow(10, decimals);
             positions.push({
@@ -2492,7 +2507,14 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             results.forEach(function (r) {
               if (!r || !r.pos) return;
               var pos = r.pos, t = r.token;
-              if (!t || !(t.usdPrice > 0) || !(pos.entryPriceUsd > 0)) return;
+              if (!t || !(t.usdPrice > 0) || !(pos.entryPriceUsd > 0)) {
+                if (!pos.dataWarnAt || now - pos.dataWarnAt > 60000) {
+                  pos.dataWarnAt = now;
+                  logOp("error", "Sem leitura de preço de $" + pos.symbol + " nesta rodada — posição mantida e monitoramento segue a cada 3s; a regra dos 30 centavos dispara na primeira leitura válida.");
+                  setAgent("Flow", "⚠ sem leitura", "$" + pos.symbol + ": fonte de preço não respondeu; tentando de novo em 3s");
+                }
+                return;
+              }
               var ui = Number(pos.rawAmount) / Math.pow(10, pos.decimals);
               pos.currentValueUsd = ui * t.usdPrice;
               pos.pnlPct = (t.usdPrice / pos.entryPriceUsd - 1) * 100;
@@ -2805,6 +2827,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         }
         $("copyAddrBtn").addEventListener("click", function () {
           if (botKeypair) copyText(botKeypair.publicKey.toString(), "Endereço público da carteira do bot copiado.");
+          else setStatus("Desbloqueie a carteira para copiar o endereço.", "warn");
         });
         $("copySecretBtn").addEventListener("click", function () {
           var v = $("botSecretOut").value;
@@ -2844,7 +2867,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (ev.key === "Enter") $("unlockBtn").click();
         });
         $("saveVaultBtn").addEventListener("click", function () {
-          if (!botKeypair || backupPending) return;
+          if (!botKeypair || backupPending) { setStatus("Desbloqueie ou crie a carteira antes de salvar no cofre.", "warn"); return; }
           var password = validPasswordPair("saveVaultPasswordInput", "saveVaultConfirmInput");
           if (!password) return;
           var btn = this;
@@ -2991,7 +3014,8 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         });
 
         $("depositPhantomBtn").addEventListener("click", function () {
-          if (transferring || !botKeypair || backupPending) return;
+          if (transferring) { setStatus("Já existe uma transferência em andamento. Aguarde terminar.", "warn"); return; }
+          if (!botKeypair || backupPending) { setStatus("Desbloqueie a carteira do bot (e confirme o backup) antes de depositar.", "warn"); return; }
           var amountSol = parseSolInput("depositSolInput");
           if (!isFinite(amountSol)) { setStatus("Informe quanto SOL quer depositar na carteira do bot.", "warn"); return; }
           provider = getProvider();
@@ -3053,7 +3077,8 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           disarmWithdraw();
         });
         $("withdrawBtn").addEventListener("click", function () {
-          if (transferring || !botKeypair || backupPending) return;
+          if (transferring) { setStatus("Já existe uma transferência em andamento. Aguarde terminar.", "warn"); return; }
+          if (!botKeypair || backupPending) { setStatus("Desbloqueie a carteira do bot antes de sacar.", "warn"); return; }
           var dest = $("withdrawDestInput").value.trim();
           var amountSol = parseSolInput("withdrawSolInput");
           var destKey = null;
@@ -3222,11 +3247,12 @@ dash.innerHTML=
 '<div class="agentGrid">'+
 '<section class="agentCard"><b>🛡 Guardião Anti-Rug</b><div class="agentState" id="agentRugState">● vigiando</div><div class="agentLast" id="agentRugLast">dev, holders, mint/freeze e liquidez</div></section>'+
 '<section class="agentCard"><b>🌊 Leitor de Fluxo</b><div class="agentState" id="agentFlowState">● vigiando</div><div class="agentLast" id="agentFlowLast">fluxo comprador/vendedor p/ saída antecipada</div></section>'+
-'<section class="agentCard"><b>🚀 Analista de Explosão</b><div class="agentState" id="agentBoomState">● aprendendo</div><div class="agentLast" id="agentBoomLast">pesos do potencial ajustados pelo histórico</div></section></div>'+
+'<section class="agentCard"><b>🚀 Analista de Explosão</b><div class="agentState" id="agentBoomState">● aprendendo</div><div class="agentLast" id="agentBoomLast">pesos do potencial ajustados pelo histórico</div></section>'+
+'<section class="agentCard"><b>🧮 Gestor de Risco/Caixa</b><div class="agentState" id="agentCashState">● vigiando</div><div class="agentLast" id="agentCashLast">aposta exata, teto diário, reserva de taxa e meta</div></section></div>'+
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 4 agentes sênior · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -3257,8 +3283,8 @@ $("heroStartBtn").addEventListener("click",function(){
  if(b)b.click();
  setTimeout(sync,300)});
 $("ctrlStart").addEventListener("click",function(){var b=$("startBtn");if(!b)return;if(b.disabled){var st=$("statusText"),w=$("valuesWarn");var why=(w&&w.textContent)||"confira o valor por operação (desde US$ 0,01), o teto e se a carteira está desbloqueada.";if(st)st.textContent="Não iniciou: "+why;var vw=$("valuesWarn");if(vw)vw.scrollIntoView({behavior:"smooth",block:"center"});return}b.click()});
-$("ctrlPause").addEventListener("click",function(){var b=$("pauseBtn");if(b)b.click()});
-$("ctrlOff").addEventListener("click",function(){var b=$("pauseBtn");if(b&&!b.disabled)b.click()});
+$("ctrlPause").addEventListener("click",function(){var b=$("pauseBtn");if(b&&!b.disabled)b.click();else{var st=$("statusText");if(st)st.textContent="Bot já está parado. Toque em INICIAR OPERAÇÃO para operar."}});
+$("ctrlOff").addEventListener("click",function(){var b=$("pauseBtn");if(b&&!b.disabled)b.click();else{var st=$("statusText");if(st)st.textContent="Bot já está desligado/parado."}});
 var nav=document.createElement("nav");nav.id="bottomNav";nav.setAttribute("aria-label","Navegação principal");
 nav.innerHTML=
 '<button type="button" class="active" data-go="top"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3l9-8z"/></svg>Início</button>'+
@@ -3272,7 +3298,7 @@ function goTo(t){
  if(t==="wallet"){if(window.__hideMarket)window.__hideMarket();if(window.__hideSettings)window.__hideSettings();if(window.__showWallet)window.__showWallet();return}
  if(window.__hideMarket)window.__hideMarket();
  if(window.__hideWallet)window.__hideWallet();
- if(t==="top"){window.scrollTo({top:0,behavior:"smooth"});return}
+ if(t==="top"){if(window.__hideSettings)window.__hideSettings();window.scrollTo({top:0,behavior:"smooth"});return}
  if(!document.body.classList.contains("unlocked")){openWallet("walletGateBtn");return}
  var el=$(t);if(!el)return;
  if(el.tagName==="DETAILS")el.open=true;
@@ -3348,7 +3374,7 @@ function sync(){
  if(sp)$("stSpent").textContent=sp.textContent.split(".")[0];
  try{var hist=JSON.parse(localStorage.getItem("auroraBotHistoryV1")||"[]");
   var today=new Date().toDateString();
-  $("stOps").textContent=hist.filter(function(h){return h.ts&&new Date(h.ts).toDateString()===today}).length}catch(e){}
+  $("stOps").textContent=hist.filter(function(h){var ts=h.closedAt||h.openedAt;return ts&&new Date(ts).toDateString()===today}).length}catch(e){}
  var running=$("pauseBtn")&&!$("pauseBtn").disabled;
  var inPos=$("positions")&&$("positions").className.indexOf("show")>=0;
  var unlocked=document.body.classList.contains("unlocked");
