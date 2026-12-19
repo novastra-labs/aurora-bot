@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
     <title>Aurora Bot Phantom</title>
     <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
@@ -536,6 +536,59 @@ img,svg,canvas,video{max-width:100%}
   .dcard,.statCard,.agentCard,#content .card{padding:14px}
 }
 </style>
+
+  <style>
+/* ===== Tema branco 3D moderno 19/12 — light, relevo, otimizado ===== */
+:root{color-scheme:light;--bg:#f4f6fb;--bg-2:#eef1f9;--card:#ffffff;--card-2:#f2f4fb;--text:#161a2e;--muted:#5b6280;--line:rgba(38,44,84,.12);--emerald:#078a54;--emerald-dark:#e2f7ec;--violet:#6d4fe0;--amber:#a86200;--red:#d92d40;--btn-text:#ffffff}
+@media(prefers-color-scheme:dark){:root{color-scheme:light;--bg:#f4f6fb;--bg-2:#eef1f9;--card:#ffffff;--card-2:#f2f4fb;--text:#161a2e;--muted:#5b6280;--line:rgba(38,44,84,.12);--emerald:#078a54;--emerald-dark:#e2f7ec;--violet:#6d4fe0;--amber:#a86200;--red:#d92d40;--btn-text:#ffffff}}
+html{background:#eef1f9}
+body{background:radial-gradient(900px 500px at 88% -8%,rgba(139,124,255,.20),transparent 60%),radial-gradient(760px 440px at -6% 0%,rgba(31,214,138,.16),transparent 55%),linear-gradient(180deg,#fbfcfe,#eef1f9 60%,#e9edf7);background-attachment:fixed;color:var(--text)}
+::selection{background:rgba(109,79,224,.25);color:#161a2e}
+#side{background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(244,246,253,.88));backdrop-filter:blur(16px);border-right:1px solid rgba(255,255,255,.9);box-shadow:12px 0 34px rgba(64,72,140,.10),inset -1px 0 0 rgba(38,44,84,.06)}
+.logoA{background:linear-gradient(180deg,#9d86ff,#6d4fe0 55%,#4c2fb8);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 8px 16px rgba(109,79,224,.35))}
+.brand{color:var(--text)}
+.navItem{color:#3d4468}
+.navItem:hover{background:rgba(109,79,224,.08);color:#241a52}
+.navItem.active{background:linear-gradient(92deg,#6d4fe0,#8b6cf0);color:#fff;box-shadow:0 10px 24px rgba(109,79,224,.38),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.14)}
+.sideFoot{background:linear-gradient(180deg,#ffffff,#f2f4fb);box-shadow:0 12px 28px rgba(64,72,140,.12),inset 0 1px 0 #fff}
+#topbar{color:#3d4468}
+.online{color:var(--emerald)}
+.avatar{background:linear-gradient(145deg,#ffffff,#e6eaf6);border:1px solid var(--line);box-shadow:0 6px 16px rgba(64,72,140,.16),inset 0 1px 0 #fff}
+.dcard,.statCard,.agentCard,#content .card,details.advanced,#topMenu{background:linear-gradient(180deg,#ffffff 0%,#fbfcff 55%,#f3f5fc 100%);border:1px solid rgba(255,255,255,.95);outline:1px solid rgba(38,44,84,.07);border-radius:22px;box-shadow:0 24px 48px rgba(64,72,140,.14),0 6px 16px rgba(64,72,140,.08),inset 0 1px 0 #ffffff,inset 0 -1px 0 rgba(38,44,84,.05)}
+.statCard:hover,.agentCard:hover{transform:translateY(-3px);box-shadow:0 30px 56px rgba(64,72,140,.18),0 8px 20px rgba(64,72,140,.10),inset 0 1px 0 #fff}
+.statCard .val,.cardHead h3,.agentCard b,.secBox b{color:var(--text)}
+.secBox{color:#3d4468}
+.accessBtn{background:linear-gradient(180deg,#ffffff,#eef1fa);border:1px solid rgba(255,255,255,.95);outline:1px solid rgba(38,44,84,.07);box-shadow:0 16px 34px rgba(64,72,140,.13),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(38,44,84,.05)}
+.accessBtn:hover{box-shadow:0 22px 42px rgba(64,72,140,.18),inset 0 1px 0 #fff}
+.accessBtn:active{transform:translateY(1px) scale(.995);box-shadow:0 8px 18px rgba(64,72,140,.14),inset 0 2px 6px rgba(64,72,140,.12)}
+.tfRow span.on{background:linear-gradient(92deg,#6d4fe0,#8b6cf0);color:#fff;box-shadow:0 6px 16px rgba(109,79,224,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+.tfRow span:hover{color:#241a52}
+#chartCanvas{background:linear-gradient(180deg,rgba(139,124,255,.10),rgba(255,255,255,0) 55%),#fbfcff;border-radius:16px;box-shadow:inset 0 2px 10px rgba(64,72,140,.08),inset 0 0 0 1px rgba(38,44,84,.06)}
+#chartEmpty{border:1px dashed rgba(109,79,224,.30);background:rgba(255,255,255,.6);border-radius:16px}
+.ctrlBtn{box-shadow:0 14px 30px rgba(64,72,140,.22),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(0,0,0,.16)}
+.ctrlBtn:active{transform:translateY(2px) scale(.99);box-shadow:0 6px 16px rgba(64,72,140,.20),inset 0 2px 8px rgba(0,0,0,.18)}
+#ctrlStart{background:linear-gradient(92deg,#078a54,#12b76a);color:#fff}
+.botState{background:linear-gradient(180deg,#eefbf4,#ffffff);border:1px solid rgba(7,138,84,.28);box-shadow:inset 0 1px 0 #fff,0 10px 24px rgba(7,138,84,.10)}
+.agentCard::before{background:linear-gradient(90deg,transparent,rgba(109,79,224,.65),rgba(18,183,106,.55),transparent)}
+.limit,.field,.stat,.step,.addr-box,.scan-box{background:linear-gradient(180deg,#ffffff,#f0f3fb);border:1px solid rgba(255,255,255,.95);outline:1px solid rgba(38,44,84,.06);box-shadow:0 10px 24px rgba(64,72,140,.10),inset 0 1px 0 #fff}
+.chip,.small-btn,.mode-row label{background:linear-gradient(180deg,#ffffff,#eef1fa);color:#3d4468;border:1px solid rgba(38,44,84,.10);box-shadow:0 8px 20px rgba(64,72,140,.10),inset 0 1px 0 #fff}
+.chip.active,.small-btn.primary{background:linear-gradient(180deg,#e2f7ec,#cdeedd);color:#06603a;border-color:rgba(7,138,84,.4)}
+.key-input,input,select,textarea{background:#f7f8fd;color:var(--text);border:1px solid rgba(38,44,84,.14);box-shadow:inset 0 2px 8px rgba(64,72,140,.10),inset 0 -1px 0 #fff}
+.key-input:focus,input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(109,79,224,.6);box-shadow:inset 0 2px 8px rgba(64,72,140,.08),0 0 0 4px rgba(109,79,224,.16)}
+button:focus-visible,a:focus-visible,.navItem:focus-visible{outline:3px solid rgba(109,79,224,.55);outline-offset:2px}
+#vaultBtn{color:#fff;box-shadow:0 14px 32px rgba(18,183,106,.32),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(0,0,0,.14)}
+#vaultCount{background:rgba(255,255,255,.28)}
+.version-badge{background:linear-gradient(180deg,#ffffff,#eef1fa);color:#4c2fb8;border:1px solid rgba(109,79,224,.25);box-shadow:0 6px 16px rgba(64,72,140,.10),inset 0 1px 0 #fff}
+.autoPill{background:linear-gradient(180deg,#eefbf4,#ffffff);border:1px solid rgba(7,138,84,.35);color:#06603a;box-shadow:0 8px 20px rgba(7,138,84,.12),inset 0 1px 0 #fff}
+.oplog-list{scrollbar-color:rgba(109,79,224,.45) transparent}
+.oplog-list::-webkit-scrollbar-thumb{background:rgba(109,79,224,.4)}
+.oplog-row,.vault-row,.pos-row{border-top:1px solid rgba(38,44,84,.08)}
+.goal-track,.scan-track{background:#e6eaf6;border:1px solid rgba(38,44,84,.08);box-shadow:inset 0 2px 6px rgba(64,72,140,.14)}
+.backup-warn{background:rgba(217,45,64,.06);border-color:rgba(217,45,64,.4)}
+#qrBox{box-shadow:0 16px 36px rgba(64,72,140,.16),inset 0 0 0 1px rgba(38,44,84,.08)}
+@media(max-width:900px){#side{border-bottom:1px solid rgba(255,255,255,.9);box-shadow:0 14px 34px rgba(64,72,140,.14)}}
+@media(prefers-reduced-motion:reduce){.statCard,.agentCard,.accessBtn,.ctrlBtn,.navItem{transition:none}.statCard:hover,.agentCard:hover,.accessBtn:hover{transform:none}}
+</style>
 </head>
   <body>
     <main>
@@ -543,7 +596,7 @@ img,svg,canvas,video{max-width:100%}
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · Pump.fun recém-nascido · caiu 30 centavos sai · realiza no pico · inicia desde US$ 0,01 · 3 agentes · cofre</div>
+          <div class="version-badge">Versão 19/12 · tema branco 3D · Pump.fun recém-nascido · caiu 30 centavos sai · realiza no pico · inicia desde US$ 0,01 · 3 agentes · cofre</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -3076,7 +3129,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · Pump.fun recém-nascido · caiu 30 centavos sai · realiza no pico · inicia desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · tema branco 3D · Pump.fun recém-nascido · caiu 30 centavos sai · realiza no pico · inicia desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -3106,7 +3159,7 @@ function draw(){var c=$("chartCanvas"),empty=$("chartEmpty");if(!c)return;
  var ctx=c.getContext("2d"),W=c.width,H=c.height;ctx.clearRect(0,0,W,H);
  var vals=pts.map(function(p){return p.v}),min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
  if(max===min){max*=1.01;min*=0.99}
- ctx.strokeStyle="rgba(150,140,255,.15)";for(var g=1;g<5;g++){ctx.beginPath();ctx.moveTo(0,H*g/5);ctx.lineTo(W,H*g/5);ctx.stroke()}
+ ctx.strokeStyle="rgba(109,90,220,.18)";for(var g=1;g<5;g++){ctx.beginPath();ctx.moveTo(0,H*g/5);ctx.lineTo(W,H*g/5);ctx.stroke()}
  var n=Math.min(40,pts.length),slice=pts.slice(-n),bw=W/n;
  for(var i=0;i<slice.length;i++){var o=i?slice[i-1].v:slice[i].v,cl=slice[i].v;
   var y1=H-((Math.max(o,cl)-min)/(max-min))*(H-30)-15,y2=H-((Math.min(o,cl)-min)/(max-min))*(H-30)-15;
