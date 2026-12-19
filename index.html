@@ -336,6 +336,11 @@
       .version-badge { display:inline-block; margin-top:8px; padding:5px 11px; border:1px solid var(--line); border-radius:999px; font-size:12.5px; font-weight:800; color:var(--emerald); background:var(--card-2); }
       .import-hint { margin-top:8px; font-size:13.5px; color:var(--muted); min-height:18px; }
       .import-hint.ok { color:var(--emerald); font-weight:800; }
+      .goal-progress { margin-top:12px; }
+      .goal-progress .goal-line { font-size:13.5px; font-weight:800; color:var(--muted); }
+      .goal-progress .goal-line b { color:var(--emerald); }
+      .goal-track { height:10px; border-radius:999px; background:var(--card-2); border:1px solid var(--line); overflow:hidden; margin-top:6px; }
+      .goal-fill { height:100%; width:0%; border-radius:999px; background:linear-gradient(90deg,var(--emerald),#37e0b0 55%,var(--violet)); transition:width .4s ease; }
     </style>
   </head>
   <body>
@@ -344,7 +349,7 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Carteira do bot · Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · tokens 30s · saída preditiva · meta US$ 500</div>
+          <div class="version-badge">Versão 19/12 · saldo ao vivo · meta geral US$ 45 mi · saída US$ 500</div>
         </div>
       </header>
 
@@ -474,6 +479,10 @@
         <div id="botReady" hidden>
           <div class="balance" id="balanceUsd">US$ —</div>
           <div class="addr" id="balanceSol">Lendo saldo…</div>
+          <div class="goal-progress" aria-label="Progresso da meta geral">
+            <div class="goal-line" id="goalLine">Meta geral: <b>US$ 45.000.000</b> · lendo saldo…</div>
+            <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
+          </div>
           <div class="btn-row" style="margin:12px 0 4px"><button class="small-btn" id="toggleDepositBtn" type="button">Depositar / mostrar QR Code</button></div>
           <details id="depositBox">
             <summary style="font-weight:800;cursor:pointer;padding:8px 2px">Depósito e QR Code</summary>
@@ -531,6 +540,10 @@
           <div class="field" id="targetField">
             <label for="targetInput">sair quando a posição valer</label>
             <div class="input-row"><span class="prefix">US$</span><input id="targetInput" type="number" inputmode="decimal" min="1" step="10" value="500" /></div>
+          </div>
+          <div class="field" id="goalField">
+            <label for="goalInput">meta geral de saldo</label>
+            <div class="input-row"><span class="prefix">US$</span><input id="goalInput" type="number" inputmode="decimal" min="1" step="1000000" value="45000000" /></div>
           </div>
         </div>
         <div class="warn-line" id="valuesWarn" role="alert"></div>
@@ -632,7 +645,9 @@
 
         var tradeUsd = 5;
         var dailyCapUsd = 100;
-        var targetUsd = 500; /* meta: sair quando a posição valer isto (US$ 5 -> US$ 500 = 100x) */
+        var targetUsd = 500; /* saída por posição: vender quando a posição valer isto (US$ 5 -> US$ 500 = 100x) */
+        var goalUsd = 45000000; /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
+        var goalReachedAnnounced = false;
         var SCAN_EVERY_MS = 8000; /* janela de ~30s exige varredura rápida */
         var MONITOR_EVERY_MS = 5000;
         /* Saídas da posição (monitoramento a cada 5s):
@@ -855,20 +870,23 @@
         /* Lê os campos editáveis, valida e reflete nos botões. Sem armazenamento:
            os valores vivem só nesta sessão da página. */
         function refreshSettings() {
-          var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput");
-          var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn);
+          var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput"), goalIn = $("goalInput");
+          var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn), goal = parseValue(goalIn);
           var warn = "";
           $("tradeField").className = "field" + (t > 0 ? "" : " invalid");
           $("capField").className = "field" + (c > 0 && c >= t ? "" : " invalid");
           $("targetField").className = "field" + (g > 0 ? "" : " invalid");
+          $("goalField").className = "field" + (goal > 0 ? "" : " invalid");
           if (!(t > 0)) warn = "Informe um valor por operação maior que zero.";
           else if (!(c > 0)) warn = "Informe um teto por dia maior que zero.";
           else if (c < t) warn = "O teto por dia precisa ser pelo menos o valor por operação (" + fmtShortUsd(t) + ").";
           else if (!(g > 0)) warn = "Informe o valor de saída da posição maior que zero.";
+          else if (!(goal > 0)) warn = "Informe a meta geral de saldo maior que zero.";
           var valid = !warn;
           if (valid) {
-            tradeUsd = t; dailyCapUsd = c; targetUsd = g;
-            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g })); } catch (e) {}
+            tradeUsd = t; dailyCapUsd = c; targetUsd = g; goalUsd = goal;
+            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal })); } catch (e) {}
+            renderGoalProgress();
             if (balanceSol != null && solPriceUsd) {
               var neededSol = tradeUsd / solPriceUsd + 0.005; /* compra + reserva p/ taxas */
               if (balanceSol < neededSol) {
@@ -891,10 +909,42 @@
           return valid;
         }
 
+        function balanceUsdNow() {
+          return (balanceSol != null && solPriceUsd) ? balanceSol * solPriceUsd : null;
+        }
+        function renderGoalProgress() {
+          var line = $("goalLine"), fill = $("goalFill");
+          if (!line || !fill) return;
+          var usd = balanceUsdNow();
+          if (usd == null || !(goalUsd > 0)) {
+            line.innerHTML = "Meta geral: <b>" + fmtUsd(goalUsd) + "</b> · lendo saldo…";
+            fill.style.width = "0%";
+            return;
+          }
+          var pct = Math.min(100, (usd / goalUsd) * 100);
+          var pctText = pct >= 0.01 ? pct.toFixed(2).replace(".", ",") + "%"
+            : pct.toFixed(6).replace(".", ",") + "%";
+          line.innerHTML = "Meta geral: <b>" + fmtUsd(usd) + "</b> de " + fmtUsd(goalUsd) +
+            " · " + pctText + " do caminho";
+          fill.style.width = Math.max(pct, usd > 0 ? 0.4 : 0) + "%";
+          if (usd >= goalUsd) {
+            if (!goalReachedAnnounced) {
+              goalReachedAnnounced = true;
+              logOp("sell", "META GERAL ATINGIDA: saldo de " + fmtUsd(usd) + " alcançou a meta de " +
+                fmtUsd(goalUsd) + ". Novas entradas pausadas para proteger o resultado.");
+              if (running) pauseBot("Meta geral de " + fmtUsd(goalUsd) + " atingida (saldo " + fmtUsd(usd) +
+                "). Novas entradas pausadas; posições abertas seguem monitoradas.");
+            }
+          } else {
+            goalReachedAnnounced = false;
+          }
+        }
+
         function renderBalance() {
           if (balanceSol == null) {
             $("balanceUsd").textContent = "US$ —";
             $("balanceSol").textContent = "Carteira " + shortAddr(activePublicKey()) + " · lendo saldo…";
+            renderGoalProgress();
             return;
           }
           var usd = solPriceUsd ? balanceSol * solPriceUsd : null;
@@ -902,6 +952,7 @@
           $("balanceSol").textContent =
             balanceSol.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) +
             " SOL · carteira do bot " + shortAddr(activePublicKey());
+          renderGoalProgress();
           refreshSettings();
           updateDepositVisibility();
         }
@@ -1071,7 +1122,7 @@
         function loadBalance() {
           if (!activePublicKey()) return Promise.resolve();
           return Promise.all([
-            rpcCall("getBalance", [activePublicKey()]),
+            rpcCall("getBalance", [activePublicKey(), { commitment: "confirmed" }]),
             loadSolPrice()
           ]).then(function (res) {
             balanceSol = res[0].value / 1000000000;
@@ -1080,6 +1131,33 @@
             renderBalance();
             throw e;
           });
+        }
+
+        /* Saldo na mesma hora: após compra/venda confirmada, relê on-chain
+           com retries curtos até o saldo refletir a transação, atualiza a
+           tela e devolve o saldo novo (SOL e US$) para o log ao vivo. */
+        function refreshBalanceNow(previousSol) {
+          var delays = [0, 700, 1400, 2500, 4000];
+          var attempt = function (i) {
+            return loadBalance().then(function () {
+              var changed = previousSol == null || balanceSol == null ||
+                Math.abs(balanceSol - previousSol) > 0.0000005;
+              if (changed || i >= delays.length - 1) {
+                return { sol: balanceSol, usd: balanceUsdNow(), changed: changed };
+              }
+              return new Promise(function (r) { setTimeout(r, delays[i + 1]); })
+                .then(function () { return attempt(i + 1); });
+            }).catch(function () {
+              if (i >= delays.length - 1) return { sol: balanceSol, usd: balanceUsdNow(), changed: false };
+              return new Promise(function (r) { setTimeout(r, delays[i + 1]); })
+                .then(function () { return attempt(i + 1); });
+            });
+          };
+          return attempt(0);
+        }
+        function fmtSignedUsd(v) {
+          if (v == null || !isFinite(v)) return "US$ —";
+          return (v > 0 ? "+" : v < 0 ? "−" : "") + fmtUsd(Math.abs(v));
         }
 
         function connect(onlyTrusted) {
@@ -1383,6 +1461,7 @@
           var oppPrice = currentOpp.priceUsd;
           var entryLiquidity = currentOpp.liquidity || null;
           var preRaw = "0", preDecimals = null, quoteOutAmount = null;
+          var balanceBeforeBuySol = balanceSol;
 
           tokenBalance(mint).catch(function () { return { raw: "0", decimals: null }; })
           .then(function (tb) {
@@ -1449,8 +1528,13 @@
               signature);
             setStatus("Posição aberta em $" + symbol + " — agora vale ~" + fmtUsd(amountUsd) + ", meta " + fmtUsd(targetUsd) + ". Monitorando a cada 5s" +
               (running ? " e varrendo novas oportunidades." : "."), "running");
-            loadBalance().catch(function () {});
             setTimeout(monitorPositions, 4000);
+            return refreshBalanceNow(balanceBeforeBuySol).then(function (bal) {
+              logOp("buy", "Saldo atualizado na hora após a compra: " +
+                (bal.sol != null ? bal.sol.toFixed(4).replace(".", ",") + " SOL" : "—") +
+                (bal.usd != null ? " (" + fmtUsd(bal.usd) + ")" : "") +
+                " · meta geral " + fmtUsd(goalUsd) + ".");
+            });
           }).catch(function (e) {
             var msg = (e && e.message) || String(e);
             if (e && e.code === 4001) {
@@ -1482,6 +1566,7 @@
           }
           signing = true;
           refreshSettings();
+          var balanceBeforeSellSol = balanceSol;
           setStatus(reason + " em $" + pos.symbol + " (" + (pos.pnlPct != null ? pos.pnlPct.toFixed(1).replace(".", ",") + "%" : "") +
             "). Montando a venda e " + (walletMode === "auto" ? "assinando com a carteira dedicada do bot…" : "chamando sua assinatura na Phantom…"), "running");
           tokenBalance(pos.mint).then(function (tb) {
@@ -1528,8 +1613,29 @@
               (pos.pnlPct != null ? " (" + (pos.pnlPct > 0 ? "+" : "") + pos.pnlPct.toFixed(1).replace(".", ",") + "% desde a entrada)" : "") +
               (res.state === "confirmed" ? ", confirmado na rede." : ". A confirmação demorou — confira no Solscan."),
               res.signature);
-            setStatus("Posição em $" + pos.symbol + " encerrada." + (running ? " Bot segue varrendo." : ""), "running");
-            loadBalance().catch(function () {});
+            setStatus("Posição em $" + pos.symbol + " encerrada. Atualizando o saldo na hora…", "running");
+            return refreshBalanceNow(balanceBeforeSellSol).then(function (bal) {
+              var proceedsUsd = null, pnlUsd = null;
+              if (bal.changed && balanceBeforeSellSol != null && bal.sol != null && solPriceUsd) {
+                proceedsUsd = (bal.sol - balanceBeforeSellSol) * solPriceUsd;
+                pnlUsd = proceedsUsd - pos.investedUsd;
+              } else if (pos.currentValueUsd != null) {
+                proceedsUsd = pos.currentValueUsd;
+                pnlUsd = proceedsUsd - pos.investedUsd;
+              }
+              logOp("sell", "Saldo ganho atualizado na hora: venda de $" + pos.symbol +
+                (proceedsUsd != null ? " rendeu ~" + fmtUsd(proceedsUsd) : "") +
+                (pnlUsd != null ? " (" + (pnlUsd >= 0 ? "ganho " : "perda ") + fmtSignedUsd(pnlUsd) +
+                  " sobre " + fmtUsd(pos.investedUsd) + " investidos)" : "") +
+                ". Saldo novo da carteira: " +
+                (bal.sol != null ? bal.sol.toFixed(4).replace(".", ",") + " SOL" : "—") +
+                (bal.usd != null ? " (" + fmtUsd(bal.usd) + ")" : "") +
+                " · meta geral " + fmtUsd(goalUsd) + ".", res.signature);
+              setStatus("Posição em $" + pos.symbol + " encerrada" +
+                (pnlUsd != null ? " com " + (pnlUsd >= 0 ? "ganho de " : "perda de ") + fmtUsd(Math.abs(pnlUsd)) : "") +
+                ". Saldo novo: " + (bal.usd != null ? fmtUsd(bal.usd) : "atualizando") + "." +
+                (running ? " Bot segue varrendo." : ""), "running");
+            });
           }).catch(function (e) {
             var msg = (e && e.message) || String(e);
             if (e && e.code === 4001) {
@@ -1734,7 +1840,7 @@
             startBtn.disabled = true;
             startBtn.textContent = "BOT OPERANDO";
             pauseBtn.disabled = false;
-            logOp("scan", "Bot iniciado: tokens de ~30s, varredura a cada 8s, " + fmtUsd(tradeUsd) + " em SOL por operação (USDC parado é ignorado), teto " + fmtUsd(dailyCapUsd) + "/dia, meta " + fmtUsd(targetUsd) + " por posição com saída preditiva se o fluxo virar contra. Rug pull nunca é risco zero.");
+            logOp("scan", "Bot iniciado: tokens de ~30s, varredura a cada 8s, " + fmtUsd(tradeUsd) + " em SOL por operação (USDC parado é ignorado), teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, meta geral de saldo " + fmtUsd(goalUsd) + ", com saída preditiva se o fluxo virar contra. Rug pull nunca é risco zero.");
             setStatus("Bot operando sozinho com a carteira dele (" + shortAddr(activePublicKey()) +
               "), dentro dos limites. Aperte PAUSAR BOT para parar novas entradas.", "running");
             scan();
@@ -1761,7 +1867,7 @@
         startBtn.addEventListener("click", startBot);
         pauseBtn.addEventListener("click", function () { pauseBot(); });
         signBtn.addEventListener("click", buy);
-        ["tradeInput", "capInput", "targetInput"].forEach(function (id) {
+        ["tradeInput", "capInput", "targetInput", "goalInput"].forEach(function (id) {
           $(id).addEventListener("input", refreshSettings);
           $(id).addEventListener("change", refreshSettings);
         });
@@ -2089,7 +2195,7 @@
                 (state === "confirmed" ? " e confirmados na rede." : ". A confirmação demorou — confira no Solscan.") +
                 " Agora é só apertar INICIAR OPERAÇÃO.", signature);
               setStatus("Depósito na carteira do bot concluído. Aperte INICIAR OPERAÇÃO quando quiser.", "");
-              return loadBalance().catch(function () {});
+              return refreshBalanceNow(null);
             });
           }).catch(function (e) {
             setStatus(e && e.code === 4001 ? "Depósito recusado na Phantom. Nada foi enviado." :
@@ -2152,7 +2258,7 @@
                 solText(amountSol) + " enviados da carteira do bot para " + shortAddr(dest) +
                 (state === "confirmed" ? ", confirmado na rede." : ". A confirmação demorou — confira no Solscan."), signature);
               setStatus("Saque concluído para sua Phantom.", "");
-              return loadBalance().catch(function () {});
+              return refreshBalanceNow(null);
             });
           }).catch(function (e) {
             setStatus("Saque não concluído: " + ((e && e.message) || e), "error");
@@ -2169,6 +2275,7 @@
             if (savedLimits.trade > 0) $("tradeInput").value = savedLimits.trade;
             if (savedLimits.cap > 0) $("capInput").value = savedLimits.cap;
             if (savedLimits.target > 0) $("targetInput").value = savedLimits.target;
+            if (savedLimits.goal > 0) $("goalInput").value = savedLimits.goal;
           }
         } catch (e) {}
         provider = getProvider();
@@ -2176,9 +2283,13 @@
         if (readVault()) setStatus("Cofre encontrado neste aparelho. Digite sua senha para desbloquear a carteira do bot.", "");
         refreshSettings();
         setInterval(monitorPositions, MONITOR_EVERY_MS);
+        var balanceTick = 0;
         setInterval(function () {
+          balanceTick++;
+          /* Operando: saldo relido a cada 5s. Parado: a cada 20s. */
+          if (!running && balanceTick % 4 !== 0) return;
           if (botKeypair && !backupPending && !signing && !transferring) loadBalance().catch(function () {});
-        }, 20000);
+        }, 5000);
         loadSolPrice().then(function () { refreshSettings(); });
         if (provider) {
           connect(true).then(function () { renderBotWallet(); }).catch(function () {});
