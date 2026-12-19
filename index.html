@@ -543,7 +543,7 @@ img,svg,canvas,video{max-width:100%}
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · Pump.fun recém-nascido · caiu 1 centavo sai · inicia desde US$ 0,01 · 3 agentes · cofre</div>
+          <div class="version-badge">Versão 19/12 · Pump.fun recém-nascido · caiu 30 centavos sai · realiza no pico · inicia desde US$ 0,01 · 3 agentes · cofre</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -914,7 +914,7 @@ img,svg,canvas,video{max-width:100%}
           try { localStorage.setItem(POSITIONS_KEY, JSON.stringify(positions.map(function (p) {
             return { mint: p.mint, symbol: p.symbol, investedUsd: p.investedUsd, rawAmount: p.rawAmount,
               decimals: p.decimals, entryPriceUsd: p.entryPriceUsd, openedAt: p.openedAt,
-              entryLiquidity: p.entryLiquidity, signature: p.signature, wallet: p.wallet };
+              entryLiquidity: p.entryLiquidity, peakValueUsd: p.peakValueUsd, signature: p.signature, wallet: p.wallet };
           }))); } catch (e) {}
         }
         function restorePositions() {
@@ -922,7 +922,7 @@ img,svg,canvas,video{max-width:100%}
             var saved = JSON.parse(localStorage.getItem(POSITIONS_KEY) || "[]");
             if (Array.isArray(saved)) positions = saved.filter(function (p) { return p && p.mint && p.rawAmount; }).map(function (p) {
               p.currentValueUsd = null; p.pnlPct = null; p.sellCooldownUntil = 0; p.rugWarned = false;
-              p.peakLiquidity = p.entryLiquidity || 0; p.lastFlow = null; p.lastPriceUsd = null;
+              p.peakLiquidity = p.entryLiquidity || 0; p.peakValueUsd = p.peakValueUsd != null ? p.peakValueUsd : (p.investedUsd || null); p.lastFlow = null; p.lastPriceUsd = null;
               p.priceTrail = []; p.deteriorationStreak = 0; p.exitSignals = []; p.urgentExit = false;
               return p;
             });
@@ -1830,19 +1830,28 @@ img,svg,canvas,video{max-width:100%}
                 ranked.length + " passaram no anti-rug" +
                 (ranked.length ? " (maior potencial " + ranked[0].score + "/100: $" + ranked[0].symbol +
                   (ranked[0].reasons.length ? " — " + ranked[0].reasons.join(", ") : "") + ")" : "") + ".");
+              /* Explosão na hora (Joe, 19/12): além do potencial 70, exige
+                 componente de aceleração >= 35% do máximo e fluxo comprador
+                 >= 40% — token sem volume acelerando não entra, mesmo com
+                 score alto vindo de outros componentes. Limiares baixos o
+                 bastante para não travar tudo (accel 0,35 = 8,75/25). */
+              var MIN_ACCEL_RATIO = 0.35, MIN_FLOW_RATIO = 0.40;
               var eligible = ranked.filter(function (e) {
                 if (positions.some(function (pos) { return pos.mint === e.mint; })) return false;
                 if (buyCooldown[e.mint] && buyCooldown[e.mint] > Date.now()) return false;
                 return true;
               });
-              if (eligible.length && eligible[0].score >= MIN_POTENTIAL && !(pendingConfirm && pendingConfirm.mint === eligible[0].mint && eligible[0].liquidity >= pendingConfirm.liquidity * 0.9)) {
-                pendingConfirm = { mint: eligible[0].mint, liquidity: eligible[0].liquidity, at: Date.now() };
-                showOpportunity(eligible[0]);
-                logOp("scan", "Candidato $" + eligible[0].symbol + " forte (potencial " + eligible[0].score + "/100, liquidez " + fmtUsd(eligible[0].liquidity) + ") — confirmando na próxima varredura (8s) antes de entrar, p/ não comprar leitura única.");
-                setStatus("Candidato forte $" + eligible[0].symbol + " — confirmando em 8s antes de entrar.", "running");
-              } else if (eligible.length && eligible[0].score >= MIN_POTENTIAL) {
+              var explosionReady = eligible.filter(function (e) {
+                return e.score >= MIN_POTENTIAL && e.parts && e.parts.accel >= MIN_ACCEL_RATIO && e.parts.flow >= MIN_FLOW_RATIO;
+              });
+              if (explosionReady.length && !(pendingConfirm && pendingConfirm.mint === explosionReady[0].mint && explosionReady[0].liquidity >= pendingConfirm.liquidity * 0.9)) {
+                pendingConfirm = { mint: explosionReady[0].mint, liquidity: explosionReady[0].liquidity, at: Date.now() };
+                showOpportunity(explosionReady[0]);
+                logOp("scan", "Candidato $" + explosionReady[0].symbol + " forte (potencial " + explosionReady[0].score + "/100, liquidez " + fmtUsd(explosionReady[0].liquidity) + ") — confirmando na próxima varredura (8s) antes de entrar, p/ não comprar leitura única.");
+                setStatus("Candidato forte $" + explosionReady[0].symbol + " — confirmando em 8s antes de entrar.", "running");
+              } else if (explosionReady.length) {
                 pendingConfirm = null;
-                showOpportunity(eligible[0]);
+                showOpportunity(explosionReady[0]);
                 if (spentUsd + nextTradeUsd() > dailyCapUsd) {
                   pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas (meta ou saída antecipada).");
                   return;
@@ -1851,7 +1860,7 @@ img,svg,canvas,video{max-width:100%}
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta (caiu 1 centavo sai na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo Pump.fun — próxima varredura em 8s." : (eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (8s)." : "Nenhum recém-nascido da Pump.fun passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 8s."), "running");
+                setStatus(positions.length ? "Monitorando posição aberta (caiu 30 centavos sai · realiza no pico na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo Pump.fun — próxima varredura em 8s." : (eligible.length && eligible[0].score >= MIN_POTENTIAL ? "Melhor potencial agora " + eligible[0].score + "/100, mas sem aceleração/fluxo de explosão na hora — não entra, continua varrendo (8s)." : eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (8s)." : "Nenhum recém-nascido da Pump.fun passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 8s."), "running");
               }
             });
           }).catch(function (e) {
@@ -2013,11 +2022,15 @@ img,svg,canvas,video{max-width:100%}
             sub.className = "pos-sub";
             sub.textContent = "Investido " + fmtUsd(pos.investedUsd) +
               (pos.currentValueUsd != null ? " · valor atual ~" + fmtUsd(pos.currentValueUsd) + " (estimativa de tela, não é saldo; só vale o SOL creditado na venda confirmada)" : " · lendo preço…") +
-              " · linha de saída " + fmtUsd(centavoExitLine(pos)) + " (investido − US$ 0,01: caiu um centavo, sai na hora)" +
+              " · pico ~" + fmtUsd(pos.peakValueUsd != null ? pos.peakValueUsd : pos.investedUsd) +
+              " · linha de saída por queda " + fmtUsd(dropExitLine(pos)) + " (investido − US$ 0,30)" +
+              (pos.peakValueUsd != null && pos.peakValueUsd > pos.investedUsd
+                ? " · linha de realização " + fmtUsd(realizeLine(pos)) + " (pico − US$ 0,30: caiu 30 centavos do pico, realiza a explosão)"
+                : "") +
               " · meta " + fmtUsd(targetUsd) +
               (pos.exitSignals && pos.exitSignals.length
                 ? " · ⚠ deterioração: " + pos.exitSignals.join(" + ")
-                : " · fluxo ok, regra do centavo + saída antecipada armadas");
+                : " · fluxo ok, regra dos 30 centavos (queda e pico) + saída antecipada armadas");
             left.appendChild(name);
             left.appendChild(sub);
             var pnl = document.createElement("div");
@@ -2113,7 +2126,7 @@ img,svg,canvas,video{max-width:100%}
               mint: mint, symbol: symbol, investedUsd: amountUsd,
               rawAmount: rawAmount, decimals: decimals,
               entryPriceUsd: uiAmount > 0 ? amountUsd / uiAmount : oppPrice,
-              currentValueUsd: null, pnlPct: null, sellCooldownUntil: 0,
+              currentValueUsd: null, pnlPct: null, sellCooldownUntil: 0, peakValueUsd: amountUsd,
               entryLiquidity: entryLiquidity, rugWarned: false,
               openedAt: Date.now(), peakLiquidity: entryLiquidity || 0,
               lastFlow: null, lastPriceUsd: null, priceTrail: [],
@@ -2123,7 +2136,7 @@ img,svg,canvas,video{max-width:100%}
             });
             renderPositions(); savePositions(); recordBuy(positions[positions.length - 1]);
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
-              " de $" + symbol + " (Pump.fun recém-nascido). Posição aberta — caiu 1 centavo (abaixo de " + fmtUsd(amountUsd - CENTAVO_EXIT_USD) + ") sai na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada por fluxo como camada extra.", signature);
+              " de $" + symbol + " (Pump.fun recém-nascido). Posição aberta — caiu 30 centavos abaixo do investido (abaixo de " + fmtUsd(amountUsd - DROP_EXIT_USD) + ") sai na hora; se explodir e cair 30 centavos do pico, realiza na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada por fluxo como camada extra.", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
               fmtUsd(amountUsd) + " de $" + symbol + (walletMode === "auto" ? " assinado pela carteira dedicada do bot" : " assinado na sua Phantom") +
               (res.state === "confirmed" ? " e confirmado na rede." : ". A confirmação demorou — confira no Solscan.") +
@@ -2187,7 +2200,7 @@ img,svg,canvas,video{max-width:100%}
             return fetchJson(quoteUrl);
           }).then(function (quote) {
             var impact = parseFloat(quote.priceImpactPct || "0");
-            if (isFinite(impact) && impact > (pos.urgentExit ? 25 : 10)) {
+            if (isFinite(impact) && impact > (pos.urgentExit ? 50 : 10)) { /* urgente: sair com impacto alto é melhor que ficar preso até zerar */
               throw new Error("Impacto de preço da venda alto demais (" + impact.toFixed(2).replace(".", ",") + "%). Venda adiada; sigo monitorando.");
             }
             return buildSwapTx(quote);
@@ -2244,7 +2257,7 @@ img,svg,canvas,video{max-width:100%}
               msg = "Assinatura de venda recusada na Phantom. Nada foi vendido; tento de novo em 5 minutos se continuar no gatilho.";
               pos.sellCooldownUntil = Date.now() + 300000;
             } else {
-              pos.sellCooldownUntil = Date.now() + 30000; /* tenta de novo em 30s */
+              pos.sellCooldownUntil = Date.now() + 10000; /* tenta de novo em 10s: porta de perda fechada, sem esperar 30s caindo */
             }
             logOp("error", "Venda NÃO confirmada — posição mantida ($" + pos.symbol + "): " + msg + " Nova tentativa automática.");
             if (false) logOp("error", "Venda não executada ($" + pos.symbol + "): " + msg);
@@ -2354,17 +2367,25 @@ img,svg,canvas,video{max-width:100%}
           return { signals: signals, emergency: false, strong: strong };
         }
 
-        /* Regra do Joe (19/12), PRIORITÁRIA: caiu um centavo, pula fora na
-           hora — antes de perder uma oportunidade maior. Se o valor
-           estimado da posição cair US$ 0,01 ou mais abaixo do investido,
-           vende imediatamente, sem esperar confirmação de sinais. Saída
-           antecipada por fluxo e meta da posição seguem como camadas
-           adicionais; a regra do centavo dispara primeiro. */
-        var CENTAVO_EXIT_USD = 0.01;
-        function centavoExitLine(pos) { return (pos.investedUsd || 0) - CENTAVO_EXIT_USD; }
-        function centavoExitHit(pos) {
-          if (pos.currentValueUsd == null || !(pos.investedUsd > 0)) return false;
-          return (pos.investedUsd - pos.currentValueUsd) >= CENTAVO_EXIT_USD - 1e-9;
+        /* Regra do Joe (19/12), PRIORITÁRIA — 30 centavos, duas portas:
+           1) QUEDA: valor estimado caiu US$ 0,30 ou mais abaixo do
+              investido -> vende na hora, sem esperar sinais.
+           2) REALIZAÇÃO DA EXPLOSÃO: acompanha o pico de valor; se depois
+              de subir cair US$ 0,30 ou mais abaixo do pico -> vende na
+              hora realizando o ganho, antes de devolver a explosão.
+           As duas disparam antes da meta US$ 500, do Guardião e da saída
+           antecipada por fluxo, que seguem como camadas adicionais. */
+        var DROP_EXIT_USD = 0.30;
+        function dropExitLine(pos) { return (pos.investedUsd || 0) - DROP_EXIT_USD; }
+        function realizeLine(pos) { return (pos.peakValueUsd || pos.investedUsd || 0) - DROP_EXIT_USD; }
+        /* Retorna "queda", "pico" ou null. Pico só realiza se já subiu
+           acima do investido (senão é a própria regra de queda). */
+        function dropExitHit(pos) {
+          if (pos.currentValueUsd == null || !(pos.investedUsd > 0)) return null;
+          if ((pos.investedUsd - pos.currentValueUsd) >= DROP_EXIT_USD - 1e-9) return "queda";
+          if (pos.peakValueUsd != null && pos.peakValueUsd > pos.investedUsd &&
+              (pos.peakValueUsd - pos.currentValueUsd) >= DROP_EXIT_USD - 1e-9) return "pico";
+          return null;
         }
 
         function monitorPositions() {
@@ -2388,6 +2409,7 @@ img,svg,canvas,video{max-width:100%}
               pos.pnlPct = (t.usdPrice / pos.entryPriceUsd - 1) * 100;
               pos.liquidity = t.liquidity || 0;
               pos.peakLiquidity = Math.max(pos.peakLiquidity || 0, pos.liquidity);
+              pos.peakValueUsd = Math.max(pos.peakValueUsd != null ? pos.peakValueUsd : pos.investedUsd, pos.currentValueUsd);
 
               var snap = flowSnapshot(t);
               var verdict = predictiveExitSignals(pos, snap);
@@ -2415,11 +2437,17 @@ img,svg,canvas,video{max-width:100%}
               pos.lastPriceUsd = snap.price;
 
               if (pos.sellCooldownUntil > now || exitNow) return;
-              if (centavoExitHit(pos)) {
-                /* prioridade máxima: caiu 1 centavo, sai na hora */
-                exitNow = { pos: pos, reason: "Queda de 1 centavo: posição vale ~" + fmtUsd(pos.currentValueUsd) +
-                  ", investido " + fmtUsd(pos.investedUsd) + " (linha de saída " + fmtUsd(centavoExitLine(pos)) +
+              var dropHit = dropExitHit(pos);
+              if (dropHit === "queda") {
+                /* prioridade máxima: caiu 30 centavos, sai na hora */
+                exitNow = { pos: pos, reason: "Queda de 30 centavos: posição vale ~" + fmtUsd(pos.currentValueUsd) +
+                  ", investido " + fmtUsd(pos.investedUsd) + " (linha de saída " + fmtUsd(dropExitLine(pos)) +
                   ") — pulando fora na hora, antes de perder uma oportunidade maior", urgent: true };
+              } else if (dropHit === "pico") {
+                /* prioridade máxima: explodiu e caiu 30 centavos do pico, realiza */
+                exitNow = { pos: pos, reason: "Realização da explosão: posição vale ~" + fmtUsd(pos.currentValueUsd) +
+                  ", pico ~" + fmtUsd(pos.peakValueUsd) + " (linha de realização " + fmtUsd(realizeLine(pos)) +
+                  ", investido " + fmtUsd(pos.investedUsd) + ") — caiu 30 centavos do pico, realizando o ganho na hora", urgent: true };
               } else if (pos.currentValueUsd >= targetUsd) {
                 exitNow = { pos: pos, reason: "Meta atingida: posição vale " + fmtUsd(pos.currentValueUsd), urgent: false };
               } else if (guardianRisk.length) {
@@ -2477,7 +2505,7 @@ img,svg,canvas,video{max-width:100%}
           startBtn.disabled = true;
           startBtn.textContent = "BOT OPERANDO";
           pauseBtn.disabled = false;
-          logOp("scan", "Estratégia: só recém-nascidos da Pump.fun, entrada confirmada em 2 varreduras, liquidez mínima US$ 10 mil, liq/FDV ≥60% e caiu 1 centavo sai na hora. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
+          logOp("scan", "Estratégia: só recém-nascidos da Pump.fun, entrada confirmada em 2 varreduras, liquidez mínima US$ 10 mil, liq/FDV ≥60%, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
           setStatus("Bot operando e varrendo agora com " + fmtUsd(tradeUsd) + " por operação (" + shortAddr(activePublicKey()) + ").", "running");
           scan();
           if (scanTimer) clearInterval(scanTimer);
@@ -3040,7 +3068,7 @@ dash.innerHTML=
 '<div id="chartHead" style="font-weight:800;margin-bottom:6px">Varrendo tokens recém-nascidos…</div><canvas id="chartCanvas" width="900" height="260"></canvas><div id="chartEmpty">Sem posição/oportunidade com preço real ainda.<br>O gráfico nasce dos preços reais lidos na varredura — nada inventado.</div></section>'+
 '<section class="dcard"><div class="cardHead"><h3>🤖 Controle do Bot</h3></div><div class="botState"><b id="botStateTxt">● Bot Parado</b><span id="botStateSub">desbloqueie e inicie a operação</span></div>'+
 '<button class="ctrlBtn" id="ctrlStart">▶ Iniciar Bot</button><button class="ctrlBtn" id="ctrlPause">⏸ Pausar Bot</button><button class="ctrlBtn" id="ctrlOff">⏹ Desligar Bot</button>'+
-'<div class="strat"><b style="color:#fff">⚙ Estratégia Atual</b><br>Scan Pump.fun recém-nascido (10–90s)<br>Alto potencial · anti-rug · caiu 1 centavo sai<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
+'<div class="strat"><b style="color:#fff">⚙ Estratégia Atual</b><br>Scan Pump.fun recém-nascido (10–90s)<br>Alto potencial · anti-rug · caiu 30 centavos sai · realiza no pico<br>Saída por posição: US$ 500 · Meta: US$ 45 mi</div></section></div>'+
 '<div class="agentGrid">'+
 '<section class="agentCard"><b>🛡 Guardião Anti-Rug</b><div class="agentState" id="agentRugState">● vigiando</div><div class="agentLast" id="agentRugLast">dev, holders, mint/freeze e liquidez</div></section>'+
 '<section class="agentCard"><b>🌊 Leitor de Fluxo</b><div class="agentState" id="agentFlowState">● vigiando</div><div class="agentLast" id="agentFlowLast">fluxo comprador/vendedor p/ saída antecipada</div></section>'+
@@ -3048,7 +3076,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · Pump.fun recém-nascido · caiu 1 centavo sai · inicia desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · Pump.fun recém-nascido · caiu 30 centavos sai · realiza no pico · inicia desde US$ 0,01 · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
