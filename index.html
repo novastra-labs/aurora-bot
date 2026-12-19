@@ -333,6 +333,9 @@
         .loop-steps::after, .loop-step .ico, .show-status span { transition: none; }
       }
       [hidden] { display: none !important; }
+      .version-badge { display:inline-block; margin-top:8px; padding:5px 11px; border:1px solid var(--line); border-radius:999px; font-size:12.5px; font-weight:800; color:var(--emerald); background:var(--card-2); }
+      .import-hint { margin-top:8px; font-size:13.5px; color:var(--muted); min-height:18px; }
+      .import-hint.ok { color:var(--emerald); font-weight:800; }
     </style>
   </head>
   <body>
@@ -341,6 +344,7 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Carteira do bot · Solana · operação automática</div>
+          <div class="version-badge">Versão 19/12 · tokens novos 30s · meta US$ 500 · Operações ao vivo</div>
         </div>
       </header>
 
@@ -367,7 +371,7 @@
           </svg>
           <div class="scan-rows">
             <div class="scan-row"><span>Liquidez</span><span class="scan-track"><span class="scan-fill f1"></span></span></div>
-            <div class="scan-row"><span>Volume (1h)</span><span class="scan-track"><span class="scan-fill f2"></span></span></div>
+            <div class="scan-row"><span>Volume (5 min)</span><span class="scan-track"><span class="scan-fill f2"></span></span></div>
             <div class="scan-row"><span>Fluxo de compras</span><span class="scan-track"><span class="scan-fill f3"></span></span></div>
           </div>
         </div>
@@ -436,7 +440,8 @@
             <label for="importKeyInput"><b>Já tem a carteira do bot?</b> Importe a chave privada dela para operar de novo
               nesta sessão (base58 ou lista JSON — nunca frase secreta, nunca a chave da carteira principal).
               Ela fica só na memória desta página.</label>
-            <input class="key-input" id="importKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Chave privada da carteira do bot" />
+            <input class="key-input" id="importKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave privada — reconhecimento imediato" />
+            <div class="import-hint" id="importHint">Ao colar a chave, a carteira é reconhecida na hora, sem precisar clicar.</div>
             <div class="btn-row">
               <button class="small-btn primary" id="importKeyBtn" type="button">Importar carteira do bot</button>
             </div>
@@ -469,6 +474,9 @@
         <div id="botReady" hidden>
           <div class="balance" id="balanceUsd">US$ —</div>
           <div class="addr" id="balanceSol">Lendo saldo…</div>
+          <div class="btn-row" style="margin:12px 0 4px"><button class="small-btn" id="toggleDepositBtn" type="button">Depositar / mostrar QR Code</button></div>
+          <details id="depositBox">
+            <summary style="font-weight:800;cursor:pointer;padding:8px 2px">Depósito e QR Code</summary>
           <div class="qr-wrap">
             <div id="qrBox" role="img" aria-label="QR code do endereço de depósito da carteira do bot"></div>
             <div class="addr-box">
@@ -487,7 +495,8 @@
             <button class="small-btn" id="connectPhantomBtn" type="button">Conectar Phantom (só depósito/saque)</button>
           </div>
           <p class="deposit-note">Deposite só o valor que você aceita arriscar, deixando uma folga para as taxas da rede.
-            O saldo acima atualiza sozinho.</p>
+            O saldo acima atualiza sozinho. O bot compra só com SOL — USDC parado na carteira é ignorado.</p>
+          </details>
           <div id="saveVaultWrap" hidden>
             <label class="field-label" for="saveVaultPasswordInput">Salvar esta carteira no cofre deste aparelho</label>
             <input class="key-input" id="saveVaultPasswordInput" type="password" autocomplete="new-password" placeholder="Crie uma senha (mínimo 8 caracteres)" />
@@ -520,8 +529,8 @@
             <div class="input-row"><span class="prefix">US$</span><input id="capInput" type="number" inputmode="decimal" min="1" step="5" value="100" /></div>
           </div>
           <div class="field" id="targetField">
-            <label for="targetInput">meta de parada</label>
-            <div class="input-row"><span class="prefix">US$</span><input id="targetInput" type="number" inputmode="decimal" min="1" step="10" value="200" /></div>
+            <label for="targetInput">sair quando a posição valer</label>
+            <div class="input-row"><span class="prefix">US$</span><input id="targetInput" type="number" inputmode="decimal" min="1" step="10" value="500" /></div>
           </div>
         </div>
         <div class="warn-line" id="valuesWarn" role="alert"></div>
@@ -555,8 +564,8 @@
           <div class="stat"><b id="oppLiq">—</b><span>Liquidez</span></div>
           <div class="stat"><b id="oppVol">—</b><span>Volume (1h)</span></div>
           <div class="stat"><b id="oppAge">—</b><span>Idade do par</span></div>
-          <div class="stat"><b id="oppFlow">—</b><span>Compras / vendas (1h)</span></div>
-          <div class="stat"><b id="oppChange">—</b><span>Variação (1h)</span></div>
+          <div class="stat"><b id="oppFlow">—</b><span>Compras / vendas (5 min)</span></div>
+          <div class="stat"><b id="oppChange">—</b><span>Variação (5 min)</span></div>
           <div class="stat"><b id="oppPrice">—</b><span>Preço</span></div>
         </div>
         <button id="signBtn" type="button">ASSINAR COMPRA DE US$ 5 AGORA</button>
@@ -567,7 +576,7 @@
       </section>
 
       <section class="card" id="positions" aria-label="Posições abertas">
-        <div class="label">Posições abertas · venda automática no take profit (+30%) ou stop (−20%)</div>
+        <div class="label">Posições abertas · saída só quando a posição atingir a meta (padrão US$ 500), sem stop automático</div>
         <div id="positionsList"></div>
       </section>
 
@@ -608,7 +617,7 @@
       <p class="fine">
         <b>Como funciona:</b> a carteira do bot é criada no seu navegador e opera sozinha com o saldo que você
         depositar — compra e venda assinadas localmente, dentro do valor por operação, do teto diário, da meta
-        e do take profit (+30%) / stop (−20%). A Phantom só deposita e recebe o saque; nenhuma chave dela é pedida.
+        e da saída só ao atingir a meta da posição. A Phantom só deposita e recebe o saque; nenhuma chave dela é pedida.
         Cada usuário tem o próprio cofre, a própria carteira, o próprio depósito e os próprios limites no
         próprio aparelho — nada é compartilhado entre quem usa esta página, e senha e chave nunca saem do
         navegador. Guardar a chave offline é obrigatório: esquecer a senha ou limpar o navegador sem o
@@ -623,11 +632,11 @@
 
         var tradeUsd = 5;
         var dailyCapUsd = 100;
-        var targetUsd = 200;
-        var SCAN_EVERY_MS = 20000;
-        var MONITOR_EVERY_MS = 20000;
-        var TAKE_PROFIT_PCT = 30;
-        var STOP_LOSS_PCT = -20;
+        var targetUsd = 500; /* sair só quando a posição valer isto (US$ 5 -> US$ 500 = 100x) */
+        var SCAN_EVERY_MS = 8000; /* janela de ~30s exige varredura rápida */
+        var MONITOR_EVERY_MS = 5000;
+        /* Sem take profit percentual nem stop-loss: a saída é só pelo valor
+           absoluto da posição atingir a meta (targetUsd, padrão US$ 500). */
         var SOL_MINT = "So11111111111111111111111111111111111111112";
         var EXCLUDED = {};
         [
@@ -670,7 +679,7 @@
         var overwriteArmed = false;
         var deleteVaultArmed = false;
         var VAULT_KEY = "auroraBotVaultV1";
-        var LIMITS_KEY = "auroraBotLimitsV1";
+        var LIMITS_KEY = "auroraBotLimitsV2"; /* v2: meta de saída US$ 500 */
 
         var $ = function (id) { return document.getElementById(id); };
         var statusBox = $("status"), statusText = $("statusText");
@@ -851,7 +860,7 @@
           if (!(t > 0)) warn = "Informe um valor por operação maior que zero.";
           else if (!(c > 0)) warn = "Informe um teto por dia maior que zero.";
           else if (c < t) warn = "O teto por dia precisa ser pelo menos o valor por operação (" + fmtShortUsd(t) + ").";
-          else if (!(g > 0)) warn = "Informe uma meta de parada maior que zero.";
+          else if (!(g > 0)) warn = "Informe o valor de saída da posição maior que zero.";
           var valid = !warn;
           if (valid) {
             tradeUsd = t; dailyCapUsd = c; targetUsd = g;
@@ -890,6 +899,7 @@
             balanceSol.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) +
             " SOL · carteira do bot " + shortAddr(activePublicKey());
           refreshSettings();
+          updateDepositVisibility();
         }
 
 
@@ -958,6 +968,16 @@
           return a;
         }
 
+        var depositForcedOpen = false;
+        function updateDepositVisibility() {
+          var box = $("depositBox"), btn = $("toggleDepositBtn");
+          if (!box) return;
+          var enough = botKeypair && !backupPending && balanceSol != null && solPriceUsd &&
+            balanceSol * solPriceUsd >= tradeUsd + 1;
+          /* Logado e com saldo: QR/depósito somem da tela. Sem saldo: aparecem. */
+          box.open = depositForcedOpen || !enough;
+          if (btn) btn.textContent = box.open ? "Ocultar depósito / QR Code" : "Depositar / mostrar QR Code";
+        }
         function renderQr(address) {
           if (qrForAddress === address) return;
           qrForAddress = address;
@@ -991,6 +1011,7 @@
             renderQr(addr);
             $("saveVaultWrap").hidden = !!(vault && vault.publicKey === addr);
           }
+          updateDepositVisibility();
           var line = $("phantomLine");
           if (line) {
             line.textContent = publicKey
@@ -1071,146 +1092,127 @@
 
         /* ---------- Varredura DexScreener ---------- */
 
-        function candidateMints() {
-          var urls = [
-            "https://api.dexscreener.com/token-profiles/latest/v1",
-            "https://api.dexscreener.com/token-boosts/top/v1",
-            "https://api.dexscreener.com/token-boosts/latest/v1"
-          ];
-          return Promise.all(urls.map(function (u) {
-            return fetchJson(u).catch(function () { return []; });
-          })).then(function (lists) {
-            var seen = {}, out = [];
-            lists.forEach(function (list) {
-              (list || []).forEach(function (item) {
-                if (item.chainId !== "solana" || !item.tokenAddress) return;
-                if (EXCLUDED[item.tokenAddress] || seen[item.tokenAddress]) return;
-                seen[item.tokenAddress] = true;
-                out.push(item.tokenAddress);
-              });
-            });
-            return out.slice(0, 30);
-          });
+        /* Tokens recém-criados (~30s) via Jupiter Tokens API (recent), que traz
+           auditoria anti-rug: mint/freeze authority, % do dev, top holders.
+           ATENÇÃO: nenhum filtro garante rug pull zero — token de 30s é o
+           segmento mais arriscado que existe; os filtros só reduzem o risco. */
+        function tokenAgeMs(t, now) {
+          var ts = Date.parse((t.firstPool && t.firstPool.createdAt) || t.createdAt || "");
+          return isFinite(ts) ? now - ts : null;
         }
-
-        function scorePair(p, ageMs) {
-          var liq = p.liquidity.usd;
-          var volH1 = (p.volume && p.volume.h1) || 0;
-          var tx = (p.txns && p.txns.h1) || { buys: 0, sells: 0 };
-          var ratio = (tx.buys + tx.sells) > 0 ? tx.buys / (tx.buys + tx.sells) : 0.5;
-          var change = (p.priceChange && p.priceChange.h1) || 0;
-          var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
-
-          var sLiq = clamp((Math.log10(liq) - 4.5) / 1.5, 0, 1) * 30;
-          var sVol = clamp((Math.log10(Math.max(volH1, 1)) - 4) / 1.7, 0, 1) * 25;
-          var sFlow = clamp((ratio - 0.5) * 2, 0, 1) * 20;
-          var hours = ageMs / 3600000;
-          var sAge = hours < 1 ? 6 : hours <= 24 ? 15 : hours <= 72 ? 12 : 8;
-          var sMom = change >= 0 && change <= 30 ? 10 : change > 30 && change <= 80 ? 6 : change >= -10 ? 4 : 0;
-          return Math.round(sLiq + sVol + sFlow + sAge + sMom);
-        }
-
-        function passesFilters(p, ageMs) {
-          var liq = p.liquidity && p.liquidity.usd;
-          var volH1 = (p.volume && p.volume.h1) || 0;
-          var tx = (p.txns && p.txns.h1) || { buys: 0, sells: 0 };
-          var change = (p.priceChange && p.priceChange.h1) || 0;
-          if (!liq || liq < 10000) return false;                    // liquidez mínima
-          if (volH1 < 5000) return false;                          // volume real na última hora
-          if (ageMs < 10 * 60000) return false;                     // par novo demais
-          if (ageMs > 7 * 24 * 3600000) return false;               // fora da janela de memecoin
-          if (tx.buys + tx.sells < 20) return false;                // movimento de verdade
-          if (tx.buys <= tx.sells) return false;                    // mais compra que venda
-          if (change < -20 || change > 80) return false;            // nem queda livre, nem topo de pump
+        function passesNewTokenFilters(t, ageMs) {
+          if (ageMs == null || ageMs < 20000 || ageMs > 90000) return false; /* janela ~30s */
+          if (!t.id || EXCLUDED[t.id]) return false;
+          var audit = t.audit || {};
+          if (audit.mintAuthorityDisabled !== true) return false;   /* dev não pode mintar mais */
+          if (audit.freezeAuthorityDisabled !== true) return false; /* dev não pode congelar carteiras */
+          if (audit.devBalancePercentage != null && audit.devBalancePercentage > 15) return false;
+          if (audit.topHoldersPercentage != null && audit.topHoldersPercentage > 55) return false;
+          var liq = t.liquidity || 0;
+          if (liq < 2000) return false;                             /* liquidez mínima presente */
+          if ((t.holderCount || 0) < 8) return false;
+          var fdv = t.fdv || t.mcap || 0;
+          if (!fdv || fdv > 150000) return false;                   /* já explodiu: fora */
+          var st = t.stats5m || {};
+          var buys = st.numBuys || 0, sells = st.numSells || 0;
+          if (buys < 8 || buys <= sells) return false;              /* fluxo real, mais compra que venda */
+          if ((st.numTraders || 0) < 6) return false;
+          if ((st.buyVolume || 0) < 300) return false;
+          if ((st.sellVolume || 0) >= (st.buyVolume || 0)) return false;
+          var change = st.priceChange || 0;
+          if (change < -40 || change > 300) return false;           /* nem queda livre, nem topo absurdo */
+          if (!t.usdPrice || !(t.usdPrice > 0)) return false;
           return true;
+        }
+        function scoreNewToken(t, ageMs) {
+          var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+          var st = t.stats5m || {};
+          var audit = t.audit || {};
+          var sAge = clamp(1 - Math.abs(ageMs / 1000 - 30) / 60, 0, 1) * 20;
+          var sLiq = clamp((Math.log10(Math.max(t.liquidity || 1, 1)) - 3.3) / 1.2, 0, 1) * 20;
+          var ratio = (st.numBuys + st.numSells) > 0 ? st.numBuys / (st.numBuys + st.numSells) : 0.5;
+          var sFlow = clamp((ratio - 0.5) * 2, 0, 1) * 25;
+          var sVol = clamp((Math.log10(Math.max(st.buyVolume || 1, 1)) - 2.5) / 1.5, 0, 1) * 15;
+          var sDev = audit.devBalancePercentage == null ? 10 : clamp(1 - audit.devBalancePercentage / 15, 0, 1) * 20;
+          return Math.round(sAge + sLiq + sFlow + sVol + sDev);
         }
 
         function scan() {
           if (!running || scanning || signing) return Promise.resolve();
           scanning = true;
-          setStatus("Varrendo tokens reais da Solana (liquidez, volume, idade e fluxo de compras)…", "running");
-          return candidateMints().then(function (mints) {
-            if (!mints.length) throw new Error("DexScreener não retornou candidatos agora.");
-            return fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + mints.join(","));
-          }).then(function (data) {
+          setStatus("Varrendo tokens criados há ~30s (auditoria anti-rug, liquidez e fluxo)…", "running");
+          return fetchJson("https://lite-api.jup.ag/tokens/v2/recent").then(function (list) {
             if (!running) return;
             var now = Date.now();
-            var bestByToken = {};
-            (data.pairs || []).forEach(function (p) {
-              if (p.chainId !== "solana" || !p.baseToken || EXCLUDED[p.baseToken.address]) return;
-              var cur = bestByToken[p.baseToken.address];
-              var liq = (p.liquidity && p.liquidity.usd) || 0;
-              if (!cur || liq > ((cur.liquidity && cur.liquidity.usd) || 0)) bestByToken[p.baseToken.address] = p;
-            });
-            var ranked = Object.keys(bestByToken).map(function (k) { return bestByToken[k]; })
-              .filter(function (p) { return p.pairCreatedAt && passesFilters(p, now - p.pairCreatedAt); })
-              .map(function (p) { return { pair: p, score: scorePair(p, now - p.pairCreatedAt), ageMs: now - p.pairCreatedAt }; })
+            var all = Array.isArray(list) ? list : [];
+            var ranked = all
+              .map(function (t) { return { token: t, ageMs: tokenAgeMs(t, now) }; })
+              .filter(function (e) { return passesNewTokenFilters(e.token, e.ageMs); })
+              .map(function (e) {
+                var t = e.token, st = t.stats5m || {};
+                return {
+                  mint: t.id, symbol: t.symbol || "?", name: t.name || "",
+                  score: scoreNewToken(t, e.ageMs), ageMs: e.ageMs,
+                  liquidity: t.liquidity || 0,
+                  volume5m: (st.buyVolume || 0) + (st.sellVolume || 0),
+                  buys: st.numBuys || 0, sells: st.numSells || 0,
+                  change5m: st.priceChange || 0, priceUsd: t.usdPrice
+                };
+              })
               .sort(function (a, b) { return b.score - a.score; });
-
             return loadBalance().catch(function () {}).then(function () {
               if (!running) return;
-              if (spentUsd > 0 && !positions.length && balanceSol != null && solPriceUsd && balanceSol * solPriceUsd >= targetUsd) {
-                pauseBot("Meta de " + fmtUsd(targetUsd) + " atingida no saldo. Bot pausado para proteger o ganho.");
-                return;
-              }
-              logOp("scan", "Varredura concluída: " + Object.keys(bestByToken).length + " tokens analisados, " +
-                ranked.length + " passaram nos filtros" +
-                (ranked.length ? " (melhor score " + ranked[0].score + "/100: $" + (ranked[0].pair.baseToken.symbol || "?") + ")" : "") + ".");
+              logOp("scan", "Varredura (tokens ~30s): " + all.length + " recém-criados analisados, " +
+                ranked.length + " passaram no anti-rug" +
+                (ranked.length ? " (melhor score " + ranked[0].score + "/100: $" + ranked[0].symbol +
+                  ", " + Math.round(ranked[0].ageMs / 1000) + "s de idade)" : "") + ".");
               var eligible = ranked.filter(function (e) {
-                var m = e.pair.baseToken.address;
-                if (positions.some(function (pos) { return pos.mint === m; })) return false;
-                if (buyCooldown[m] && buyCooldown[m] > Date.now()) return false;
+                if (positions.some(function (pos) { return pos.mint === e.mint; })) return false;
+                if (buyCooldown[e.mint] && buyCooldown[e.mint] > Date.now()) return false;
                 return true;
               });
-              if (eligible.length && eligible[0].score >= 40) {
+              if (eligible.length && eligible[0].score >= 35) {
                 showOpportunity(eligible[0]);
                 if (spentUsd + tradeUsd > dailyCapUsd) {
-                  pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas.");
+                  pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas até a meta.");
                   return;
                 }
-                /* Operação automática: monta a compra e chama a Phantom sem outro clique. */
-                setTimeout(function () { if (running && !signing) buy(); }, 600);
+                setTimeout(function () { if (running && !signing) buy(); }, 300);
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta e varrendo novas oportunidades — próxima varredura em 20s." : "Nenhuma oportunidade passou no filtro agora. Continuando a varredura — próxima em 20s.", "running");
+                setStatus(positions.length ? "Monitorando posição aberta (saída só na meta de " + fmtUsd(targetUsd) + ") e varrendo tokens novos — próxima varredura em 8s." : "Nenhum token de ~30s passou no anti-rug agora. Continuando — próxima varredura em 8s.", "running");
               }
             });
           }).catch(function (e) {
             if (running) {
-              logOp("error", "Falha na varredura: " + e.message + " Tentando de novo em 20s.");
-              setStatus("Falha na varredura: " + e.message + " Tentando de novo em 20s.", "warn");
+              logOp("error", "Falha na varredura: " + e.message + " Tentando de novo em 8s.");
+              setStatus("Falha na varredura: " + e.message + " Tentando de novo em 8s.", "warn");
             }
           }).then(function () { scanning = false; });
         }
 
         function showOpportunity(entry) {
-          var p = entry.pair;
           currentOpp = entry;
-          var tx = (p.txns && p.txns.h1) || { buys: 0, sells: 0 };
-          var change = (p.priceChange && p.priceChange.h1) || 0;
-          $("oppSymbol").textContent = "$" + (p.baseToken.symbol || "?");
-          $("oppName").textContent = (p.baseToken.name || "") + " · " + (p.dexId || "");
+          $("oppSymbol").textContent = "$" + entry.symbol;
+          $("oppName").textContent = entry.name + " · token novo (~" + Math.round(entry.ageMs / 1000) + "s) · anti-rug ok (risco nunca é zero)";
           $("oppScore").textContent = entry.score;
-          $("oppLiq").textContent = fmtCompactUsd(p.liquidity.usd);
-          $("oppVol").textContent = fmtCompactUsd(p.volume && p.volume.h1);
-          $("oppAge").textContent = ageText(entry.ageMs);
-          $("oppFlow").textContent = tx.buys + " / " + tx.sells;
-          $("oppChange").textContent = (change > 0 ? "+" : "") + change.toFixed(1).replace(".", ",") + "%";
-          var price = parseFloat(p.priceUsd);
-          $("oppPrice").textContent = isFinite(price)
-            ? "US$ " + price.toLocaleString("pt-BR", { maximumSignificantDigits: 4 })
+          $("oppLiq").textContent = fmtCompactUsd(entry.liquidity);
+          $("oppVol").textContent = fmtCompactUsd(entry.volume5m);
+          $("oppAge").textContent = Math.round(entry.ageMs / 1000) + "s";
+          $("oppFlow").textContent = entry.buys + " / " + entry.sells;
+          $("oppChange").textContent = (entry.change5m > 0 ? "+" : "") + entry.change5m.toFixed(1).replace(".", ",") + "%";
+          $("oppPrice").textContent = isFinite(entry.priceUsd)
+            ? "US$ " + entry.priceUsd.toLocaleString("pt-BR", { maximumSignificantDigits: 4 })
             : "—";
-          $("oppDex").href = p.url || ("https://dexscreener.com/solana/" + p.pairAddress);
-          $("oppSolscan").href = "https://solscan.io/token/" + p.baseToken.address;
+          $("oppDex").href = "https://dexscreener.com/solana/" + entry.mint;
+          $("oppSolscan").href = "https://solscan.io/token/" + entry.mint;
           $("opp").className = "card show";
           refreshSettings();
-          logOp("scan", "Oportunidade encontrada: $" + (p.baseToken.symbol || "") + " (score " + entry.score +
-            "/100, liquidez " + fmtCompactUsd(p.liquidity.usd) + ", volume 1h " + fmtCompactUsd(p.volume && p.volume.h1) +
-            "). Comprando " + fmtUsd(tradeUsd) + "…");
-          setStatus("Oportunidade encontrada: $" + (p.baseToken.symbol || "") +
-            " (score " + entry.score + "/100). Comprando " + fmtUsd(tradeUsd) +
-            " com a carteira do bot…", "running");
+          logOp("scan", "Oportunidade: $" + entry.symbol + " (" + Math.round(entry.ageMs / 1000) + "s de idade, score " +
+            entry.score + "/100, liquidez " + fmtCompactUsd(entry.liquidity) + "). Comprando " + fmtUsd(tradeUsd) +
+            " em SOL — saída só quando a posição valer " + fmtUsd(targetUsd) + "…");
+          setStatus("Token novo $" + entry.symbol + " passou no anti-rug. Comprando " + fmtUsd(tradeUsd) + " com a carteira do bot…", "running");
         }
 
         /* ---------- Compra via Jupiter, assinada na Phantom ---------- */
@@ -1337,7 +1339,7 @@
             sub.className = "pos-sub";
             sub.textContent = "Entrou com " + fmtUsd(pos.investedUsd) +
               (pos.currentValueUsd != null ? " · agora vale " + fmtUsd(pos.currentValueUsd) : " · lendo preço…") +
-              " · vende no +30% ou −20%";
+              " · sai só ao atingir " + fmtUsd(targetUsd);
             left.appendChild(name);
             left.appendChild(sub);
             var pnl = document.createElement("div");
@@ -1369,9 +1371,10 @@
           signing = true;
           signBtn.disabled = true;
           signBtn.textContent = "PREPARANDO COMPRA…";
-          var mint = currentOpp.pair.baseToken.address;
-          var symbol = currentOpp.pair.baseToken.symbol || "";
-          var oppPrice = parseFloat(currentOpp.pair.priceUsd);
+          var mint = currentOpp.mint;
+          var symbol = currentOpp.symbol || "";
+          var oppPrice = currentOpp.priceUsd;
+          var entryLiquidity = currentOpp.liquidity || null;
           var preRaw = "0", preDecimals = null, quoteOutAmount = null;
 
           tokenBalance(mint).catch(function () { return { raw: "0", decimals: null }; })
@@ -1423,17 +1426,18 @@
               rawAmount: rawAmount, decimals: decimals,
               entryPriceUsd: uiAmount > 0 ? amountUsd / uiAmount : oppPrice,
               currentValueUsd: null, pnlPct: null, sellCooldownUntil: 0,
+              entryLiquidity: entryLiquidity, rugWarned: false,
               signature: signature, wallet: activePublicKey()
             });
             renderPositions();
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
-              " de $" + symbol + ". Posição aberta, venda automática no +30% ou −20%.", signature);
+              " de $" + symbol + ". Posição aberta — saída só quando valer " + fmtUsd(targetUsd) + ".", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
               fmtUsd(amountUsd) + " de $" + symbol + (walletMode === "auto" ? " assinado pela carteira dedicada do bot" : " assinado na sua Phantom") +
               (res.state === "confirmed" ? " e confirmado na rede." : ". A confirmação demorou — confira no Solscan.") +
-              " Posição monitorada: venda automática no take profit (+30%), stop (−20%) ou meta" + (walletMode === "auto" ? "." : ", sempre com sua assinatura."),
+              " Posição monitorada: saída só quando valer " + fmtUsd(targetUsd) + (walletMode === "auto" ? "." : ", sempre com sua assinatura."),
               signature);
-            setStatus("Posição aberta em $" + symbol + ". Monitorando preço a cada 20s" +
+            setStatus("Posição aberta em $" + symbol + " — agora vale ~" + fmtUsd(amountUsd) + ", meta " + fmtUsd(targetUsd) + ". Monitorando a cada 5s" +
               (running ? " e varrendo novas oportunidades." : "."), "running");
             loadBalance().catch(function () {});
             setTimeout(monitorPositions, 4000);
@@ -1532,38 +1536,40 @@
         function monitorPositions() {
           if (!positions.length || signing || monitoring || !activePublicKey()) return;
           monitoring = true;
-          var mints = positions.map(function (pos) { return pos.mint; }).join(",");
-          Promise.all([
-            fetchJson("https://api.dexscreener.com/latest/dex/tokens/" + mints).catch(function () { return { pairs: [] }; }),
-            loadBalance().catch(function () {})
-          ]).then(function (res) {
-            var best = {};
-            (res[0].pairs || []).forEach(function (pr) {
-              if (pr.chainId !== "solana" || !pr.baseToken) return;
-              var cur = best[pr.baseToken.address];
-              var liq = (pr.liquidity && pr.liquidity.usd) || 0;
-              if (!cur || liq > ((cur.liquidity && cur.liquidity.usd) || 0)) best[pr.baseToken.address] = pr;
-            });
-            var totalValue = 0;
-            positions.forEach(function (pos) {
-              var pr = best[pos.mint];
-              var price = pr ? parseFloat(pr.priceUsd) : NaN;
-              if (isFinite(price) && pos.entryPriceUsd > 0) {
+          Promise.all(positions.map(function (pos) {
+            return fetchJson("https://lite-api.jup.ag/tokens/v2/search?query=" + pos.mint)
+              .then(function (list) {
+                var t = (Array.isArray(list) ? list : []).filter(function (x) { return x.id === pos.mint; })[0];
+                return { pos: pos, token: t || null };
+              }).catch(function () { return { pos: pos, token: null }; });
+          }).concat([loadBalance().catch(function () {})])).then(function (results) {
+            results.forEach(function (r) {
+              if (!r || !r.pos) return;
+              var pos = r.pos, t = r.token;
+              if (t && t.usdPrice > 0 && pos.entryPriceUsd > 0) {
                 var ui = Number(pos.rawAmount) / Math.pow(10, pos.decimals);
-                pos.currentValueUsd = ui * price;
-                pos.pnlPct = (price / pos.entryPriceUsd - 1) * 100;
-                totalValue += pos.currentValueUsd;
+                pos.currentValueUsd = ui * t.usdPrice;
+                pos.pnlPct = (t.usdPrice / pos.entryPriceUsd - 1) * 100;
+                pos.liquidity = t.liquidity || 0;
+                /* Rug pull / liquidez sumindo: registra no log ao vivo (sem stop automático). */
+                if (!pos.rugWarned && (pos.liquidity < 500 ||
+                    (pos.entryLiquidity && pos.liquidity < pos.entryLiquidity * 0.2))) {
+                  pos.rugWarned = true;
+                  logOp("error", "ALERTA $" + pos.symbol + ": liquidez caiu para " + fmtCompactUsd(pos.liquidity) +
+                    " (entrada: " + fmtCompactUsd(pos.entryLiquidity) + ") — possível rug pull. Posição vale ~" +
+                    fmtUsd(pos.currentValueUsd) + "; sem stop automático, a saída segue só na meta de " + fmtUsd(targetUsd) + ".");
+                }
               }
             });
             renderPositions();
-            var walletValue = (balanceSol != null && solPriceUsd ? balanceSol * solPriceUsd : 0) + totalValue;
             var now = Date.now();
             for (var i = 0; i < positions.length; i++) {
               var pos = positions[i];
-              if (pos.pnlPct == null || pos.sellCooldownUntil > now) continue;
-              if (pos.pnlPct >= TAKE_PROFIT_PCT) { sell(pos, "Take profit (+" + TAKE_PROFIT_PCT + "%)"); return; }
-              if (pos.pnlPct <= STOP_LOSS_PCT) { sell(pos, "Stop loss (" + STOP_LOSS_PCT + "%)"); return; }
-              if (spentUsd > 0 && walletValue >= targetUsd) { sell(pos, "Meta de " + fmtUsd(targetUsd) + " atingida"); return; }
+              if (pos.currentValueUsd == null || pos.sellCooldownUntil > now) continue;
+              if (pos.currentValueUsd >= targetUsd) {
+                sell(pos, "Meta atingida: posição vale " + fmtUsd(pos.currentValueUsd));
+                return;
+              }
             }
           }).catch(function () {}).then(function () { monitoring = false; });
         }
@@ -1608,7 +1614,7 @@
             startBtn.disabled = true;
             startBtn.textContent = "BOT OPERANDO";
             pauseBtn.disabled = false;
-            logOp("scan", "Bot iniciado: varredura a cada 20s, " + fmtUsd(tradeUsd) + " por operação, teto " + fmtUsd(dailyCapUsd) + "/dia.");
+            logOp("scan", "Bot iniciado: tokens de ~30s, varredura a cada 8s, " + fmtUsd(tradeUsd) + " em SOL por operação (USDC parado é ignorado), teto " + fmtUsd(dailyCapUsd) + "/dia, saída só quando a posição valer " + fmtUsd(targetUsd) + ". Rug pull nunca é risco zero.");
             setStatus("Bot operando sozinho com a carteira dele (" + shortAddr(activePublicKey()) +
               "), dentro dos limites. Aperte PAUSAR BOT para parar novas entradas.", "running");
             scan();
@@ -1629,7 +1635,7 @@
           pauseBtn.disabled = true;
           signBtn.disabled = true;
           if (message) logOp("error", message);
-          setStatus(message || (positions.length ? "Bot pausado para novas entradas. Posições abertas seguem monitoradas e vendem sozinhas no take profit/stop." : "Bot pausado. Nenhuma varredura nem compra acontece até você iniciar de novo."), "warn");
+          setStatus(message || (positions.length ? "Bot pausado para novas entradas. Posições abertas seguem monitoradas e vendem sozinhas ao atingir a meta." : "Bot pausado. Nenhuma varredura nem compra acontece até você iniciar de novo."), "warn");
         }
 
         startBtn.addEventListener("click", startBot);
@@ -1671,7 +1677,7 @@
             $("backupWrap").scrollIntoView({ behavior: "smooth", block: "center" });
           } else {
             setStatus("Carteira do bot importada: " + shortAddr(activePublicKey()) +
-              ". Confira o saldo, deposite se precisar e aperte INICIAR OPERAÇÃO.", "");
+              ". Saldo lendo… com saldo suficiente o QR some da tela. Aperte INICIAR OPERAÇÃO.", "");
             loadBalance().catch(function () {});
           }
         }
@@ -1708,38 +1714,72 @@
           }
           adoptBotKeypair(window.solanaWeb3.Keypair.generate(), true);
         });
-        $("importKeyBtn").addEventListener("click", function () {
-          var input = $("importKeyInput");
+        /* Reconhecimento imediato: ao colar/digitar a chave completa, a carteira
+           é derivada e liberada na hora, sem esperar clique. Só memória. */
+        function parseBotKey(raw) {
+          if (!window.solanaWeb3 || !window.solanaWeb3.Keypair) throw new Error("lib");
+          var bytes;
+          if (raw.charAt(0) === "[") {
+            var arr = JSON.parse(raw);
+            if (!Array.isArray(arr) || !arr.every(function (n) { return Number.isInteger(n) && n >= 0 && n <= 255; })) throw new Error("formato");
+            bytes = new Uint8Array(arr);
+          } else if (/\s/.test(raw)) {
+            throw new Error("seed");
+          } else {
+            bytes = base58Decode(raw);
+          }
+          var kp;
+          if (bytes.length === 64) kp = window.solanaWeb3.Keypair.fromSecretKey(bytes);
+          else if (bytes.length === 32) kp = window.solanaWeb3.Keypair.fromSeed(bytes);
+          else throw new Error("tamanho");
+          bytes.fill(0);
+          return kp;
+        }
+        function tryRecognizeKey(fromInput) {
+          var input = $("importKeyInput"), hint = $("importHint");
           var raw = input.value.trim();
-          input.value = ""; /* tira do campo na hora; fica só na variável local */
-          if (!raw) { setStatus("Cole a chave privada da carteira dedicada primeiro.", "warn"); return; }
-          if (!window.solanaWeb3 || !window.solanaWeb3.Keypair) {
-            setStatus("Biblioteca da Solana não carregou nesta página. Feche e abra de novo.", "error");
-            return;
-          }
+          if (!raw) { if (hint) { hint.textContent = "Ao colar a chave, a carteira é reconhecida na hora, sem precisar clicar."; hint.className = "import-hint"; } return false; }
           try {
-            var bytes;
-            if (raw.charAt(0) === "[") {
-              var arr = JSON.parse(raw);
-              if (!Array.isArray(arr) || !arr.every(function (n) { return Number.isInteger(n) && n >= 0 && n <= 255; })) {
-                throw new Error("formato");
-              }
-              bytes = new Uint8Array(arr);
-            } else if (/\s/.test(raw)) {
-              setStatus("Isso parece frase secreta (seed) e não é aceito aqui. Use só a chave privada de uma carteira dedicada de baixo saldo.", "error");
-              return;
-            } else {
-              bytes = base58Decode(raw);
-            }
-            var kp;
-            if (bytes.length === 64) kp = window.solanaWeb3.Keypair.fromSecretKey(bytes);
-            else if (bytes.length === 32) kp = window.solanaWeb3.Keypair.fromSeed(bytes);
-            else throw new Error("tamanho");
-            bytes.fill(0);
+            var kp = parseBotKey(raw);
+            input.value = ""; /* tira do campo na hora; fica só na memória */
             adoptBotKeypair(kp, false);
+            if (hint) { hint.textContent = "Carteira reconhecida: " + shortAddr(kp.publicKey.toString()) + " — lendo saldo…"; hint.className = "import-hint ok"; }
+            logOp("scan", "Carteira do bot reconhecida na hora: " + shortAddr(kp.publicKey.toString()) + ".");
+            loadBalance().then(function () {
+              if (hint) hint.textContent = "Carteira reconhecida: " + shortAddr(kp.publicKey.toString()) +
+                (balanceSol != null ? " · saldo " + balanceSol.toFixed(4).replace(".", ",") + " SOL" : "") +
+                ". Aperte INICIAR OPERAÇÃO.";
+            }).catch(function () {});
+            return true;
           } catch (e) {
-            setStatus("Chave não reconhecida. Confira se é a chave privada (base58 ou lista JSON) de uma carteira dedicada — frase secreta não é aceita.", "error");
+            if (e && e.message === "seed") {
+              if (hint) { hint.textContent = "Isso parece frase secreta (seed) e não é aceito aqui. Use só a chave privada da carteira dedicada."; hint.className = "import-hint"; }
+              if (!fromInput) setStatus("Isso parece frase secreta (seed) e não é aceito aqui. Use só a chave privada de uma carteira dedicada de baixo saldo.", "error");
+            } else if (e && e.message === "lib") {
+              if (!fromInput) setStatus("Biblioteca da Solana não carregou nesta página. Feche e abra de novo.", "error");
+            } else {
+              if (hint) { hint.textContent = fromInput ? "Aguardando a chave completa…" : "Chave não reconhecida. Confira se é a chave privada (base58 ou lista JSON) da carteira dedicada."; hint.className = "import-hint"; }
+              if (!fromInput) setStatus("Chave não reconhecida. Confira se é a chave privada (base58 ou lista JSON) de uma carteira dedicada — frase secreta não é aceita.", "error");
+            }
+            return false;
           }
+        }
+        var recognizeTimer = null;
+        $("importKeyInput").addEventListener("input", function () {
+          clearTimeout(recognizeTimer);
+          recognizeTimer = setTimeout(function () { tryRecognizeKey(true); }, 250);
+        });
+        $("importKeyInput").addEventListener("paste", function () {
+          setTimeout(function () { tryRecognizeKey(true); }, 50);
+        });
+        $("importKeyBtn").addEventListener("click", function () {
+          if (!$("importKeyInput").value.trim()) { setStatus("Cole a chave privada da carteira dedicada primeiro.", "warn"); return; }
+          tryRecognizeKey(false);
+        });
+        $("toggleDepositBtn").addEventListener("click", function () {
+          var box = $("depositBox");
+          depositForcedOpen = !(box && box.open);
+          updateDepositVisibility();
         });
         $("wipeKeyBtn").addEventListener("click", wipeBotKey);
         $("toggleSecretBtn").addEventListener("click", function () {
@@ -2050,8 +2090,8 @@
           "Varrendo tokens reais da Solana: liquidez, volume, idade do par e fluxo de compras.",
           "Decidindo pelo score e pelos filtros — só entra se passar em todos.",
           "Comprando com a carteira do bot, no valor por operação que você definiu.",
-          "Acompanhando a posição aberta: take profit de +30% ou stop de −20%.",
-          "Vendendo sozinho ao bater o alvo ou o stop — e voltando a varrer."
+          "Acompanhando a posição aberta até ela valer a meta (US$ 500).",
+          "Vendendo sozinho ao bater a meta — e voltando a varrer tokens novos."
         ];
         var current = 0;
         function render() {
