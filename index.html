@@ -543,7 +543,7 @@ img,svg,canvas,video{max-width:100%}
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · entrada livre desde US$ 0,01 · visual premium · 3 agentes · cofre</div>
+          <div class="version-badge">Versão 19/12 · inicia direto desde US$ 0,01 · visual premium · 3 agentes · cofre</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -1359,7 +1359,7 @@ img,svg,canvas,video{max-width:100%}
               warn = "Valor bem pequeno (" + fmtUsd(t) + "): as taxas da rede e o slippage podem comer boa parte da operação e a cotação pode nem fechar. A escolha é sua — o bot usa exatamente esse valor.";
             }
             if (balanceSol != null && solPriceUsd) {
-              var neededSol = nextTradeUsd() / solPriceUsd + 0.005; /* compra + reserva p/ taxas */
+              var neededSol = nextTradeUsd() / solPriceUsd + 0.0025; /* compra + ATA/taxa */
               if (balanceSol < neededSol) {
                 warn = "Saldo insuficiente para uma operação de " + fmtShortUsd(nextTradeUsd()) +
                   " mais as taxas da rede: seu saldo é " + fmtUsd(balanceSol * solPriceUsd) +
@@ -2051,7 +2051,7 @@ img,svg,canvas,video{max-width:100%}
             if (!price) throw new Error("Preço do SOL indisponível agora; tente de novo.");
             var lamports = Math.floor((amountUsd / price) * 1000000000);
             if (lamports < 1) throw new Error("Valor pequeno demais para virar lamports na rede. Aumente um centavo e tente de novo.");
-            if (balanceSol != null && balanceSol * 1000000000 < lamports + 5000000) {
+            if (balanceSol != null && balanceSol * 1000000000 < lamports + 2500000) {
               throw new Error("Saldo insuficiente: a compra de " + fmtUsd(amountUsd) +
                 " mais a taxa da rede passa do seu saldo de " +
                 balanceSol.toFixed(4).replace(".", ",") + " SOL. Deposite um pouco mais de SOL e tente de novo.");
@@ -2127,9 +2127,9 @@ img,svg,canvas,video{max-width:100%}
               msg = "Assinatura recusada na Phantom. Nada foi comprado. Não chamo esse token de novo por 10 minutos.";
               buyCooldown[mint] = Date.now() + 600000;
             } else if (msg.indexOf("Saldo insuficiente") === 0) {
-              buyCooldown[mint] = Date.now() + 600000;
-              setStatus(msg, "error");
-              pauseBot("Novas entradas pausadas por saldo insuficiente para " + fmtUsd(amountUsd) + " mais taxas. Reduza o valor por operação ou deposite mais SOL e inicie de novo.");
+              buyCooldown[mint] = Date.now() + 60000;
+              logOp("error", "Compra não executada ($" + symbol + "): " + msg + " O bot continua varrendo; deposite um pouco mais de SOL ou reduza o valor.");
+              setStatus(msg + " O bot continua varrendo.", "warn");
               return;
             } else {
               buyCooldown[mint] = Date.now() + 180000;
@@ -2411,53 +2411,51 @@ img,svg,canvas,video{max-width:100%}
         /* ---------- Ligar / pausar ---------- */
 
         function startBot() {
-          if (running || connecting) return;
+          if (running) { setStatus("Bot já está operando e varrendo.", "running"); return; }
+          if (connecting) return;
           if (!refreshSettings()) {
-            setStatus("Confira os valores acima: valor por operação, teto por dia e meta precisam ser positivos, e o teto não pode ser menor que o valor por operação.", "warn");
+            var why = ($("valuesWarn") && $("valuesWarn").textContent) || "Confira os valores: valor por operação desde US$ 0,01, teto por dia e meta positivos.";
+            logOp("error", "Não iniciou: " + why);
+            setStatus("Não iniciou: " + why, "warn");
             return;
           }
           if (!botKeypair) {
-            setStatus("Crie a carteira do bot (ou importe a chave dela) para começar.", "warn");
-            $("createWalletBtn").scrollIntoView({ behavior: "smooth", block: "center" });
+            logOp("error", "Não iniciou: carteira do bot bloqueada/não criada. Desbloqueie ou crie a carteira e aperte iniciar de novo.");
+            setStatus("Não iniciou: desbloqueie ou crie a carteira do bot para começar.", "warn");
+            var gate = $("walletGateBtn"); if (gate) gate.click();
             return;
           }
           if (backupPending) {
-            setStatus("Guarde a chave privada offline e confirme para liberar o depósito e a operação.", "warn");
+            logOp("error", "Não iniciou: backup da chave ainda não confirmado.");
+            setStatus("Não iniciou: guarde a chave privada offline e confirme o backup.", "warn");
             $("backupWrap").scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
           if (spentUsd + nextTradeUsd() > dailyCapUsd) {
-            setStatus("Teto de " + fmtUsd(dailyCapUsd) + " já atingido nesta sessão. Aumente o teto ou volte amanhã.", "warn");
+            logOp("error", "Não iniciou: teto diário de " + fmtUsd(dailyCapUsd) + " já atingido nesta sessão. Aumente o teto para operar.");
+            setStatus("Não iniciou: teto diário de " + fmtUsd(dailyCapUsd) + " atingido. Aumente o teto e inicie de novo.", "warn");
             return;
           }
-          connecting = true;
+          /* Inicia direto com qualquer valor desde US$ 0,01: saldo baixo NÃO trava
+             o início — varre já e, se a compra não couber, registra o motivo. */
+          running = true;
           startBtn.disabled = true;
-          startBtn.textContent = "CONFERINDO SALDO…";
+          startBtn.textContent = "BOT OPERANDO";
+          pauseBtn.disabled = false;
+          logOp("scan", "Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
+          setStatus("Bot operando e varrendo agora com " + fmtUsd(tradeUsd) + " por operação (" + shortAddr(activePublicKey()) + ").", "running");
+          scan();
+          if (scanTimer) clearInterval(scanTimer);
+          scanTimer = setInterval(scan, SCAN_EVERY_MS);
           loadBalance().then(function () {
-            connecting = false;
-            var neededUsd = nextTradeUsd() + (solPriceUsd ? 0.005 * solPriceUsd : 1);
-            if (balanceSol == null || !solPriceUsd || balanceSol * solPriceUsd < neededUsd) {
-              startBtn.disabled = false;
-              startBtn.textContent = "INICIAR OPERAÇÃO";
-              setStatus("Saldo da carteira do bot insuficiente para operar " + fmtUsd(nextTradeUsd()) +
-                " mais as taxas. Deposite SOL no endereço acima (QR ou Phantom) e inicie de novo.", "warn");
-              $("botReady").scrollIntoView({ behavior: "smooth", block: "center" });
-              return;
+            if (balanceSol != null && solPriceUsd) {
+              var neededSol = nextTradeUsd() / solPriceUsd + 0.0025;
+              if (balanceSol < neededSol) {
+                logOp("error", "Aviso de saldo: " + balanceSol.toFixed(4).replace(".", ",") + " SOL pode não cobrir " + fmtUsd(tradeUsd) + " + conta do token/taxa. O bot segue varrendo; se a compra não couber, registra o motivo sem travar.");
+              }
             }
-            running = true;
-            startBtn.disabled = true;
-            startBtn.textContent = "BOT OPERANDO";
-            pauseBtn.disabled = false;
-            logOp("scan", "Bot iniciado: entrada livre de " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Uma posição por vez; nova compra só após venda confirmada. Teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada por movimentação, meta geral " + fmtUsd(goalUsd) + " sem promessa. Rug pull nunca é risco zero.");
-            setStatus("Bot operando sozinho com a carteira dele (" + shortAddr(activePublicKey()) +
-              "), dentro dos limites. Aperte PAUSAR BOT para parar novas entradas.", "running");
-            scan();
-            scanTimer = setInterval(scan, SCAN_EVERY_MS);
           }).catch(function () {
-            connecting = false;
-            startBtn.disabled = false;
-            startBtn.textContent = "INICIAR OPERAÇÃO";
-            setStatus("Não consegui ler o saldo da carteira do bot agora. Confira a conexão e tente de novo.", "error");
+            logOp("error", "Não consegui ler o saldo agora; o bot segue varrendo e tenta de novo na compra.");
           });
         }
 
@@ -3015,7 +3013,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · entrada livre desde US$ 0,01 · visual premium · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — O bot que encontra, compra e lucra com as melhores Meme Coins!</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge">Versão 19/12 · inicia direto desde US$ 0,01 · visual premium · 3 agentes · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -3030,7 +3028,7 @@ function openWallet(focusId){var gate=$("walletGateBtn"),panel=$("walletPanel");
  setTimeout(function(){var f=$(focusId);if(f)f.focus()},350)}
 $("accCreate").addEventListener("click",function(){openWallet("createWalletBtn")});
 $("accImport").addEventListener("click",function(){openWallet("importKeyInput")});
-$("ctrlStart").addEventListener("click",function(){var b=$("startBtn");if(b)b.click()});
+$("ctrlStart").addEventListener("click",function(){var b=$("startBtn");if(!b)return;if(b.disabled){var st=$("statusText"),w=$("valuesWarn");var why=(w&&w.textContent)||"confira o valor por operação (desde US$ 0,01), o teto e se a carteira está desbloqueada.";if(st)st.textContent="Não iniciou: "+why;var vw=$("valuesWarn");if(vw)vw.scrollIntoView({behavior:"smooth",block:"center"});return}b.click()});
 $("ctrlPause").addEventListener("click",function(){var b=$("pauseBtn");if(b)b.click()});
 $("ctrlOff").addEventListener("click",function(){var b=$("pauseBtn");if(b&&!b.disabled)b.click()});
 document.querySelectorAll(".navItem").forEach(function(n){n.addEventListener("click",function(){
