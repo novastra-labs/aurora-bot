@@ -428,7 +428,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 6 agentes sênior · Escudo do Capital · Interceptador de Queda · camada extra de segurança · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 7 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · camada extra de segurança · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -882,7 +882,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <button type="button" class="setItem " data-set-panel="about"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><rect x="11" y="10.5" width="2" height="6.5" rx="1" fill="#0d0d1a"/><circle cx="12" cy="7.2" r="1.4" fill="#0d0d1a"/></svg></span><span><b data-i18n>Sobre o Aurora Bot</b><span class="sub" data-i18n>Versão 1.0.0</span></span><span class="chev">›</span></button>
           <div class="setPanel" id="setPanel-about" hidden>
             <h3>Aurora Bot · <span data-i18n>Versão 1.0.0</span></h3>
-            <p data-i18n>Trade inteligente em meme coins na Solana: seis agentes sênior (Guardião Anti-Rug, Leitor de Fluxo, Analista de Explosão, Gestor de Risco/Caixa, Escudo do Capital — linha de segurança no principal, sem promessa de perda zero — e Interceptador de Queda, que lê os precursores do desabamento e sai antes, sem garantia absoluta), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
+            <p data-i18n>Trade inteligente em meme coins na Solana: sete agentes sênior (Guardião Anti-Rug, Leitor de Fluxo, Analista de Explosão, Gestor de Risco/Caixa, Escudo do Capital — linha de segurança no principal, sem promessa de perda zero —, Interceptador de Queda, que lê os precursores do desabamento e sai antes, sem garantia absoluta, e Auditor de Código, que lê o mint/contrato on-chain e veta token malicioso antes da entrada — leitura do que é verificável no navegador, não auditoria formal completa), varredura da Pump.fun e do mercado, entrada confirmada, saída na queda de 30 centavos ou realização no pico, cofre de tokens e histórico ao vivo.</p>
             <p class="version-badge" style="text-align:left" id="setVersionBadge"></p>
           </div>
         </div>
@@ -1074,7 +1074,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
 
 
 
-        /* ---------- Seis agentes sênior do Aurora (especialistas) ----------
+        /* ---------- Sete agentes sênior do Aurora (especialistas) ----------
            1) Guardião Anti-Rug: veto de entrada (mint/freeze, dev, top
               holders, dev serial, liquidez/FDV por origem) e vigilância
               contínua da posição; risco novo = ordem de saída urgente.
@@ -1101,7 +1101,16 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               spread/impacto piorando, momentum virando com volume
               vendedor). Crítico = saída imediata ANTES da queda;
               alerta = aviso no log. Sem garantia absoluta contra
-              queda instantânea sem precursor. */
+              queda instantânea sem precursor.
+           7) Auditor de Código: lê o 'código' do token on-chain antes
+              da entrada (mint/freeze authority, programa Token vs
+              Token-2022 e extensões perigosas — transfer hook, transfer
+              fee, permanent delegate, conta congelada por padrão, mint
+              close authority —, supply/decimais e metadados/imitação).
+              Score de malícia >= 40 = veto, mesmo com potencial alto.
+              Na posição, relê a cada 60s: autoridade/extensão perigosa
+              nova = saída imediata. Lê o verificável no navegador;
+              NÃO é auditoria formal completa de bytecode. */
         var BOOM_WEIGHTS_KEY = "auroraBotBoomWeightsV1";
         var boomWeights = { accel: 1, flow: 1, holders: 1, liq: 1, momentum: 1, dist: 1 };
         try {
@@ -1175,6 +1184,183 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (pos.entryLiquidity > 0 && (t.liquidity || 0) < pos.entryLiquidity * 0.5)
             reasons.push("liquidez abaixo da metade da entrada");
           return reasons;
+        }
+
+        /* ---------- 🔍 Auditor de Código (7º agente sênior) ----------
+           Especialista em análise de mint/contrato Solana. Antes da
+           entrada lê on-chain: mint/freeze authority, supply/decimais,
+           programa do token (Token clássico vs Token-2022) e extensões
+           perigosas (transfer hook pode bloquear venda = honeypot,
+           permanent delegate pode mover tokens alheios, transfer fee
+           alta come a saída, defaultAccountState congelado trava a
+           conta, mint close authority pode fechar o mint), metadados
+           (nome/símbolo/URI suspeitos, imitação de token conhecido com
+           mint diferente). Score de malícia 0-100; >= 40 veta a entrada
+           mesmo com potencial alto. Durante a posição relê a cada 60s
+           (sem cache): autoridade/extensão perigosa nova = saída
+           imediata. Honestidade: lê o que está on-chain e é verificável
+           no navegador — não é auditoria formal completa de bytecode e
+           não garante ausência de malícia. Sem leitura (RPC fora), a
+           entrada NÃO acontece (sem auditoria, sem compra); na posição,
+           falha de leitura não vende no pânico, só avisa e relê. */
+        var AUDIT_VETO_SCORE = 40, AUDIT_WARN_SCORE = 20;
+        var AUDIT_CACHE_MS = 5 * 60 * 1000;
+        var auditCache = {}; /* mint -> {at, verdict} */
+        var TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+        var TOKEN_2022_PROGRAM_ID = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+        var METADATA_PROGRAM_ID = "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s";
+
+        /* Pontuação pura (testável): info = parsed.info do mint (ou null),
+           owner = programa dono da conta, meta = {name,symbol,uri,
+           updateAuthority} ou null, symbolHint = símbolo vindo da lista. */
+        function auditScoreMint(mint, info, owner, meta, symbolHint) {
+          var score = 0, reasons = [];
+          var add = function (pts, why) { score += pts; reasons.push(why); };
+          if (!info) {
+            return { score: 100, veto: true, reasons: ["mint não existe ou não é conta de token on-chain"] };
+          }
+          if (owner !== TOKEN_PROGRAM_ID && owner !== TOKEN_2022_PROGRAM_ID)
+            add(50, "programa do token desconhecido (" + shortAddr(owner || "?") + ") — não é Token nem Token-2022");
+          if (info.mintAuthority) add(35, "mint authority ativa (pode cunhar mais e diluir)");
+          if (info.freezeAuthority) add(35, "freeze authority ativa (pode congelar sua conta)");
+          if (info.isInitialized === false) add(30, "mint não inicializado");
+          var supply = parseFloat(info.supply);
+          if (!(supply > 0)) add(20, "supply zerado/ilegível");
+          if (info.decimals != null && (info.decimals === 0 || info.decimals > 9))
+            add(10, "decimais incomuns (" + info.decimals + ")");
+          (info.extensions || []).forEach(function (ext) {
+            var st = ext.state || {};
+            if (ext.extension === "permanentDelegate" && st.delegate)
+              add(45, "permanent delegate ativo (terceiro pode mover/queimar tokens da sua conta)");
+            else if (ext.extension === "transferHook" && st.programId)
+              add(45, "transfer hook ativo (programa externo pode bloquear sua venda — honeypot)");
+            else if (ext.extension === "defaultAccountState" && String(st.accountState || "").toLowerCase() === "frozen")
+              add(45, "contas nascem congeladas (defaultAccountState frozen)");
+            else if (ext.extension === "transferFeeConfig") {
+              var bps = Math.max(
+                (st.newerTransferFee && st.newerTransferFee.transferFeeBasisPoints) || 0,
+                (st.olderTransferFee && st.olderTransferFee.transferFeeBasisPoints) || 0);
+              if (bps > 500) add(45, "taxa de transferência abusiva (" + (bps / 100).toFixed(1).replace(".", ",") + "% por movimento)");
+              else if (bps > 100) add(25, "taxa de transferência alta (" + (bps / 100).toFixed(1).replace(".", ",") + "%)");
+              else if (bps > 0) add(10, "taxa de transferência de " + (bps / 100).toFixed(2).replace(".", ",") + "%");
+              if (st.transferFeeConfigAuthority) add(10, "autoridade pode aumentar a taxa de transferência depois");
+            }
+            else if (ext.extension === "mintCloseAuthority" && st.closeAuthority)
+              add(15, "mint close authority ativa (pode fechar o mint)");
+            else if (ext.extension === "confidentialTransferMint" && st.authority)
+              add(5, "transferência confidencial com autoridade ativa");
+            else if (ext.extension === "pausable" && st.authority)
+              add(30, "token pausável por autoridade (pode travar transferências)");
+          });
+          var sym = String((meta && meta.symbol) || symbolHint || "").trim();
+          var name = String((meta && meta.name) || "").trim();
+          if (sym && impostorMint(sym, mint))
+            add(45, "imitação de token conhecido: símbolo $" + sym.toUpperCase() + " com mint diferente do oficial");
+          var text = (name + " " + sym).toLowerCase();
+          if (/(airdrop|claim|giveaway|free\s*sol|sol\s*gr[aá]tis|official|oficial|support|suporte|presale|pr[eé]-venda)/.test(text))
+            add(20, "nome/símbolo com cara de golpe (\"" + (name || sym) + "\")");
+          if (sym && /[^\x20-\x7E]/.test(sym)) add(10, "símbolo com caractere estranho (possível imitação visual)");
+          if (meta) {
+            var uri = String(meta.uri || "").trim();
+            if (!uri) add(5, "metadados sem URI");
+            else if (/\.(exe|apk|zip|rar|scr|bat|msi|dmg)(\?|#|$)/i.test(uri)) add(30, "URI dos metadados aponta p/ arquivo executável");
+            else if (/^http:\/\//i.test(uri)) add(10, "URI dos metadados em http sem criptografia");
+            if (meta.updateAuthority) add(5, "metadados mutáveis (dono pode trocar nome/imagem depois)");
+          }
+          score = Math.max(0, Math.min(100, score));
+          return { score: score, veto: score >= AUDIT_VETO_SCORE, reasons: reasons };
+        }
+
+        /* Metadados Metaplex (conta PDA): nome/símbolo/URI + updateAuthority.
+           Layout: key(1) updateAuthority(32) mint(32) name(u32+bytes)
+           symbol(u32+bytes) uri(u32+bytes)... */
+        function parseMetaplexMetadata(bytes) {
+          try {
+            if (!bytes || bytes.length < 69) return null;
+            var off = 1 + 32 + 32;
+            var readStr = function () {
+              var len = bytes[off] | (bytes[off + 1] << 8) | (bytes[off + 2] << 16) | (bytes[off + 3] << 24);
+              off += 4;
+              if (len < 0 || len > 1000 || off + len > bytes.length) throw new Error("len");
+              var s = new TextDecoder("utf-8").decode(bytes.slice(off, off + len)).replace(/\0+$/g, "").trim();
+              off += len;
+              return s;
+            };
+            var name = readStr(), symbol = readStr(), uri = readStr();
+            var upd = bytes.slice(1, 33);
+            var updIsZero = upd.every(function (b) { return b === 0; });
+            return { name: name, symbol: symbol, uri: uri,
+              updateAuthority: updIsZero ? null : "presente" };
+          } catch (e) { return null; }
+        }
+
+        function fetchTokenMetadata(mint, info) {
+          var exts = (info && info.extensions) || [];
+          for (var i = 0; i < exts.length; i++) {
+            if (exts[i].extension === "tokenMetadata" && exts[i].state) {
+              var st = exts[i].state;
+              return Promise.resolve({ name: st.name || "", symbol: st.symbol || "",
+                uri: st.uri || "", updateAuthority: st.updateAuthority || null });
+            }
+          }
+          if (!window.solanaWeb3 || !window.solanaWeb3.PublicKey) return Promise.resolve(null);
+          try {
+            var metaProgram = new window.solanaWeb3.PublicKey(METADATA_PROGRAM_ID);
+            var pda = window.solanaWeb3.PublicKey.findProgramAddressSync(
+              [new TextEncoder().encode("metadata"), metaProgram.toBuffer(),
+               new window.solanaWeb3.PublicKey(mint).toBuffer()], metaProgram)[0];
+            return rpcCall("getAccountInfo", [pda.toBase58(), { encoding: "base64" }])
+              .then(function (res) {
+                if (!res || !res.value || !res.value.data) return null;
+                return parseMetaplexMetadata(base64ToBytes(res.value.data[0]));
+              }).catch(function () { return null; });
+          } catch (e) { return Promise.resolve(null); }
+        }
+
+        /* Auditoria completa de um mint. entry: {mint, symbol, name}.
+           opts.force ignora o cache (posição). Nunca lança: falha de
+           leitura volta {unknown:true} para quem chamou decidir. */
+        function auditToken(entry, opts) {
+          opts = opts || {};
+          var mint = entry && entry.mint;
+          if (!mint) return Promise.resolve({ unknown: true, veto: false, score: null, reasons: ["sem mint"] });
+          var cached = auditCache[mint];
+          if (!opts.force && cached && Date.now() - cached.at < AUDIT_CACHE_MS)
+            return Promise.resolve(cached.verdict);
+          setAgent("Audit", "● auditando", "lendo o mint de $" + (entry.symbol || "?") + " on-chain…");
+          return rpcCall("getAccountInfo", [mint, { encoding: "jsonParsed" }])
+            .then(function (res) {
+              var value = res && res.value;
+              if (!value) {
+                var missing = { mint: mint, score: 100, veto: true, unknown: false,
+                  reasons: ["mint não existe on-chain"], at: Date.now(), program: null };
+                auditCache[mint] = { at: Date.now(), verdict: missing };
+                return missing;
+              }
+              var info = value.data && value.data.parsed && value.data.parsed.info;
+              return fetchTokenMetadata(mint, info).then(function (meta) {
+                var scored = auditScoreMint(mint, info, value.owner, meta, entry.symbol);
+                if (value.executable) { scored.score = Math.min(100, scored.score + 30); scored.reasons.push("conta do mint marcada executável (incomum)"); scored.veto = scored.score >= AUDIT_VETO_SCORE; }
+                var verdict = { mint: mint, score: scored.score, veto: scored.veto, unknown: false,
+                  reasons: scored.reasons, at: Date.now(),
+                  program: value.owner === TOKEN_2022_PROGRAM_ID ? "Token-2022" :
+                    value.owner === TOKEN_PROGRAM_ID ? "Token" : shortAddr(value.owner || "?"),
+                  metaName: meta && meta.name, metaSymbol: meta && meta.symbol };
+                auditCache[mint] = { at: Date.now(), verdict: verdict };
+                setAgent("Audit",
+                  verdict.veto ? "⛔ vetou $" + (entry.symbol || "?") :
+                  verdict.score >= AUDIT_WARN_SCORE ? "⚠ suspeito " + verdict.score + "/100" :
+                  "● aprovado " + verdict.score + "/100",
+                  "$" + (entry.symbol || "?") + " (" + verdict.program + ") malícia " + verdict.score + "/100" +
+                  (verdict.reasons.length ? ": " + verdict.reasons.join(" + ") : " — mint limpo no que é verificável"));
+                return verdict;
+              });
+            })
+            .catch(function (e) {
+              setAgent("Audit", "⚠ sem leitura", "RPC não respondeu p/ auditar $" + (entry.symbol || "?") + "; entrada aguarda auditoria");
+              return { mint: mint, unknown: true, veto: false, score: null,
+                reasons: ["falha de leitura on-chain: " + e.message], at: Date.now() };
+            });
         }
 
         /* ---------- Cofre: tokens comprados (atual + histórico + on-chain) ---------- */
@@ -2088,19 +2274,44 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               var explosionReady = positions.length ? [] : eligible.filter(function (e) {
                 return e.score >= MIN_POTENTIAL && e.parts && e.parts.accel >= MIN_ACCEL_RATIO && e.parts.flow >= MIN_FLOW_RATIO;
               });
-              if (explosionReady.length && !(pendingConfirm && pendingConfirm.mint === explosionReady[0].mint && explosionReady[0].liquidity >= pendingConfirm.liquidity * 0.9)) {
-                pendingConfirm = { mint: explosionReady[0].mint, liquidity: explosionReady[0].liquidity, at: Date.now() };
-                showOpportunity(explosionReady[0]);
-                logOp("scan", "Candidato $" + explosionReady[0].symbol + " (" + explosionReady[0].originLabel + ") forte (potencial " + explosionReady[0].score + "/100, liquidez " + fmtUsd(explosionReady[0].liquidity) + ") — confirmando na próxima varredura (8s) antes de entrar, p/ não comprar leitura única.");
-                setStatus("Candidato forte $" + explosionReady[0].symbol + " — confirmando em 8s antes de entrar.", "running");
-              } else if (explosionReady.length) {
-                pendingConfirm = null;
-                showOpportunity(explosionReady[0]);
-                if (spentUsd + nextTradeUsd() > dailyCapUsd) {
-                  pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas (meta ou saída antecipada).");
-                  return;
-                }
-                setTimeout(function () { if (running && !signing) buy(); }, 300);
+              if (explosionReady.length) {
+                /* 🔍 Auditor de Código: lê o mint on-chain ANTES de entrar.
+                   Malicioso/suspeito acima do limiar = veto mesmo com
+                   potencial alto; sem leitura, não entra (sem auditoria,
+                   sem compra) e tenta de novo na próxima varredura. */
+                var cand = explosionReady[0];
+                return auditToken(cand).then(function (aud) {
+                  if (!running || positions.length) return;
+                  if (aud.unknown) {
+                    logOp("error", "🔍 Auditor de Código não conseguiu ler o mint de $" + cand.symbol + " (" + aud.reasons.join(" + ") + ") — entrada adiada: sem auditoria, sem compra. Tentando de novo na próxima varredura.");
+                    setStatus("Aguardando auditoria on-chain de $" + cand.symbol + " antes de entrar…", "running");
+                    return;
+                  }
+                  if (aud.veto) {
+                    buyCooldown[cand.mint] = Date.now() + 30 * 60 * 1000;
+                    pendingConfirm = null;
+                    currentOpp = null; $("opp").className = "card";
+                    logOp("error", "🔍 Auditor de Código VETOU $" + cand.symbol + ": malícia " + aud.score + "/100 (" + aud.program + ") — " + aud.reasons.join(" + ") + ". Pulando fora, nada comprado, mesmo com potencial " + cand.score + "/100.");
+                    setStatus("Auditor de Código vetou $" + cand.symbol + " (malícia " + aud.score + "/100). Continuando a varredura.", "running");
+                    return;
+                  }
+                  if (aud.score >= AUDIT_WARN_SCORE)
+                    logOp("scan", "🔍 Auditor de Código aprovou $" + cand.symbol + " com ressalvas: malícia " + aud.score + "/100 — " + aud.reasons.join(" + ") + ".");
+                  if (!(pendingConfirm && pendingConfirm.mint === cand.mint && cand.liquidity >= pendingConfirm.liquidity * 0.9)) {
+                    pendingConfirm = { mint: cand.mint, liquidity: cand.liquidity, at: Date.now() };
+                    showOpportunity(cand);
+                    logOp("scan", "Candidato $" + cand.symbol + " (" + cand.originLabel + ") forte (potencial " + cand.score + "/100, liquidez " + fmtUsd(cand.liquidity) + ", auditoria de código ok malícia " + aud.score + "/100) — confirmando na próxima varredura (8s) antes de entrar, p/ não comprar leitura única.");
+                    setStatus("Candidato forte $" + cand.symbol + " — confirmando em 8s antes de entrar.", "running");
+                  } else {
+                    pendingConfirm = null;
+                    showOpportunity(cand);
+                    if (spentUsd + nextTradeUsd() > dailyCapUsd) {
+                      pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas (meta ou saída antecipada).");
+                      return;
+                    }
+                    setTimeout(function () { if (running && !signing) buy(); }, 300);
+                  }
+                });
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
@@ -2842,6 +3053,24 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               var guardianRisk = guardianPositionRisk(t, pos);
               setAgent("Rug", guardianRisk.length ? "⚠ risco na posição" : "● vigiando",
                 guardianRisk.length ? "$" + pos.symbol + ": " + guardianRisk.join(" + ") : "$" + pos.symbol + " sem risco novo de dev/holders/liquidez");
+              /* 🔍 Auditor de Código na posição: relê o mint a cada 60s
+                 (sem cache). Autoridade/extensão perigosa nova = saída
+                 imediata. Falha de leitura não vende no pânico. */
+              if (!pos.auditAt || now - pos.auditAt > 60000) {
+                pos.auditAt = now;
+                (function (p) {
+                  auditToken({ mint: p.mint, symbol: p.symbol }, { force: true }).then(function (aud) {
+                    if (aud.unknown || !aud.veto) return;
+                    if (positions.indexOf(p) < 0 || signing || p.sellCooldownUntil > Date.now()) return;
+                    p.urgentExit = true;
+                    var why = "🔍 Auditor de Código mandou sair: relendo o mint de $" + p.symbol +
+                      ", malícia " + aud.score + "/100 (" + aud.program + ") — " + aud.reasons.join(" + ") +
+                      ". Pulando fora antes que o código malicioso trave a saída";
+                    logOp("sell", why + " (posição ~" + fmtUsd(p.currentValueUsd) + "). Vendendo agora…");
+                    sell(p, why);
+                  });
+                })(pos);
+              }
               setAgent("Flow", verdict.signals.length ? "⚠ movimentação virando" : "● fluxo ok",
                 "$" + pos.symbol + " compras/vendas 5m " + snap.buys + "/" + snap.sells +
                 (verdict.signals.length ? " · " + verdict.signals.join(" + ") : " · saída antecipada armada"));
@@ -2963,7 +3192,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           startBtn.disabled = true;
           startBtn.textContent = "BOT OPERANDO";
           pauseBtn.disabled = false;
-          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 10 mil, liq/FDV ≥60%) ou mercado estabelecido em tendência (liq. mín. US$ 50 mil, liq/FDV ≥2%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. 🛡 Escudo do Capital protege o principal de cada operação (linha de segurança + trava de lucro, sem garantia de perda zero) e o 🎯 Interceptador de Queda vigia os precursores do desabamento (risco 0–100; crítico sai antes da queda, sem garantia absoluta). Rug pull nunca é risco zero.");
+          logOp("scan", "Estratégia: qualquer cripto negociável na Solana — Pump.fun recém-nascido (liq. mín. US$ 10 mil, liq/FDV ≥60%) ou mercado estabelecido em tendência (liq. mín. US$ 50 mil, liq/FDV ≥2%), entrada confirmada em 2 varreduras, aceleração mínima de explosão e caiu 30 centavos sai na hora (queda do investido ou do pico, realizando). Retorno não é garantido. Bot iniciado direto: " + fmtUsd(tradeUsd) + " por operação — exatamente esse valor, sem consumir o restante do saldo. Varrendo agora; compra assim que um token passar no anti-rug e potencial 70. Uma posição por vez; teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada, meta geral " + fmtUsd(goalUsd) + " sem promessa. 🛡 Escudo do Capital protege o principal de cada operação (linha de segurança + trava de lucro, sem garantia de perda zero) o 🎯 Interceptador de Queda vigia os precursores do desabamento (risco 0–100; crítico sai antes da queda, sem garantia absoluta) e o 🔍 Auditor de Código lê o mint on-chain antes de cada entrada, vetando token malicioso (autoridades ativas, extensões perigosas, imitação). Rug pull nunca é risco zero.");
           setStatus("Bot operando e varrendo agora com " + fmtUsd(tradeUsd) + " por operação (" + shortAddr(activePublicKey()) + ").", "running");
           scan();
           if (scanTimer) clearInterval(scanTimer);
@@ -3683,11 +3912,12 @@ dash.innerHTML=
 '<section class="agentCard"><b>🚀 Analista de Explosão</b><div class="agentState" id="agentBoomState">● aprendendo</div><div class="agentLast" id="agentBoomLast">pesos do potencial ajustados pelo histórico</div></section>'+
 '<section class="agentCard"><b>🧮 Gestor de Risco/Caixa</b><div class="agentState" id="agentCashState">● vigiando</div><div class="agentLast" id="agentCashLast">aposta exata, teto diário, reserva de taxa e meta</div></section>'+
 '<section class="agentCard"><b>🛡 Escudo do Capital</b><div class="agentState" id="agentShieldState">● protegendo</div><div class="agentLast" id="agentShieldLast">linha de segurança no principal · trava de lucro · piso de saldo</div></section>'+
-'<section class="agentCard"><b>🎯 Interceptador de Queda</b><div class="agentState" id="agentCrashState">● vigiando · risco 0/100</div><div class="agentLast" id="agentCrashLast">precursores do desabamento: liquidez saindo, whale vendendo, compradores sumindo — crítico sai antes da queda</div></section></div>'+
+'<section class="agentCard"><b>🎯 Interceptador de Queda</b><div class="agentState" id="agentCrashState">● vigiando · risco 0/100</div><div class="agentLast" id="agentCrashLast">precursores do desabamento: liquidez saindo, whale vendendo, compradores sumindo — crítico sai antes da queda</div></section>'+
+'<section class="agentCard"><b>🔍 Auditor de Código</b><div class="agentState" id="agentAuditState">● vigiando</div><div class="agentLast" id="agentAuditLast">lê o mint on-chain antes de entrar: autoridades, extensões Token-2022 perigosas e imitação — malicioso é vetado</div></section></div>'+
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 6 agentes sênior · Escudo do Capital · Interceptador de Queda · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 7 agentes sênior · Escudo do Capital · Interceptador de Queda · Auditor de Código · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -4035,7 +4265,7 @@ if(logList&&window.MutationObserver){
  new MutationObserver(function(muts){
   muts.forEach(function(m){m.addedNodes.forEach(function(n){
    var t=(n.textContent||"").replace(/\s+/g," ").trim();
-   if(/compra confirmada|venda confirmada|META GERAL|pulando fora|Realização da explosão|Queda de 30|Escudo do Capital|Interceptador de Queda/i.test(t))
+   if(/compra confirmada|venda confirmada|META GERAL|pulando fora|Realização da explosão|Queda de 30|Escudo do Capital|Interceptador de Queda|Auditor de Código/i.test(t))
     notify("Aurora Bot",t.slice(0,160));
   })});
  }).observe(logList,{childList:true});
