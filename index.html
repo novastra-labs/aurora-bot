@@ -372,6 +372,12 @@
       .vault-val span { display:block; font-size:12px; font-weight:700; color:var(--muted); margin-top:2px; }
       .vault-val.up { color:var(--emerald); } .vault-val.down { color:var(--red); }
       body.unlocked .sub { display:none; }
+      #walletGateBtn { width:100%; min-height:56px; border-radius:16px; font-size:17px; font-weight:900; }
+      body.unlocked #walletGateBtn { display:none !important; }
+      #walletPanel { display:none; margin-top:14px; }
+      #walletPanel.open { display:block; }
+      #walletCard .label { display:none; }
+      body.unlocked #walletCard .label { display:block; }
     </style>
   </head>
   <body>
@@ -380,7 +386,7 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · cofre · tela limpa · aposta fixa US$ 5 · só alto potencial</div>
+          <div class="version-badge">Versão 19/12 · carteira minimizada · cofre · aposta fixa US$ 5 · só alto potencial</div>
         </div>
         <button id="vaultBtn" type="button" aria-label="Abrir o cofre de tokens comprados">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2.5"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"></circle></svg>
@@ -451,43 +457,40 @@
 
       <section class="card" id="walletCard" aria-label="Carteira do bot">
         <div class="label">Carteira do bot</div>
-
+        <button id="walletGateBtn" type="button" aria-expanded="false">🔓 Desbloquear / conectar carteira</button>
+        <div id="walletPanel">
         <div id="unlockWrap" hidden>
-          <p class="lead">Bem-vindo de volta. Sua carteira do bot está guardada <b>criptografada neste aparelho</b>.
-            Digite sua senha para desbloquear e operar.</p>
+
           <div class="addr" id="vaultAddr"></div>
           <label class="field-label" for="unlockPasswordInput">Sua senha</label>
           <input class="key-input" id="unlockPasswordInput" type="password" autocomplete="current-password" placeholder="Senha do cofre" />
           <button id="unlockBtn" type="button" style="min-height:64px;font-size:18px;font-weight:900;margin-top:12px;color:var(--btn-text);background:linear-gradient(94deg,var(--emerald),#37e0b0 55%,var(--violet))">DESBLOQUEAR CARTEIRA DO BOT</button>
-          <p class="deposit-note">Esqueceu a senha? Não há recuperação pela senha: importe a chave privada do seu
-            backup offline abaixo. A senha nunca sai deste aparelho.</p>
+          <details class="advanced" style="margin-top:12px"><summary>Ver mais informações</summary><div class="adv-body">
+          <p class="deposit-note">Carteira guardada criptografada neste aparelho. Esqueceu a senha? Não há recuperação pela senha: importe a chave privada do seu backup offline. A senha nunca sai deste aparelho.</p>
           <div class="btn-row" style="margin-top:10px">
             <button class="small-btn danger" id="deleteVaultBtn" type="button">Apagar cofre deste aparelho</button>
-          </div>
+          </div></div></details>
         </div>
 
         <div id="noBotWallet">
-          <p class="lead">Crie uma carteira <b>só para o bot</b>, deposite nela o valor que você quer operar
-            e ele compra e vende sozinho. Sua Phantom fica fora da operação — ela só deposita e recebe o saque.</p>
           <details class="advanced" style="margin:0 0 14px"><summary>Ver mais informações</summary><div class="adv-body">
+          <p class="lead" style="margin-top:0">Crie uma carteira <b>só para o bot</b>, deposite nela o valor que você quer operar e ele compra e vende sozinho. Sua Phantom fica fora da operação — ela só deposita e recebe o saque.</p>
           <p class="lead" style="margin-top:0">Esta página é pública, mas <b>cada pessoa opera separado</b>:
             você cria ou importa a <b>sua própria</b> carteira do bot, deposita o <b>seu</b> valor e edita os
             <b>seus</b> limites. Não há conta compartilhada nem carteira de outra pessoa aqui — você cria uma
             senha e a chave fica guardada <b>criptografada só no seu aparelho</b>, nunca em texto puro e nunca
             enviada para servidor. A responsabilidade pela senha, pelo backup e pelo valor depositado é sua.</p>
-          </div></details>
-          <button id="createWalletBtn" type="button">CRIAR CARTEIRA DO BOT</button>
-          <div class="steps">
+                    <div class="steps">
             <div class="step"><b>1 · Criar</b>A carteira nasce aqui, no seu navegador.</div>
             <div class="step"><b>2 · Senha + backup</b>Crie sua senha e guarde a chave offline.</div>
             <div class="step"><b>3 · Depositar e iniciar</b>Você lança o valor e o bot opera.</div>
           </div>
+          </div></details>
+          <button id="createWalletBtn" type="button">CRIAR CARTEIRA DO BOT</button>
           <div class="import-box">
-            <label for="importKeyInput"><b>Já tem a carteira do bot?</b> Importe a chave privada dela para operar de novo
-              nesta sessão (base58 ou lista JSON — nunca frase secreta, nunca a chave da carteira principal).
-              Ela fica só na memória desta página.</label>
+            <label for="importKeyInput"><b>Já tem a carteira do bot?</b> Cole a chave privada (nunca frase secreta nem carteira principal).</label>
             <input class="key-input" id="importKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole a chave privada — reconhecimento imediato" />
-            <div class="import-hint" id="importHint">Ao colar a chave, a carteira é reconhecida na hora, sem precisar clicar.</div>
+            <div class="import-hint" id="importHint"></div>
             <div class="btn-row">
               <button class="small-btn primary" id="importKeyBtn" type="button">Importar carteira do bot</button>
             </div>
@@ -495,12 +498,9 @@
         </div>
 
         <div id="backupWrap" hidden>
-          <div class="backup-warn">
-            <b>Antes de depositar, guarde a chave privada fora do celular.</b> Ela é a única forma de recuperar
-            esta carteira: sem ela, o saldo fica preso para sempre. Anote em papel ou em cofre offline —
-            não tire foto, não mande por mensagem, não cole em outro site. Ela aparece só aqui, uma vez,
-            nunca é salva em texto puro nem enviada para lugar nenhum — no aparelho fica só o cofre criptografado com sua senha.
-          </div>
+          <details class="advanced" style="margin:0 0 12px"><summary>⚠️ Guarde a chave offline — ver mais informações</summary><div class="adv-body"><div class="backup-warn" style="margin:0">
+            <b>Antes de depositar, guarde a chave privada fora do celular.</b> Ela é a única forma de recuperar esta carteira: sem ela, o saldo fica preso para sempre. Anote em papel ou em cofre offline — não tire foto, não mande por mensagem, não cole em outro site. No aparelho fica só o cofre criptografado com sua senha.
+          </div></div></details>
           <input class="key-input" id="botSecretOut" type="password" readonly autocomplete="off" aria-label="Chave privada da carteira do bot" />
           <div class="btn-row" style="margin-top:10px">
             <button class="small-btn" id="toggleSecretBtn" type="button">Mostrar chave</button>
@@ -510,13 +510,12 @@
           <input class="key-input" id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Sua senha" />
           <label class="field-label" for="confirmPasswordInput">Repita a senha</label>
           <input class="key-input" id="confirmPasswordInput" type="password" autocomplete="new-password" placeholder="Repita sua senha" />
-          <p class="deposit-note">Com essa senha você desbloqueia a carteira ao voltar. Só o cofre criptografado
-            fica neste aparelho. <b>Esquecer a senha exige o backup da chave</b> — por isso o backup acima é obrigatório.
-            Limpar os dados do navegador apaga o cofre.</p>
+
           <button id="confirmBackupBtn" type="button" disabled>GUARDEI OFFLINE E CRIEI A SENHA — LIBERAR DEPÓSITO</button>
-          <p class="deposit-note">O endereço de depósito só aparece depois dessa confirmação.</p>
+
         </div>
 
+        </div>
         <div id="botReady" hidden>
           <div class="balance" id="balanceUsd">US$ —</div>
           <div class="addr" id="balanceSol">Lendo saldo…</div>
@@ -548,16 +547,15 @@
           <p class="deposit-note">Deposite só o valor que você aceita arriscar, deixando uma folga para as taxas da rede.
             O saldo acima atualiza sozinho. O bot compra só com SOL — USDC parado na carteira é ignorado.</p>
           </details>
-          <div id="saveVaultWrap" hidden>
-            <label class="field-label" for="saveVaultPasswordInput">Salvar esta carteira no cofre deste aparelho</label>
+          <details class="advanced" id="saveVaultWrap" hidden style="margin-top:12px"><summary>Salvar carteira neste aparelho</summary><div class="adv-body">
+            <label class="field-label" for="saveVaultPasswordInput">Senha do cofre</label>
             <input class="key-input" id="saveVaultPasswordInput" type="password" autocomplete="new-password" placeholder="Crie uma senha (mínimo 8 caracteres)" />
             <label class="field-label" for="saveVaultConfirmInput">Repita a senha</label>
             <input class="key-input" id="saveVaultConfirmInput" type="password" autocomplete="new-password" placeholder="Repita sua senha" />
             <div class="btn-row" style="margin-top:10px">
               <button class="small-btn primary" id="saveVaultBtn" type="button">Salvar no cofre com senha</button>
             </div>
-            <p class="deposit-note">Assim, ao voltar, você desbloqueia com a senha em vez de importar a chave de novo.</p>
-          </div>
+          </div></details>
         </div>
       </section>
 
@@ -597,7 +595,7 @@
       <button id="pauseBtn" type="button" disabled>PAUSAR BOT</button>
 
       <div class="status" id="status" role="status" aria-live="polite">
-        <i class="dot"></i><div id="statusText">Crie a carteira do bot, guarde a chave, deposite e aperte INICIAR OPERAÇÃO.</div>
+        <i class="dot"></i><div id="statusText">Toque em desbloquear para começar.</div>
       </div>
 
       <section class="card" id="noWallet" hidden>
@@ -1289,6 +1287,11 @@
         function renderBotWallet() {
           var has = !!botKeypair;
           document.body.classList.toggle("unlocked", has && !backupPending);
+          (function () { var panel = $("walletPanel"), gate = $("walletGateBtn");
+            if (!panel) return;
+            if (backupPending) { panel.className = "open"; if (gate) { gate.setAttribute("aria-expanded","true"); gate.textContent = "Fechar carteira"; } }
+            else if (has) { panel.className = ""; if (gate) { gate.setAttribute("aria-expanded","false"); gate.textContent = "🔓 Desbloquear / conectar carteira"; } }
+          })();
           if (has && !backupPending) { var tm = $("topMenu"); if (tm) tm.open = false; }
           var vault = readVault();
           $("unlockWrap").hidden = has || !vault;
@@ -2619,6 +2622,13 @@
           ["showcase", "noWallet", "howInfo"].forEach(function (id) {
             var el = $(id); if (el && body) body.appendChild(el);
           }); })();
+        (function () { var gate = $("walletGateBtn"), panel = $("walletPanel");
+          if (gate && panel) gate.addEventListener("click", function () {
+            var open = panel.className.indexOf("open") < 0;
+            panel.className = open ? "open" : "";
+            gate.setAttribute("aria-expanded", open ? "true" : "false");
+            gate.textContent = open ? "Fechar carteira" : "🔓 Desbloquear / conectar carteira";
+          }); })();
         restoreHistory();
         renderVault();
         $("vaultBtn").addEventListener("click", function () {
@@ -2632,7 +2642,7 @@
         restorePositions();
         renderPositions();
         renderBotWallet();
-        if (readVault()) setStatus("Cofre encontrado neste aparelho. Digite sua senha para desbloquear a carteira do bot.", "");
+        if (readVault()) setStatus("Toque em desbloquear para começar.", "");
         refreshSettings();
         setInterval(monitorPositions, MONITOR_EVERY_MS);
         var balanceTick = 0;
