@@ -4,10 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="no-referrer" />
+    <!-- Segurança (página estática): CSP limita scripts/conexões às fontes
+         reais do bot; unsafe-inline é necessário pelos scripts/estilos
+         embutidos desta página única. Chave nunca vai em URL/log. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'unsafe-inline'; img-src https: data:; connect-src https://lite-api.jup.ag https://api.dexscreener.com https://api.coingecko.com https://solana-rpc.publicnode.com https://api.mainnet-beta.solana.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <link rel="icon" href="data:," />
     <title>Aurora Bot</title>
-    <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.0/lib/index.iife.min.js" integrity="sha384-1/Ll6ABlJDlMx1URcif2stL9Fxod/1rg71YHzGqTl6Bwzi0Vq993Jt/oVLFXfUgQ" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" integrity="sha384-lQXOAyZwHXE55JFyrOMB7nY2Wv+m5ZWNtJcHrd1rceRQXAYNLak8ukN5TjBTcIwz" crossorigin="anonymous"></script>
     <style>
 :root{color-scheme:dark;--bg:#030308;--card:#0d0d1a;--card2:#121224;--ink:#f4f4fb;--muted:#a7a7c2;--line:rgba(150,130,255,.18);--violet:#7c3aed;--violet2:#a855f7;--green:#22c55e;--green2:#4ade80;--red:#f87171;--amber:#fbbf24;--r:24px;--sh:0 24px 48px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.07)}
 *{box-sizing:border-box;min-width:0}
@@ -423,7 +428,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 2.5l7.5 2.8v5.6c0 4.7-3.2 8.9-7.5 10.6-4.3-1.7-7.5-5.9-7.5-10.6V5.3L12 2.5z"/><rect x="8.6" y="10.6" width="6.8" height="5.6" rx="1.4" fill="currentColor" stroke="none"/><path d="M10.2 10.6V9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
           <span><b>Segurança em Primeiro Lugar</b><span>Seus ativos sempre protegidos</span></span>
         </div>
-        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 6 agentes sênior · Escudo do Capital · Interceptador de Queda · auditado · cofre</div>
+        <div class="version-badge">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 6 agentes sênior · Escudo do Capital · Interceptador de Queda · camada extra de segurança · auditado · cofre</div>
       </header>
       <details id="topMenu">
         <summary>☰ Opções · depósito/QR · valores · saque · carteira</summary>
@@ -698,6 +703,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           <button class="small-btn" id="withdrawMaxBtn" type="button">Tudo</button>
         </div>
         <button id="withdrawBtn" type="button">SACAR DA CARTEIRA DO BOT</button>
+        <div class="warn-line" id="withdrawConfirmBox" role="alert" style="word-break:break-all"></div>
         <p class="deposit-note">O saque sai da carteira do bot direto para o endereço acima e pausa novas entradas.
           Confira o endereço com calma: transferência na Solana não tem volta. Tokens de posições abertas não são sacados por aqui.</p>
       </section>
@@ -820,6 +826,19 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               <button class="small-btn" id="setSaveVaultBtn" type="button" data-i18n>Senha do cofre / salvar carteira</button>
               <button class="small-btn danger" id="setDeleteVaultBtn" type="button" data-i18n>Apagar cofre deste aparelho</button>
             </div>
+            <h3 style="margin-top:18px">Camada extra de segurança</h3>
+            <p>Trava automática apaga a chave da memória após inatividade (com aviso 1 minuto antes; enquanto o bot está operando, ele não trava no meio da operação). Limites duros valem mesmo se os valores forem editados: teto por operação, pausa após perdas seguidas e perda máxima do dia (disjuntor). 0 desliga cada limite.</p>
+            <div class="setValues">
+              <div class="field"><label for="secAutoLock">trava automática por inatividade</label><div class="input-row"><select class="setSelect" id="secAutoLock" aria-label="Trava automática por inatividade"><option value="0">Desligada</option><option value="5">5 minutos</option><option value="10" selected>10 minutos</option><option value="15">15 minutos</option><option value="30">30 minutos</option></select></div></div>
+              <div class="field"><label for="secMaxOp">teto máximo por operação (0 desliga)</label><div class="input-row"><span class="prefix">US$</span><input id="secMaxOp" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div></div>
+              <div class="field"><label for="secLossStreak">pausar após perdas seguidas (0 desliga)</label><div class="input-row"><input id="secLossStreak" type="number" inputmode="numeric" min="0" step="1" value="3"></div></div>
+              <div class="field"><label for="secDailyLoss">perda máxima do dia (0 desliga)</label><div class="input-row"><span class="prefix">US$</span><input id="secDailyLoss" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div></div>
+            </div>
+            <p id="secBreakerState">Disjuntor de perdas: verificando…</p>
+            <div class="btn-row">
+              <button class="small-btn" id="secBreakerReset" type="button">Rearmar disjuntor de perdas</button>
+            </div>
+            <p>Enviar e Trocar exigem confirmação em dois passos mostrando endereço completo, valor e rede; se o endereço mudar entre colar e confirmar, a operação é cancelada. Token com símbolo de conhecido mas mint diferente é recusado como impostor. Página no navegador não substitui carteira fria: deposite só o valor de operação.</p>
           </div>
           <button type="button" class="setItem " id="setNotif" aria-pressed="false"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22c1.7 0 3-1.3 3-3H9c0 1.7 1.3 3 3 3zm7-5v1H5v-1l2-2v-5c0-3 1.6-5.6 4-6.7V3a1 1 0 0 1 2 0v.3c2.4 1.1 4 3.7 4 6.7v5l2 2z"/></svg></span><span><b data-i18n>Notificações</b><span class="sub" data-i18n>Receba alertas e atualizações.</span></span><span class="setSwitch" id="setNotifSwitch" role="switch" aria-checked="false"></span></button>
           <div class="setItem wrap"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20c1.2 0 2-.9 2-2 0-.6-.2-1-.6-1.4-.3-.4-.4-.8-.4-1.2 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 22 10.7C21.6 5.8 17.3 2 12 2zM6.5 12a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm3-5.5a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm6 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm3 5.5a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/></svg></span><span><b data-i18n>Aparência</b><span class="sub" data-i18n>Escolha o tema do aplicativo.</span></span>
@@ -880,7 +899,100 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         var dailyCapUsd = 100;
         var targetUsd = 500; /* saída por posição: vender quando a posição valer isto (US$ 5 -> US$ 500 = 100x) */
         var goalUsd = 45000000;
-        var shieldFloorUsd = 0; /* Escudo: piso de saldo; 0 = desligado */ /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
+        var shieldFloorUsd = 0; /* Escudo: piso de saldo; 0 = desligado */
+        /* ---------- Camada extra de segurança ----------
+           Trava automática por inatividade, teto duro por operação,
+           disjuntor de perdas (seguidas/dia) e anti-impostor por mint.
+           Config e estado do disjuntor ficam só neste aparelho, sem
+           nenhum segredo (nunca chave/senha). */
+        var SECURITY_KEY = "auroraBotSecurityV1";
+        var BREAKER_KEY = "auroraBotBreakerV1";
+        var security = { autoLockMin: 10, maxOpUsd: 0, maxLossStreak: 3, maxDailyLossUsd: 0 };
+        try {
+          var _sec = JSON.parse(localStorage.getItem(SECURITY_KEY) || "null");
+          if (_sec) {
+            if (isFinite(_sec.autoLockMin)) security.autoLockMin = Math.max(0, _sec.autoLockMin);
+            if (isFinite(_sec.maxOpUsd)) security.maxOpUsd = Math.max(0, _sec.maxOpUsd);
+            if (isFinite(_sec.maxLossStreak)) security.maxLossStreak = Math.max(0, Math.floor(_sec.maxLossStreak));
+            if (isFinite(_sec.maxDailyLossUsd)) security.maxDailyLossUsd = Math.max(0, _sec.maxDailyLossUsd);
+          }
+        } catch (e) {}
+        function saveSecurity() { try { localStorage.setItem(SECURITY_KEY, JSON.stringify(security)); } catch (e) {} }
+        var breaker = { day: new Date().toDateString(), lossStreak: 0, dailyLossUsd: 0, tripped: false, reason: "" };
+        try {
+          var _br = JSON.parse(localStorage.getItem(BREAKER_KEY) || "null");
+          if (_br && _br.day === breaker.day) {
+            breaker.lossStreak = Math.max(0, Math.floor(_br.lossStreak) || 0);
+            breaker.dailyLossUsd = Math.max(0, parseFloat(_br.dailyLossUsd) || 0);
+            breaker.tripped = !!_br.tripped;
+            breaker.reason = String(_br.reason || "");
+          }
+        } catch (e) {}
+        function saveBreaker() { try { localStorage.setItem(BREAKER_KEY, JSON.stringify(breaker)); } catch (e) {} }
+        function breakerDayCheck() {
+          var today = new Date().toDateString();
+          if (breaker.day !== today) {
+            breaker = { day: today, lossStreak: 0, dailyLossUsd: 0, tripped: false, reason: "" };
+            saveBreaker();
+          }
+        }
+        function renderBreaker() {
+          var el = document.getElementById("secBreakerState");
+          if (!el) return;
+          breakerDayCheck();
+          el.textContent = breaker.tripped
+            ? "⛔ Disjuntor de perdas DISPARADO: " + breaker.reason + " Novas entradas bloqueadas até rearmar aqui (ou virar o dia)."
+            : "Disjuntor de perdas: armado · " + breaker.lossStreak + " perda(s) seguida(s)" +
+              (security.maxLossStreak > 0 ? " de " + security.maxLossStreak : " (limite desligado)") +
+              " · perda do dia " + fmtUsd(breaker.dailyLossUsd) +
+              (security.maxDailyLossUsd > 0 ? " de " + fmtUsd(security.maxDailyLossUsd) : " (limite desligado)") + ".";
+        }
+        function circuitBreakerAfterSell(pnlUsd) {
+          if (pnlUsd == null || !isFinite(pnlUsd)) return; /* sem crédito confirmado, não inventa resultado */
+          breakerDayCheck();
+          if (pnlUsd < 0) { breaker.lossStreak++; breaker.dailyLossUsd += -pnlUsd; }
+          else breaker.lossStreak = 0;
+          var trip = "";
+          if (security.maxLossStreak > 0 && breaker.lossStreak >= security.maxLossStreak)
+            trip = breaker.lossStreak + " perdas seguidas (limite " + security.maxLossStreak + ").";
+          else if (security.maxDailyLossUsd > 0 && breaker.dailyLossUsd >= security.maxDailyLossUsd)
+            trip = "perda do dia de " + fmtUsd(breaker.dailyLossUsd) + " atingiu o máximo de " + fmtUsd(security.maxDailyLossUsd) + ".";
+          if (trip && !breaker.tripped) {
+            breaker.tripped = true; breaker.reason = trip;
+            saveBreaker(); renderBreaker();
+            logOp("error", "⛔ Disjuntor de perdas disparou: " + trip + " Bot pausado para novas entradas; rearme em Configurações → Segurança quando quiser voltar.");
+            pauseBot("Disjuntor de perdas: " + trip + " Novas entradas pausadas por segurança.");
+            return;
+          }
+          saveBreaker(); renderBreaker();
+        }
+        function breakerBlocks() { breakerDayCheck(); return breaker.tripped; }
+        /* Anti-impostor: símbolo conhecido só vale com o mint exato. */
+        var KNOWN_MINTS = {
+          SOL: "So11111111111111111111111111111111111111112",
+          USDC: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          USDT: "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          BONK: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+          JUP: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+          WIF: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+          POPCAT: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr",
+          MEW: "MEW1gQWJ3nEXg2qgERiKu7FAFj79PHvQVREQUzScPP5",
+          PYTH: "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+          RAY: "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+          ORCA: "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+          MSOL: "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+          JITOSOL: "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+          STSOL: "7dHbWXmci3dT8UFYWYZweBLXgycu7Y3iL6trKn1Y7ARj",
+          BSOL: "bSo13r4TkiE4KumL71LsHTPpL4euBYLFx6h9HP3piy1"
+        };
+        function impostorMint(symbol, mint) {
+          var known = KNOWN_MINTS[String(symbol || "").toUpperCase()];
+          return !!(known && mint && known !== mint);
+        }
+        function verifyQuoteMints(quote, inputMint, outputMint) {
+          if (!quote || quote.inputMint !== inputMint || quote.outputMint !== outputMint)
+            throw new Error("Cotação com mint diferente do esperado — operação cancelada por segurança, nada foi enviado.");
+        } /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
         var goalReachedAnnounced = false;
         var SCAN_EVERY_MS = 8000; /* janela de ~30s exige varredura rápida */
         var MONITOR_EVERY_MS = 3000; /* saída antecipada: leitura a cada 3s */
@@ -933,6 +1045,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         var backupSeen = false;
         var qrForAddress = null;
         var withdrawArmed = false;
+        var lastActivityAt = Date.now(); /* trava automática por inatividade */
         var transferring = false;
         var overwriteArmed = false;
         var deleteVaultArmed = false;
@@ -1091,7 +1204,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (!h) { h = { mint: pos.mint, symbol: pos.symbol, investedUsd: pos.investedUsd, openedAt: pos.openedAt, wallet: pos.wallet }; vaultHistory.unshift(h); }
           h.status = "vendida"; h.closedAt = Date.now(); h.sellSignature = signature;
           h.reason = reason; h.proceedsUsd = proceedsUsd; h.pnlUsd = pnlUsd;
-          saveHistory(); renderVault(); boomLearn(h, pnlUsd);
+          saveHistory(); renderVault(); boomLearn(h, pnlUsd); circuitBreakerAfterSell(pnlUsd);
         }
         function vaultRow(title, subParts, valueText, valueCap, valueClass, mint, signature) {
           var row = document.createElement("div"); row.className = "vault-row";
@@ -1414,6 +1527,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           else if (!(g > 0)) warn = "Informe o valor de saída da posição maior que zero.";
           else if (!(goal > 0)) warn = "Informe a meta geral de saldo maior que zero.";
           else if (!(floor >= 0)) warn = "Informe o piso de segurança do Escudo (0 desliga, ou um valor positivo).";
+          else if (security.maxOpUsd > 0 && t > security.maxOpUsd) warn = "Teto máximo de segurança por operação é " + fmtShortUsd(security.maxOpUsd) + " (Configurações → Segurança). Reduza o valor por operação ou ajuste o teto.";
           var valid = !warn;
           if (valid) {
             tradeUsd = t; dailyCapUsd = c; targetUsd = g; goalUsd = goal; shieldFloorUsd = floor;
@@ -1931,6 +2045,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               .filter(function (e) {
                 if (seenMint[e.token.id]) return false; /* mesmo token nas duas frentes: vale a primeira */
                 seenMint[e.token.id] = true;
+                if (impostorMint(e.token.symbol, e.token.id)) { guardianVetoes++; return false; } /* símbolo conhecido, mint errado = impostor */
                 var g = guardianCheck(e.token, e.origin);
                 if (g.veto) { guardianVetoes++; return false; }
                 return true;
@@ -2182,6 +2297,15 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (!currentOpp || signing) return;
           if (!refreshSettings()) { setStatus("Confira os valores acima antes de assinar.", "error"); return; }
           var amountUsd = tradeUsd; /* entrada livre: exatamente o valor digitado pelo Joe */
+          if (breakerBlocks()) { setStatus("Disjuntor de perdas disparado: " + breaker.reason + " Rearme em Configurações → Segurança para voltar a operar.", "error"); return; }
+          if (security.maxOpUsd > 0 && amountUsd > security.maxOpUsd) { setStatus("Valor por operação acima do teto máximo de segurança (" + fmtUsd(security.maxOpUsd) + "). Compra bloqueada.", "error"); return; }
+          if (impostorMint(currentOpp.symbol, currentOpp.mint)) {
+            logOp("error", "⛔ Token impostor recusado: símbolo $" + currentOpp.symbol + " com mint diferente do oficial (" + currentOpp.mint + "). Nada foi comprado.");
+            setStatus("Token impostor recusado ($" + currentOpp.symbol + " com mint errado). O bot volta a varrer.", "error");
+            buyCooldown[currentOpp.mint] = Date.now() + 3600000;
+            currentOpp = null; $("opp").className = "card";
+            return;
+          }
           if (positions.length) { setStatus("Já há uma posição aberta. Nova compra só depois da venda confirmada — a aposta de " + fmtUsd(tradeUsd) + " não consome o restante do saldo.", "warn"); return; }
           if (!activePublicKey() || backupPending) { setStatus("Crie a carteira do bot, confirme o backup e deposite antes de operar.", "error"); return; }
           if (spentUsd + amountUsd > dailyCapUsd) {
@@ -2231,6 +2355,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               "&outputMint=" + mint + "&amount=" + lamports + "&slippageBps=300";
             return fetchJson(quoteUrl);
           }).then(function (quote) {
+            verifyQuoteMints(quote, SOL_MINT, mint); /* mint exato da compra */
             var impact = parseFloat(quote.priceImpactPct || "0");
             if (isFinite(impact) && impact > 3) {
               throw new Error("Impacto de preço alto demais (" + impact.toFixed(2).replace(".", ",") +
@@ -2340,6 +2465,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               "&slippageBps=" + (pos.urgentExit ? 1000 : 300);
             return fetchJson(quoteUrl);
           }).then(function (quote) {
+            verifyQuoteMints(quote, pos.mint, SOL_MINT); /* vende exatamente o mint da posição */
             var impact = parseFloat(quote.priceImpactPct || "0");
             if (isFinite(impact) && impact > (pos.urgentExit ? 50 : 10)) { /* urgente: sair com impacto alto é melhor que ficar preso até zerar */
               throw new Error("Impacto de preço da venda alto demais (" + impact.toFixed(2).replace(".", ",") + "%). Venda adiada; sigo monitorando.");
@@ -2821,6 +2947,11 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             $("backupWrap").scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
+          if (breakerBlocks()) {
+            logOp("error", "Não iniciou: disjuntor de perdas disparado (" + breaker.reason + "). Rearme em Configurações → Segurança.");
+            setStatus("Não iniciou: disjuntor de perdas disparado — " + breaker.reason + " Rearme em Configurações → Segurança.", "warn");
+            return;
+          }
           if (spentUsd + nextTradeUsd() > dailyCapUsd) {
             logOp("error", "Não iniciou: teto diário de " + fmtUsd(dailyCapUsd) + " já atingido nesta sessão. Aumente o teto para operar.");
             setStatus("Não iniciou: teto diário de " + fmtUsd(dailyCapUsd) + " atingido. Aumente o teto e inicie de novo.", "warn");
@@ -2879,6 +3010,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
 
         function adoptBotKeypair(kp, generated) {
           botKeypair = kp;
+          lastActivityAt = Date.now(); autoLockWarned = false;
           backupPending = !!generated;
           backupSeen = false;
           balanceSol = null;
@@ -2907,7 +3039,12 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
         function wipeBotKey() {
           var hadPosition = positions.some(function (pos) { return botKeypair && pos.wallet === botKeypair.publicKey.toString(); });
           if (running) pauseBot("Bot pausado: chave apagada da memória.");
+          if (botKeypair && botKeypair.secretKey) { try { botKeypair.secretKey.fill(0); } catch (e) {} }
           botKeypair = null;
+          ["unlockPasswordInput", "newPasswordInput", "confirmPasswordInput",
+           "saveVaultPasswordInput", "saveVaultConfirmInput"].forEach(function (id) {
+            var el = $(id); if (el) el.value = "";
+          });
           backupPending = false;
           backupSeen = false;
           balanceSol = null;
@@ -3155,6 +3292,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               "&outputMint=" + outMint + "&amount=" + raw + "&slippageBps=50";
             return fetchJson(quoteUrl);
           }).then(function (quote) {
+            verifyQuoteMints(quote, inMint, outMint); /* só USDC/SOL oficiais */
             var impact = parseFloat(quote.priceImpactPct || "0");
             if (impact > 2)
               throw new Error("Impacto de preço alto demais (" + impact.toFixed(2) + "%). Troca cancelada, nada foi enviado.");
@@ -3277,11 +3415,15 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           });
         });
 
+        var withdrawSnapshot = null; /* endereço+valor congelados no 1º passo */
         function disarmWithdraw() {
           withdrawArmed = false;
+          withdrawSnapshot = null;
           var btn = $("withdrawBtn");
           btn.className = "";
           btn.textContent = "SACAR DA CARTEIRA DO BOT";
+          var box = $("withdrawConfirmBox");
+          if (box) { box.textContent = ""; box.className = "warn-line"; }
         }
         ["withdrawDestInput", "withdrawSolInput"].forEach(function (id) {
           $(id).addEventListener("input", disarmWithdraw);
@@ -3308,10 +3450,25 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           }
           if (!withdrawArmed) {
             withdrawArmed = true;
+            withdrawSnapshot = { dest: dest, amountSol: amountSol };
             var btn = $("withdrawBtn");
             btn.className = "armed";
             btn.textContent = "CONFIRMAR SAQUE DE " + solText(amountSol) + " PARA " + shortAddr(dest);
-            setStatus("Confira o endereço de destino com calma e toque de novo para confirmar o saque. Novas entradas serão pausadas.", "warn");
+            var box = $("withdrawConfirmBox");
+            if (box) {
+              box.textContent = "⚠ Confira caractere por caractere antes de confirmar — rede Solana (mainnet), valor " +
+                solText(amountSol) + ", endereço completo de destino: " + dest +
+                " · Se o endereço mudar depois desta tela, o saque é cancelado automaticamente.";
+              box.className = "warn-line show";
+            }
+            logOp("scan", "Saque aguardando confirmação: " + solText(amountSol) + " para o endereço completo " + dest + " (rede Solana).");
+            setStatus("Confira o endereço COMPLETO na caixa de aviso e toque de novo para confirmar o saque. Novas entradas serão pausadas.", "warn");
+            return;
+          }
+          if (!withdrawSnapshot || withdrawSnapshot.dest !== dest || withdrawSnapshot.amountSol !== amountSol) {
+            disarmWithdraw();
+            logOp("error", "⛔ Saque cancelado: o endereço ou o valor mudou entre colar e confirmar. Confira se algo trocou o endereço colado e tente de novo do zero.");
+            setStatus("Saque CANCELADO: endereço ou valor mudou entre a conferência e a confirmação. Nada foi enviado — confira o endereço colado.", "error");
             return;
           }
           disarmWithdraw();
@@ -3389,6 +3546,65 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           if (!running && balanceTick % 4 !== 0) return;
           if (botKeypair && !backupPending && !signing && !transferring) loadBalance().catch(function () {});
         }, 5000);
+        /* ---------- Trava automática por inatividade ----------
+           Sem toque/tecla pelo tempo configurado, avisa 1 min antes e
+           apaga a chave da memória (wipeBotKey zera os bytes). Enquanto
+           o bot está operando/assinando/transferindo, não trava no meio
+           da operação — a trava vale para a carteira desbloqueada parada. */
+        lastActivityAt = Date.now();
+        var autoLockWarned = false;
+        function noteActivity() { lastActivityAt = Date.now(); autoLockWarned = false; }
+        ["pointerdown", "touchstart", "keydown", "click"].forEach(function (ev) {
+          document.addEventListener(ev, noteActivity, { passive: true });
+        });
+        setInterval(function () {
+          if (!botKeypair || backupPending || running || signing || transferring) { lastActivityAt = Date.now(); return; }
+          if (!(security.autoLockMin > 0)) return;
+          var idleMs = Date.now() - lastActivityAt;
+          var limitMs = security.autoLockMin * 60000;
+          if (idleMs >= limitMs) {
+            logOp("error", "🔒 Trava automática: " + security.autoLockMin + " min sem uso — chave apagada da memória. Desbloqueie com sua senha para operar de novo.");
+            wipeBotKey();
+            setStatus("Carteira travada automaticamente por inatividade (" + security.autoLockMin + " min). Desbloqueie com sua senha.", "warn");
+            noteActivity();
+          } else if (limitMs - idleMs <= 60000 && !autoLockWarned) {
+            autoLockWarned = true;
+            setStatus("⚠ A carteira trava sozinha em 1 minuto por inatividade. Toque na tela para continuar desbloqueado.", "warn");
+          }
+        }, 5000);
+        /* Campos da camada extra (Configurações → Segurança) */
+        (function () {
+          var lockSel = $("secAutoLock"), maxOpIn = $("secMaxOp"),
+              streakIn = $("secLossStreak"), dailyIn = $("secDailyLoss");
+          if (lockSel) lockSel.value = String(security.autoLockMin);
+          if (maxOpIn) maxOpIn.value = security.maxOpUsd;
+          if (streakIn) streakIn.value = security.maxLossStreak;
+          if (dailyIn) dailyIn.value = security.maxDailyLossUsd;
+          function applySecurityFields() {
+            if (lockSel) security.autoLockMin = Math.max(0, parseInt(lockSel.value, 10) || 0);
+            if (maxOpIn) security.maxOpUsd = Math.max(0, parseFloat(String(maxOpIn.value).replace(",", ".")) || 0);
+            if (streakIn) security.maxLossStreak = Math.max(0, Math.floor(parseFloat(streakIn.value) || 0));
+            if (dailyIn) security.maxDailyLossUsd = Math.max(0, parseFloat(String(dailyIn.value).replace(",", ".")) || 0);
+            saveSecurity(); noteActivity(); renderBreaker(); refreshSettings();
+            logOp("scan", "Segurança atualizada: trava automática " +
+              (security.autoLockMin > 0 ? security.autoLockMin + " min" : "desligada") +
+              " · teto por operação " + (security.maxOpUsd > 0 ? fmtUsd(security.maxOpUsd) : "desligado") +
+              " · pausa após " + (security.maxLossStreak > 0 ? security.maxLossStreak + " perdas seguidas" : "perdas seguidas desligado") +
+              " · perda máxima do dia " + (security.maxDailyLossUsd > 0 ? fmtUsd(security.maxDailyLossUsd) : "desligada") + ".");
+          }
+          [lockSel, maxOpIn, streakIn, dailyIn].forEach(function (el) {
+            if (el) el.addEventListener("change", applySecurityFields);
+          });
+          var resetBtn = $("secBreakerReset");
+          if (resetBtn) resetBtn.addEventListener("click", function () {
+            breakerDayCheck();
+            breaker.tripped = false; breaker.reason = ""; breaker.lossStreak = 0;
+            saveBreaker(); renderBreaker();
+            logOp("scan", "Disjuntor de perdas rearmado manualmente. Perda acumulada do dia segue registrada: " + fmtUsd(breaker.dailyLossUsd) + ".");
+            setStatus("Disjuntor de perdas rearmado. Confira os valores antes de iniciar de novo.", "warn");
+          });
+          renderBreaker();
+        })();
         loadSolPrice().then(function () { refreshSettings(); });
         if (provider) {
           connect(true).then(function () { renderBotWallet(); }).catch(function () {});
@@ -3471,7 +3687,7 @@ dash.innerHTML=
 '<div id="slotStatus"></div><div id="slotOpp"></div><div id="slotPos"></div>'+
 '<div id="botGrid"><div id="slotVault"></div><div id="slotLog"></div></div>'+
 '<div id="slotRest"></div>'+
-'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 6 agentes sênior · Escudo do Capital · Interceptador de Queda · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
+'<section class="dcard" id="dashFoot"><div><b>⚡ Aurora Bot — encontra, compra e realiza nas melhores meme coins</b><div style="color:var(--muted);font-size:13px;margin-top:3px">Deixe o bot trabalhar por você e aproveite o mercado em tempo real.</div><div class="version-badge" style="text-align:left">Versão 19/12 · design preto/roxo · botão INICIAR em destaque · páginas Mercado + Carteiras + Configurações · Pump.fun + qualquer cripto do mercado · caiu 30 centavos sai · realiza no pico · desde US$ 0,01 · 6 agentes sênior · Escudo do Capital · Interceptador de Queda · camada extra de segurança · auditado · cofre</div></div><span class="autoPill">● Modo Automático</span></section>'+
 '</div>';
 main.appendChild(dash);
 function move(id,slot){var el=$(id),s=$(slot);if(el&&s)s.appendChild(el)}
@@ -4187,17 +4403,25 @@ function quoteSwap(){
   "&outputMint="+(toSol?SOL_MINT:USDC_MINT)+"&amount="+raw+"&slippageBps=50")
  .then(function(quote){
   if(!quote.outAmount||quote.outAmount==="0")throw new Error("sem cotação para esse valor agora");
+  if(quote.inputMint!==(toSol?USDC_MINT:SOL_MINT)||quote.outputMint!==(toSol?SOL_MINT:USDC_MINT))
+   throw new Error("cotação com mint diferente do oficial — troca cancelada por segurança");
   swapQuote={amt:amt,dir:swapDir,out:parseInt(quote.outAmount,10)/(toSol?1e9:1e6),
    impact:parseFloat(quote.priceImpactPct||"0")};
   q.textContent="Você troca "+fmtQty(amt)+" "+(toSol?"USDC":"SOL")+" por ~"+fmtQty(swapQuote.out)+" "+
    (toSol?"SOL":"USDC")+" (impacto "+swapQuote.impact.toLocaleString("pt-BR",{maximumFractionDigits:3})+
-   "%). A cotação final é refeita na execução.";
+   "%) na rede Solana, dentro da carteira do bot. Mints oficiais conferidos: USDC "+USDC_MINT+" · SOL "+SOL_MINT+
+   ". A cotação final é refeita na execução.";
   go.hidden=false;go.className="wltBtn";go.textContent="Confirmar troca";
  }).catch(function(e){q.textContent="Não consegui cotar agora ("+e.message+"). Nada foi enviado."});
 }
 function execSwap(){
  if(swapBusy||!swapQuote)return;
  var go=$("wltSwapGo"),q=$("wltSwapQuote");
+ if(swapAmount()!==swapQuote.amt||swapDir!==swapQuote.dir){
+  swapQuote=null;swapArmed=false;go.hidden=true;
+  q.textContent="⛔ Troca cancelada: o valor ou a direção mudou entre cotar e confirmar. Cote de novo e confira.";
+  return;
+ }
  if(!swapArmed){
   swapArmed=true;go.className="wltBtn armed";
   go.textContent="CONFIRMAR: trocar "+fmtQty(swapQuote.amt)+" "+(swapQuote.dir==="usdc-sol"?"USDC por ~":"SOL por ~")+
