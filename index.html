@@ -349,7 +349,7 @@
         <div>
           <h1><span class="aurora">Aurora</span> Bot</h1>
           <div class="sub">Carteira do bot · Solana · operação automática</div>
-          <div class="version-badge">Versão 19/12 · alto potencial · saldo ao vivo · meta geral US$ 45 mi · saída US$ 500</div>
+          <div class="version-badge">Versão 19/12 · meta US$ 45 mi priorizada · saída antecipada · alto potencial · saldo ao vivo</div>
         </div>
       </header>
 
@@ -545,8 +545,17 @@
             <label for="goalInput">meta geral de saldo</label>
             <div class="input-row"><span class="prefix">US$</span><input id="goalInput" type="number" inputmode="decimal" min="1" step="1000000" value="45000000" /></div>
           </div>
+          <div class="field" id="compoundField">
+            <label for="compoundInput">reinvestir % do saldo por operação</label>
+            <div class="input-row"><input id="compoundInput" type="number" inputmode="decimal" min="1" max="100" step="1" value="25" /><span class="prefix">%</span></div>
+          </div>
+          <div class="field" id="maxTradeField">
+            <label for="maxTradeInput">teto de segurança por operação</label>
+            <div class="input-row"><span class="prefix">US$</span><input id="maxTradeInput" type="number" inputmode="decimal" min="1" step="10" value="500" /></div>
+          </div>
         </div>
         <div class="warn-line" id="valuesWarn" role="alert"></div>
+        <div class="addr" id="nextTradeLine" style="margin-top:12px">Próxima operação: US$ 5 (piso). Conforme o saldo cresce, o valor por operação cresce junto (reinvestimento), até o teto de segurança — meta geral US$ 45.000.000, sem promessa de atingir.</div>
         <div class="addr" id="spentLine" style="margin-top:12px">Comprado nesta sessão: US$ 0 de US$ 100. Reabrir a página zera este contador — respeite o teto de US$ 100 no dia.</div>
       </section>
 
@@ -590,7 +599,7 @@
       </section>
 
       <section class="card" id="positions" aria-label="Posições abertas">
-        <div class="label">Posições abertas · meta US$ 500 ou saída preditiva se o fluxo virar contra (antes da queda)</div>
+        <div class="label">Posições abertas · meta US$ 500 ou saída antecipada ao perceber a movimentação virar (antes da queda)</div>
         <div id="positionsList"></div>
       </section>
 
@@ -648,9 +657,11 @@
         var dailyCapUsd = 100;
         var targetUsd = 500; /* saída por posição: vender quando a posição valer isto (US$ 5 -> US$ 500 = 100x) */
         var goalUsd = 45000000; /* meta GERAL de saldo da carteira: ao atingir, pausa novas entradas */
+        var compoundPct = 25;   /* reinvestimento: % do saldo por operação (compounding rumo à meta) */
+        var maxTradeUsd = 500;  /* teto de segurança por operação, editável */
         var goalReachedAnnounced = false;
         var SCAN_EVERY_MS = 8000; /* janela de ~30s exige varredura rápida */
-        var MONITOR_EVERY_MS = 5000;
+        var MONITOR_EVERY_MS = 3000; /* saída antecipada: leitura a cada 3s */
         /* Saídas da posição (monitoramento a cada 5s):
            1) META: valor absoluto atingir targetUsd (padrão US$ 500).
            2) PREDITIVA: não esperar a queda — se a movimentação deteriorar
@@ -848,6 +859,38 @@
         }
 
 
+        /* Valor da próxima operação com reinvestimento (compounding):
+           piso = valor configurado (padrão US$ 5); conforme o saldo cresce,
+           opera compoundPct% do saldo, limitado pelo teto de segurança por
+           operação, pelo que resta do teto diário e pelo saldo menos reserva
+           de taxas. Prioriza o caminho até a meta geral sem prometer atingi-la. */
+        function nextTradeUsd() {
+          var usd = balanceUsdNow();
+          var amount = tradeUsd;
+          if (usd != null && usd > 0) {
+            amount = Math.max(tradeUsd, usd * compoundPct / 100);
+            amount = Math.min(amount, maxTradeUsd);
+            var feeReserve = solPriceUsd ? 0.005 * solPriceUsd : 1;
+            amount = Math.min(amount, Math.max(0, usd - feeReserve));
+          }
+          var remainingCap = dailyCapUsd - spentUsd;
+          if (remainingCap > 0) amount = Math.min(amount, remainingCap);
+          return Math.round(amount * 100) / 100;
+        }
+        function renderNextTrade() {
+          var line = $("nextTradeLine");
+          if (!line) return;
+          var usd = balanceUsdNow();
+          var next = nextTradeUsd();
+          line.textContent = "Próxima operação: " + fmtUsd(next) +
+            " (piso " + fmtShortUsd(tradeUsd) + ", reinvestindo " +
+            String(compoundPct).replace(".", ",") + "% do saldo" +
+            (usd != null ? " de " + fmtUsd(usd) : "") +
+            ", teto de segurança " + fmtShortUsd(maxTradeUsd) + "/operação e teto diário " +
+            fmtShortUsd(dailyCapUsd) + "). Meta geral " + fmtUsd(goalUsd) +
+            " priorizada com reinvestimento — sem promessa de atingir.";
+        }
+
         function updateSpent() {
           $("spentLine").textContent =
             "Comprado nesta sessão: " + fmtUsd(spentUsd) + " de " + fmtUsd(dailyCapUsd) +
@@ -862,7 +905,7 @@
           return "US$ " + v.toLocaleString("pt-BR", opts);
         }
         function signLabel() {
-          return (walletMode === "auto" ? "COMPRAR " : "ASSINAR COMPRA DE ") + fmtShortUsd(tradeUsd) + " AGORA";
+          return (walletMode === "auto" ? "COMPRAR " : "ASSINAR COMPRA DE ") + fmtShortUsd(nextTradeUsd()) + " AGORA";
         }
         function parseValue(input) {
           var v = parseFloat(String(input.value).replace(",", "."));
@@ -872,26 +915,35 @@
            os valores vivem só nesta sessão da página. */
         function refreshSettings() {
           var tradeIn = $("tradeInput"), capIn = $("capInput"), targetIn = $("targetInput"), goalIn = $("goalInput");
+          var compoundIn = $("compoundInput"), maxTradeIn = $("maxTradeInput");
           var t = parseValue(tradeIn), c = parseValue(capIn), g = parseValue(targetIn), goal = parseValue(goalIn);
+          var pct = compoundIn ? parseValue(compoundIn) : compoundPct;
+          var maxT = maxTradeIn ? parseValue(maxTradeIn) : maxTradeUsd;
           var warn = "";
           $("tradeField").className = "field" + (t > 0 ? "" : " invalid");
           $("capField").className = "field" + (c > 0 && c >= t ? "" : " invalid");
           $("targetField").className = "field" + (g > 0 ? "" : " invalid");
           $("goalField").className = "field" + (goal > 0 ? "" : " invalid");
+          if ($("compoundField")) $("compoundField").className = "field" + (pct > 0 && pct <= 100 ? "" : " invalid");
+          if ($("maxTradeField")) $("maxTradeField").className = "field" + (maxT >= t ? "" : " invalid");
           if (!(t > 0)) warn = "Informe um valor por operação maior que zero.";
           else if (!(c > 0)) warn = "Informe um teto por dia maior que zero.";
           else if (c < t) warn = "O teto por dia precisa ser pelo menos o valor por operação (" + fmtShortUsd(t) + ").";
           else if (!(g > 0)) warn = "Informe o valor de saída da posição maior que zero.";
           else if (!(goal > 0)) warn = "Informe a meta geral de saldo maior que zero.";
+          else if (!(pct > 0 && pct <= 100)) warn = "Informe o reinvestimento entre 1% e 100% do saldo.";
+          else if (!(maxT >= t)) warn = "O teto de segurança por operação precisa ser pelo menos o piso por operação.";
           var valid = !warn;
           if (valid) {
             tradeUsd = t; dailyCapUsd = c; targetUsd = g; goalUsd = goal;
-            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal })); } catch (e) {}
+            compoundPct = pct; maxTradeUsd = maxT;
+            try { localStorage.setItem(LIMITS_KEY, JSON.stringify({ trade: t, cap: c, target: g, goal: goal, compoundPct: pct, maxTrade: maxT })); } catch (e) {}
             renderGoalProgress();
+            renderNextTrade();
             if (balanceSol != null && solPriceUsd) {
-              var neededSol = tradeUsd / solPriceUsd + 0.005; /* compra + reserva p/ taxas */
+              var neededSol = nextTradeUsd() / solPriceUsd + 0.005; /* compra + reserva p/ taxas */
               if (balanceSol < neededSol) {
-                warn = "Saldo insuficiente para uma operação de " + fmtShortUsd(tradeUsd) +
+                warn = "Saldo insuficiente para uma operação de " + fmtShortUsd(nextTradeUsd()) +
                   " mais as taxas da rede: seu saldo é " + fmtUsd(balanceSol * solPriceUsd) +
                   ". Reduza o valor por operação ou deposite mais SOL.";
               }
@@ -928,6 +980,7 @@
           line.innerHTML = "Meta geral: <b>" + fmtUsd(usd) + "</b> de " + fmtUsd(goalUsd) +
             " · " + pctText + " do caminho";
           fill.style.width = Math.max(pct, usd > 0 ? 0.4 : 0) + "%";
+          renderNextTrade();
           if (usd >= goalUsd) {
             if (!goalReachedAnnounced) {
               goalReachedAnnounced = true;
@@ -1336,15 +1389,15 @@
               });
               if (eligible.length && eligible[0].score >= MIN_POTENTIAL) {
                 showOpportunity(eligible[0]);
-                if (spentUsd + tradeUsd > dailyCapUsd) {
-                  pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas (meta ou saída preditiva).");
+                if (spentUsd + nextTradeUsd() > dailyCapUsd) {
+                  pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Novas entradas pausadas; posições abertas seguem monitoradas (meta ou saída antecipada).");
                   return;
                 }
                 setTimeout(function () { if (running && !signing) buy(); }, 300);
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta (meta " + fmtUsd(targetUsd) + " ou saída preditiva se o fluxo virar) e varrendo alto potencial — próxima varredura em 8s." : (eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (8s)." : "Nenhum token de ~30s passou no anti-rug agora. Continuando — próxima varredura em 8s."), "running");
+                setStatus(positions.length ? "Monitorando posição aberta (meta " + fmtUsd(targetUsd) + " ou saída antecipada se a movimentação virar) e varrendo alto potencial — próxima varredura em 8s." : (eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (8s)." : "Nenhum token de ~30s passou no anti-rug agora. Continuando — próxima varredura em 8s."), "running");
               }
             });
           }).catch(function (e) {
@@ -1377,9 +1430,9 @@
           logOp("scan", "Oportunidade de alto potencial: $" + entry.symbol + " (" + Math.round(entry.ageMs / 1000) +
             "s de idade, potencial " + entry.score + "/100" +
             (entry.reasons && entry.reasons.length ? ": " + entry.reasons.join(", ") : "") +
-            ", liquidez " + fmtCompactUsd(entry.liquidity) + "). Comprando " + fmtUsd(tradeUsd) +
-            " em SOL — meta " + fmtUsd(targetUsd) + ", com saída preditiva se o fluxo virar contra…");
-          setStatus("Token novo $" + entry.symbol + " passou no anti-rug com potencial " + entry.score + "/100. Comprando " + fmtUsd(tradeUsd) + " com a carteira do bot…", "running");
+            ", liquidez " + fmtCompactUsd(entry.liquidity) + "). Comprando " + fmtUsd(nextTradeUsd()) +
+            " em SOL — meta " + fmtUsd(targetUsd) + ", com saída antecipada se a movimentação virar contra…");
+          setStatus("Token novo $" + entry.symbol + " passou no anti-rug com potencial " + entry.score + "/100. Comprando " + fmtUsd(nextTradeUsd()) + " com a carteira do bot…", "running");
         }
 
         /* ---------- Compra via Jupiter, assinada na Phantom ---------- */
@@ -1509,7 +1562,7 @@
               " · meta " + fmtUsd(targetUsd) +
               (pos.exitSignals && pos.exitSignals.length
                 ? " · ⚠ deterioração: " + pos.exitSignals.join(" + ")
-                : " · fluxo ok, saída preditiva armada");
+                : " · fluxo ok, saída antecipada armada");
             left.appendChild(name);
             left.appendChild(sub);
             var pnl = document.createElement("div");
@@ -1528,7 +1581,7 @@
         function buy() {
           if (!currentOpp || signing) return;
           if (!refreshSettings()) { setStatus("Confira os valores acima antes de assinar.", "error"); return; }
-          var amountUsd = tradeUsd;
+          var amountUsd = nextTradeUsd(); /* compounding: cresce com o saldo */
           if (!activePublicKey() || backupPending) { setStatus("Crie a carteira do bot, confirme o backup e deposite antes de operar.", "error"); return; }
           if (spentUsd + amountUsd > dailyCapUsd) {
             pauseBot("Teto diário de " + fmtUsd(dailyCapUsd) + " atingido nesta sessão. Bot pausado.");
@@ -1605,13 +1658,13 @@
             });
             renderPositions();
             logOp("buy", "Compra " + (res.state === "confirmed" ? "confirmada" : "enviada") + ": " + fmtUsd(amountUsd) +
-              " de $" + symbol + ". Posição aberta — meta " + fmtUsd(targetUsd) + "; se o fluxo deteriorar, saída preditiva antes da queda e troca de token.", signature);
+              " de $" + symbol + ". Posição aberta — meta " + fmtUsd(targetUsd) + "; se o fluxo deteriorar, saída antecipada antes da queda e troca de token.", signature);
             txCard(res.state === "confirmed" ? "Compra confirmada" : "Compra enviada",
               fmtUsd(amountUsd) + " de $" + symbol + (walletMode === "auto" ? " assinado pela carteira dedicada do bot" : " assinado na sua Phantom") +
               (res.state === "confirmed" ? " e confirmado na rede." : ". A confirmação demorou — confira no Solscan.") +
-              " Posição monitorada a cada 5s: meta " + fmtUsd(targetUsd) + " ou saída preditiva por deterioração de fluxo" + (walletMode === "auto" ? "." : ", sempre com sua assinatura."),
+              " Posição monitorada a cada 3s: meta " + fmtUsd(targetUsd) + " ou saída antecipada por deterioração de fluxo" + (walletMode === "auto" ? "." : ", sempre com sua assinatura."),
               signature);
-            setStatus("Posição aberta em $" + symbol + " — agora vale ~" + fmtUsd(amountUsd) + ", meta " + fmtUsd(targetUsd) + ". Monitorando a cada 5s" +
+            setStatus("Posição aberta em $" + symbol + " — agora vale ~" + fmtUsd(amountUsd) + ", meta " + fmtUsd(targetUsd) + ". Monitorando a cada 3s" +
               (running ? " e varrendo novas oportunidades." : "."), "running");
             setTimeout(monitorPositions, 4000);
             return refreshBalanceNow(balanceBeforeBuySol).then(function (bal) {
@@ -1752,11 +1805,13 @@
               seguidas somando -12%, ou variação 5m <= -15% com preço caindo;
            d) demanda secando: holders caindo, ou nenhum trader novo na
               janela com vendas acontecendo e preço abaixo da leitura anterior.
-           Regra anti-ruído: 2+ sinais precisam se repetir em 2 leituras
-           seguidas (10s) para vender; 3+ sinais de uma vez vendem na hora.
+           Saída ANTECIPADA (leitura a cada 3s): sinal forte (venda dominando
+           + liquidez caindo ou momentum virando, ou 3+ sinais) vende na
+           primeira leitura, sem confirmação. Sinal fraco isolado (2 sinais
+           sem essa combinação) confirma em 2 leituras seguidas (6s).
            Emergência (liquidez < US$ 500, -40% de liquidez ou -25% de
            preço numa leitura) vende imediatamente, sem confirmação.
-           Carência de 10s após a compra para montar a base de leitura
+           Carência de 6s após a compra para montar a base de leitura
            (emergência vale desde o início). Depois da venda, o bot volta
            a varrer e compra o próximo token que passar no anti-rug,
            respeitando teto diário e limites. */
@@ -1795,24 +1850,26 @@
           var dSells = Math.max(0, snap.sells - prev.sells);
           var dBuyVol = Math.max(0, snap.buyVol - prev.buyVol);
           var dSellVol = Math.max(0, snap.sellVol - prev.sellVol);
-          var sellFlow = (dSells >= 3 && dSells > dBuys && dSellVol > dBuyVol * 1.5) ||
-            (dSells === 0 && dBuys === 0 && snap.sells >= 8 && snap.sells > snap.buys &&
-             snap.sellVol > snap.buyVol * 1.5);
+          var sellFlow = (dSells >= 2 && dSells > dBuys && dSellVol > dBuyVol * 1.3) ||
+            (dSells === 0 && dBuys === 0 && snap.sells >= 6 && snap.sells > snap.buys &&
+             snap.sellVol > snap.buyVol * 1.3);
           if (sellFlow) signals.push("fluxo de venda dominando");
 
           /* b) liquidez caindo rápido */
           var peak = Math.max(pos.peakLiquidity || 0, prev.liquidity, snap.liquidity);
-          if (liqDropPct >= 15) signals.push("liquidez caindo (-" + liqDropPct.toFixed(0) + "% na leitura)");
-          else if (peak > 0 && snap.liquidity < peak * 0.7) signals.push("liquidez -30% do pico");
+          var liqFalling = false;
+          if (liqDropPct >= 10) { liqFalling = true; signals.push("liquidez caindo (-" + liqDropPct.toFixed(0) + "% na leitura)"); }
+          else if (peak > 0 && snap.liquidity < peak * 0.75) { liqFalling = true; signals.push("liquidez -25% do pico"); }
 
           /* c) momentum virando */
           var trail = pos.priceTrail || [];
           var twoDrops = trail.length >= 2 && snap.price < trail[trail.length - 1] &&
             trail[trail.length - 1] < trail[trail.length - 2] &&
-            (1 - snap.price / trail[trail.length - 2]) * 100 >= 12;
-          if (priceDropPct >= 8) signals.push("momentum virando (preço -" + priceDropPct.toFixed(0) + "% na leitura)");
-          else if (twoDrops) signals.push("momentum virando (duas quedas seguidas)");
-          else if (snap.change5m <= -15 && snap.price < prev.price) signals.push("momentum virando (5m " + snap.change5m.toFixed(0) + "%)");
+            (1 - snap.price / trail[trail.length - 2]) * 100 >= 9;
+          var momentumTurning = false;
+          if (priceDropPct >= 6) { momentumTurning = true; signals.push("momentum virando (preço -" + priceDropPct.toFixed(0) + "% na leitura)"); }
+          else if (twoDrops) { momentumTurning = true; signals.push("momentum virando (duas quedas seguidas)"); }
+          else if (snap.change5m <= -10 && snap.price < prev.price) { momentumTurning = true; signals.push("momentum virando (5m " + snap.change5m.toFixed(0) + "%)"); }
 
           /* d) demanda secando */
           var holdersFalling = snap.holders != null && prev.holders != null && snap.holders < prev.holders;
@@ -1820,7 +1877,11 @@
           if (holdersFalling) signals.push("holders saindo");
           else if (noNewTraders && sellFlow) signals.push("demanda secando (sem trader novo)");
 
-          return { signals: signals, emergency: false };
+          /* Sinal FORTE = combinação que antecipa a queda: venda dominando
+             junto com liquidez caindo ou momentum virando. Forte sai na
+             primeira leitura, sem esperar confirmação. */
+          var strong = (sellFlow && (liqFalling || momentumTurning)) || signals.length >= 3;
+          return { signals: signals, emergency: false, strong: strong };
         }
 
         function monitorPositions() {
@@ -1848,15 +1909,15 @@
               var snap = flowSnapshot(t);
               var verdict = predictiveExitSignals(pos, snap);
               pos.exitSignals = verdict.signals;
-              var inGrace = pos.openedAt && (now - pos.openedAt) < 10000;
+              var inGrace = pos.openedAt && (now - pos.openedAt) < 6000; /* carência curta p/ montar base; emergência vale desde já */
               if (!verdict.emergency && !inGrace && verdict.signals.length >= 2) {
                 pos.deteriorationStreak = (pos.deteriorationStreak || 0) + 1;
               } else if (verdict.signals.length < 2) {
                 pos.deteriorationStreak = 0;
               }
-              if (verdict.signals.length >= 2 && !verdict.emergency && !inGrace && pos.deteriorationStreak <= 2) {
-                logOp("scan", "Deterioração em $" + pos.symbol + ": " + verdict.signals.join(" + ") +
-                  " (leitura " + Math.max(1, pos.deteriorationStreak) + "/2 para confirmar a saída preditiva). Posição vale ~" +
+              if (verdict.signals.length >= 2 && !verdict.emergency && !verdict.strong && !inGrace && pos.deteriorationStreak <= 2) {
+                logOp("scan", "Movimentação virando em $" + pos.symbol + ": " + verdict.signals.join(" + ") +
+                  " (sinal fraco, leitura " + Math.max(1, pos.deteriorationStreak) + "/2 para confirmar a saída antecipada). Posição vale ~" +
                   fmtUsd(pos.currentValueUsd) + ".");
               }
               /* atualiza a base DEPOIS de avaliar, para o delta ser real */
@@ -1868,11 +1929,12 @@
               if (pos.currentValueUsd >= targetUsd) {
                 exitNow = { pos: pos, reason: "Meta atingida: posição vale " + fmtUsd(pos.currentValueUsd), urgent: false };
               } else if (verdict.emergency) {
-                exitNow = { pos: pos, reason: "Saída preditiva de emergência: " + verdict.signals.join(" + "), urgent: true };
-              } else if (!inGrace && verdict.signals.length >= 3) {
-                exitNow = { pos: pos, reason: "Saída preditiva: " + verdict.signals.join(" + "), urgent: true };
+                exitNow = { pos: pos, reason: "Saída antecipada de emergência: " + verdict.signals.join(" + "), urgent: true };
+              } else if (!inGrace && verdict.strong) {
+                /* forte: sai na primeira leitura, antes da queda */
+                exitNow = { pos: pos, reason: "Saída antecipada (movimentação forte): " + verdict.signals.join(" + "), urgent: true };
               } else if (!inGrace && verdict.signals.length >= 2 && pos.deteriorationStreak >= 2) {
-                exitNow = { pos: pos, reason: "Saída preditiva: " + verdict.signals.join(" + "), urgent: true };
+                exitNow = { pos: pos, reason: "Saída antecipada: " + verdict.signals.join(" + "), urgent: true };
               }
             });
             renderPositions();
@@ -1903,7 +1965,7 @@
             $("backupWrap").scrollIntoView({ behavior: "smooth", block: "center" });
             return;
           }
-          if (spentUsd + tradeUsd > dailyCapUsd) {
+          if (spentUsd + nextTradeUsd() > dailyCapUsd) {
             setStatus("Teto de " + fmtUsd(dailyCapUsd) + " já atingido nesta sessão. Aumente o teto ou volte amanhã.", "warn");
             return;
           }
@@ -1912,11 +1974,11 @@
           startBtn.textContent = "CONFERINDO SALDO…";
           loadBalance().then(function () {
             connecting = false;
-            var neededUsd = tradeUsd + (solPriceUsd ? 0.005 * solPriceUsd : 1);
+            var neededUsd = nextTradeUsd() + (solPriceUsd ? 0.005 * solPriceUsd : 1);
             if (balanceSol == null || !solPriceUsd || balanceSol * solPriceUsd < neededUsd) {
               startBtn.disabled = false;
               startBtn.textContent = "INICIAR OPERAÇÃO";
-              setStatus("Saldo da carteira do bot insuficiente para operar " + fmtUsd(tradeUsd) +
+              setStatus("Saldo da carteira do bot insuficiente para operar " + fmtUsd(nextTradeUsd()) +
                 " mais as taxas. Deposite SOL no endereço acima (QR ou Phantom) e inicie de novo.", "warn");
               $("botReady").scrollIntoView({ behavior: "smooth", block: "center" });
               return;
@@ -1925,7 +1987,7 @@
             startBtn.disabled = true;
             startBtn.textContent = "BOT OPERANDO";
             pauseBtn.disabled = false;
-            logOp("scan", "Bot iniciado: tokens de ~30s, varredura a cada 8s, " + fmtUsd(tradeUsd) + " em SOL por operação (USDC parado é ignorado), teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, meta geral de saldo " + fmtUsd(goalUsd) + ", com saída preditiva se o fluxo virar contra. Rug pull nunca é risco zero.");
+            logOp("scan", "Bot iniciado: meta geral " + fmtUsd(goalUsd) + " priorizada com reinvestimento (" + String(compoundPct).replace(".", ",") + "% do saldo por operação, piso " + fmtUsd(tradeUsd) + ", teto de segurança " + fmtUsd(maxTradeUsd) + "/operação, próxima operação " + fmtUsd(nextTradeUsd()) + "; sem promessa de atingir a meta). Tokens de ~30s, varredura a cada 8s, teto " + fmtUsd(dailyCapUsd) + "/dia, saída " + fmtUsd(targetUsd) + " por posição, saída antecipada ao perceber a movimentação virar. Rug pull nunca é risco zero.");
             setStatus("Bot operando sozinho com a carteira dele (" + shortAddr(activePublicKey()) +
               "), dentro dos limites. Aperte PAUSAR BOT para parar novas entradas.", "running");
             scan();
@@ -1946,13 +2008,13 @@
           pauseBtn.disabled = true;
           signBtn.disabled = true;
           if (message) logOp("error", message);
-          setStatus(message || (positions.length ? "Bot pausado para novas entradas. Posições abertas seguem monitoradas e vendem sozinhas na meta ou na saída preditiva." : "Bot pausado. Nenhuma varredura nem compra acontece até você iniciar de novo."), "warn");
+          setStatus(message || (positions.length ? "Bot pausado para novas entradas. Posições abertas seguem monitoradas e vendem sozinhas na meta ou na saída antecipada." : "Bot pausado. Nenhuma varredura nem compra acontece até você iniciar de novo."), "warn");
         }
 
         startBtn.addEventListener("click", startBot);
         pauseBtn.addEventListener("click", function () { pauseBot(); });
         signBtn.addEventListener("click", buy);
-        ["tradeInput", "capInput", "targetInput", "goalInput"].forEach(function (id) {
+        ["tradeInput", "capInput", "targetInput", "goalInput", "compoundInput", "maxTradeInput"].forEach(function (id) {
           $(id).addEventListener("input", refreshSettings);
           $(id).addEventListener("change", refreshSettings);
         });
@@ -2361,6 +2423,8 @@
             if (savedLimits.cap > 0) $("capInput").value = savedLimits.cap;
             if (savedLimits.target > 0) $("targetInput").value = savedLimits.target;
             if (savedLimits.goal > 0) $("goalInput").value = savedLimits.goal;
+            if (savedLimits.compoundPct > 0) $("compoundInput").value = savedLimits.compoundPct;
+            if (savedLimits.maxTrade > 0) $("maxTradeInput").value = savedLimits.maxTrade;
           }
         } catch (e) {}
         provider = getProvider();
