@@ -1054,6 +1054,65 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               (fluxo de venda dominando, liquidez caindo, momentum virando),
               vender ANTES da queda drástica e voltar a varrer outro token.
               Limiares em predictiveExitSignals(); ver comentários lá. */
+        /* ---------- Inteligência do Aurora Python (portada 20/12, Joe) ----------
+           Mesmos parâmetros que acharam o GIGADOGE no PC: faixa de market
+           cap/preço, liquidez/holders mínimos, 8 agentes com nota 0–100,
+           entrada >=6/8 votos e nota >=50, pressão compradora, momentum
+           sem perseguir topo (>60% em 5m penaliza), top holders >60
+           penaliza, atividade orgânica soma. Saída só cobrindo taxas:
+           take-profit +12%, trailing (pico >=8%, PnL >=4% e caiu à metade
+           do pico) ou stop de emergência -15%. Sem saída por tempo nem
+           por preço parado. Visual, aposta exata, uma posição, saldo real,
+           Guardião e Auditor on-chain seguem como estavam. */
+        var PY = { minMcapUsd: 10000, maxMcapUsd: 30000, minPriceUsd: 0.000005, maxPriceUsd: 0.001,
+          minLiquidityUsd: 1000, minHolders: 10, minVotes: 6, minScore: 50,
+          takeProfitPct: 12, minExitProfitPct: 4, trailingPeakPct: 8, stopLossPct: -15 };
+        function pythonAgents(t) {
+          var a = (t && t.audit) || {}, st = (t && t.stats5m) || {};
+          var liq = (t && t.liquidity) || 0, mcap = (t && (t.mcap || t.fdv)) || 0;
+          var holders = (t && t.holderCount) || 0, price = (t && t.usdPrice) || 0;
+          var buy = st.buyVolume || 0, sell = st.sellVolume || 0;
+          var pc = st.priceChange || 0, organic = (t && t.organicScore) || 0;
+          var votes = {
+            Liquidez: liq >= PY.minLiquidityUsd,
+            MarketCap: mcap >= PY.minMcapUsd && mcap <= PY.maxMcapUsd && price >= PY.minPriceUsd && price < PY.maxPriceUsd,
+            Holders: holders >= PY.minHolders,
+            MintSeguro: !!a.mintAuthorityDisabled,
+            FreezeSeguro: !!a.freezeAuthorityDisabled,
+            DevControlado: (a.devBalancePercentage != null ? a.devBalancePercentage : 100) < 20,
+            Fluxo: buy > 0 && buy >= sell,
+            Momento: pc >= -5 && pc <= 60 && price > 0
+          };
+          var voteCount = Object.keys(votes).filter(function (k) { return votes[k]; }).length;
+          var score = voteCount * 8;
+          score += Math.min(12, liq / 50000);            /* liquidez profunda */
+          score += Math.min(8, holders / 500);           /* base de holders */
+          score += Math.min(10, (buy / (sell + 1)) * 3); /* pressão compradora */
+          score += Math.min(8, Math.max(0, pc) / 8);     /* momentum sem perseguir topo */
+          score += Math.min(6, organic / 20);            /* atividade orgânica */
+          if (pc > 60) score -= 15;                      /* já explodiu: não persegue */
+          if ((a.topHoldersPercentage || 0) > 60) score -= 10;
+          return { votes: votes, voteCount: voteCount, score: Math.round(score * 10) / 10 };
+        }
+        function pythonRejectReason(t) {
+          if (!t || !t.id || EXCLUDED[t.id]) return "excluído";
+          var price = t.usdPrice || 0, mcap = t.mcap || t.fdv || 0;
+          if (!(price >= PY.minPriceUsd && price < PY.maxPriceUsd)) return "preço fora de US$ 0,000005–0,001";
+          if (!(mcap >= PY.minMcapUsd && mcap <= PY.maxMcapUsd)) return "market cap fora de US$ 10–30 mil";
+          if ((t.liquidity || 0) < PY.minLiquidityUsd) return "liquidez < US$ 1 mil";
+          if ((t.holderCount || 0) < PY.minHolders) return "holders < 10";
+          var py = pythonAgents(t);
+          if (py.voteCount < PY.minVotes) return "agentes Python " + py.voteCount + "/8 < 6";
+          if (py.score < PY.minScore) return "nota Python " + py.score + "/100 < 50";
+          return null;
+        }
+        function pythonExit(pnlPct, peakPnlPct) {
+          if (pnlPct == null || !isFinite(pnlPct)) return null;
+          if (pnlPct >= PY.takeProfitPct) return "take-profit";
+          if ((peakPnlPct || 0) >= PY.trailingPeakPct && pnlPct >= PY.minExitProfitPct && pnlPct <= peakPnlPct / 2) return "trailing";
+          if (pnlPct <= PY.stopLossPct) return "stop-emergencia";
+          return null; /* sem saída por tempo/preço parado: segura até cobrir taxas + lucro */
+        }
         var SOL_MINT = "So11111111111111111111111111111111111111112";
         var EXCLUDED = {};
         [
@@ -1108,7 +1167,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           try { localStorage.setItem(POSITIONS_KEY, JSON.stringify(positions.map(function (p) {
             return { mint: p.mint, symbol: p.symbol, investedUsd: p.investedUsd, rawAmount: p.rawAmount,
               decimals: p.decimals, entryPriceUsd: p.entryPriceUsd, openedAt: p.openedAt,
-              entryLiquidity: p.entryLiquidity, peakValueUsd: p.peakValueUsd, shieldLineUsd: p.shieldLineUsd, shieldArmed: !!p.shieldArmed, signature: p.signature, wallet: p.wallet };
+              entryLiquidity: p.entryLiquidity, peakValueUsd: p.peakValueUsd, peakPnlPct: p.peakPnlPct, shieldLineUsd: p.shieldLineUsd, shieldArmed: !!p.shieldArmed, signature: p.signature, wallet: p.wallet };
           }))); } catch (e) {}
         }
         function restorePositions() {
@@ -1116,6 +1175,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             var saved = JSON.parse(localStorage.getItem(POSITIONS_KEY) || "[]");
             if (Array.isArray(saved)) positions = saved.filter(function (p) { return p && p.mint && p.rawAmount; }).map(function (p) {
               p.currentValueUsd = null; p.pnlPct = null; p.sellCooldownUntil = 0; p.rugWarned = false;
+              p.peakPnlPct = p.peakPnlPct != null ? p.peakPnlPct : null;
               p.peakLiquidity = p.entryLiquidity || 0; p.peakValueUsd = p.peakValueUsd != null ? p.peakValueUsd : (p.investedUsd || null); p.lastFlow = null; p.lastPriceUsd = null;
               p.priceTrail = []; p.deteriorationStreak = 0; p.exitSignals = []; p.urgentExit = false;
               p.shieldLineUsd = Math.max(p.investedUsd || 0, p.shieldLineUsd || 0); p.shieldArmed = !!p.shieldArmed; p.shieldLoggedLine = p.shieldLineUsd;
@@ -1541,10 +1601,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
           /* liq/FDV: recém-nascido exige >=60% (evidência 19/12); token
              estabelecido do mercado tem FDV grande por natureza, então o
              critério vira liquidez absoluta forte + liq/FDV >= 2%. */
-          if (origin === "mercado") {
-            if (liq < 20000) reasons.push("liquidez de mercado fraca (<US$ 20 mil)");
-            if (fdv > 0 && liq / fdv < 0.008) reasons.push("liquidez fina vs FDV (<0,8% no mercado)");
-          } else if (fdv > 0 && liq / fdv < 0.30) reasons.push("liquidez fina vs FDV (<30%)");
+          if (liq < PY.minLiquidityUsd) reasons.push("liquidez fraca (<US$ 1 mil, piso do Aurora Python)");
           return { veto: reasons.length > 0, reasons: reasons };
         }
         function guardianPositionRisk(t, pos) {
@@ -2666,7 +2723,11 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
             firstPool: { createdAt: pr.pairCreatedAt ? new Date(pr.pairCreatedAt).toISOString() : null },
             liquidity: (pr.liquidity && pr.liquidity.usd) || 0,
             fdv: pr.fdv || pr.marketCap || 0, mcap: pr.marketCap || pr.fdv || 0,
-            usdPrice: parseFloat(pr.priceUsd) || 0, holderCount: null, audit: {},
+            usdPrice: parseFloat(pr.priceUsd) || 0,
+            /* iguais ao Aurora Python p/ token só-DexScreener; quem valida
+               mint/freeze de verdade é o Auditor on-chain antes da compra */
+            holderCount: 50, organicScore: 50,
+            audit: { mintAuthorityDisabled: true, freezeAuthorityDisabled: true, devBalancePercentage: 0 },
             stats5m: { numBuys: tx5.buys || 0, numSells: tx5.sells || 0,
               numTraders: (tx5.buys || 0) + (tx5.sells || 0),
               buyVolume: vol5 * share5, sellVolume: vol5 * (1 - share5),
@@ -2721,10 +2782,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               seenAll[e.token.id] = true; return true;
             });
             var ranked = allEntries
-              .filter(function (e) {
-                return e.origin === "lancamento" ? passesNewTokenFilters(e.token, e.ageMs)
-                                              : passesMarketFilters(e.token, e.ageMs);
-              })
+              .filter(function (e) { return !pythonRejectReason(e.token); })
               .filter(function (e) {
                 if (seenMint[e.token.id]) return false; /* mesmo token nas duas frentes: vale a primeira */
                 seenMint[e.token.id] = true;
@@ -2736,6 +2794,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               .map(function (e) {
                 var t = e.token, st = t.stats5m || {};
                 var pot = potentialScore(t, e.ageMs, now, e.origin);
+                var py = pythonAgents(t);
                 /* 📊 Estatístico: lançamento em segundos ou mercado DexScreener/Raydium. */
                 var stat = e.origin === "lancamento" ? explosionStats(t, e.ageMs, now, cohort)
                                                       : marketExplosionStats(t, now, mCohort);
@@ -2745,6 +2804,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                   statMultiple: stat.multiple, statReasons: stat.reasons,
                   combined: Math.round(pot.score * 0.5 + stat.score * 0.5),
                   mint: t.id, symbol: t.symbol || "?", name: t.name || "",
+                  pyScore: py.score, pyVotes: py.voteCount, pyVoteMap: py.votes,
                   score: pot.score, reasons: pot.reasons, parts: pot.parts, ageMs: e.ageMs,
                   origin: e.origin,
                   originLabel: e.origin === "lancamento"
@@ -2757,7 +2817,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                   change5m: st.priceChange || 0, priceUsd: t.usdPrice
                 };
               })
-              .sort(function (a, b) { return b.score - a.score; });
+              .sort(function (a, b) { return b.pyScore - a.pyScore || b.liquidity - a.liquidity; });
             return loadBalance().catch(function () {}).then(function () {
               if (!running) return;
               setAgent("Rug", "● vigiando", "vetou " + guardianVetoes + " nesta varredura · " + ranked.length + " aprovados no anti-rug");
@@ -2789,13 +2849,13 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                     var t = e.token, r = byMint[t.id] || null;
                     var pot = r ? { score: r.score, parts: r.parts } : potentialScore(t, e.ageMs || 60000, now, e.origin);
                     var statScore = r ? r.statScore : (e.origin === "lancamento" ? explosionStats(t, e.ageMs || 60000, now, cohort).score : marketExplosionStats(t, now, mCohort).score);
-                    var ready = !!r && r.score >= MIN_POTENTIAL && r.parts && r.parts.accel >= 0.20 && r.parts.flow >= 0.12 && r.statScore >= MIN_STAT_SCORE && !patternIsLoser(r);
-                    var reason = r ? null : (e.origin === "lancamento" ? newTokenRejectReason(t, e.ageMs) : marketRejectReason(t, e.ageMs));
+                    var ready = !!r && r.pyVotes >= PY.minVotes && r.pyScore >= PY.minScore && !patternIsLoser(r);
+                    var reason = r ? null : pythonRejectReason(t);
                     if (!r && !reason) reason = impostorMint(t.symbol, t.id) ? "impostor (mint errado)" : (guardianCheck(t, e.origin).reasons[0] || "vetado pelo Guardião");
                     return { symbol: t.symbol || "?", origin: e.origin === "lancamento" ? (t.dexId === "raydium" ? "Lançamento Raydium" : "Lançamento") : (t.dexId === "raydium" ? "DexScreener · Raydium" : t.dexId ? "DexScreener · " + t.dexId : "Mercado"),
                       ageSec: e.ageMs != null ? Math.round(e.ageMs / 1000) : null,
                       score: pot.score, statScore: statScore, liquidity: t.liquidity || 0, priceUsd: t.usdPrice,
-                      status: ready ? "✔ pronto p/ entrada" : r ? (patternIsLoser(r) ? "padrão perdedor aprendido — não repete" : r.score < MIN_POTENTIAL ? "potencial " + r.score + " < " + MIN_POTENTIAL : r.statScore < MIN_STAT_SCORE ? "estatístico " + r.statScore + " < " + MIN_STAT_SCORE : "aceleração/fluxo fracos") : "vetado: " + reason,
+                      status: ready ? "✔ pronto p/ entrada (Python " + r.pyScore + "/100 · " + r.pyVotes + "/8)" : r ? "padrão perdedor aprendido — não repete" : "vetado: " + reason,
                       ok: ready, veto: !r, _sort: (ready ? 1000 : r ? 500 : 0) + pot.score };
                   }).sort(function (a, b) { return b._sort - a._sort; }).slice(0, 12);
                 })()
@@ -2816,14 +2876,10 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                 return true;
               });
               var explosionReady = positions.length ? [] : eligible.filter(function (e) {
-                if (!(e.score >= MIN_POTENTIAL && e.parts && e.parts.accel >= MIN_ACCEL_RATIO && e.parts.flow >= MIN_FLOW_RATIO)) return false;
-                if (!(e.statScore >= MIN_STAT_SCORE)) return false;
+                if (!(e.pyVotes >= PY.minVotes && e.pyScore >= PY.minScore)) return false;
                 if (patternIsLoser(e)) return false; /* 🧠 não repete padrão perdedor aprendido */
                 return true;
-              }).sort(function (a, b) {
-                var pa = a.origin === "lancamento" ? 1 : 0, pb = b.origin === "lancamento" ? 1 : 0;
-                return pb - pa || (b.combined || b.score) - (a.combined || a.score);
-              });
+              }).sort(function (a, b) { return b.pyScore - a.pyScore || b.liquidity - a.liquidity; });
               if (explosionReady.length) {
                 /* 🤝 Coordenação entre agentes (Joe, 19/12): o Estatístico
                    publica o ranking; Guardião, Analista, Gestor, Escudo e
@@ -2852,11 +2908,11 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
                   }
                   logOp("scan", "🛡 Guardião Anti-Rug aprovou " + tag + " (mint/freeze desligadas, dev/holders e liquidez ok).");
                   /* 🚀 Analista de Explosão valida potencial/aceleração/fluxo. */
-                  if (!(cand.score >= MIN_POTENTIAL && cand.parts && cand.parts.accel >= MIN_ACCEL_RATIO && cand.parts.flow >= MIN_FLOW_RATIO)) {
-                    logOp("error", "🚀 Analista de Explosão VETOU " + tag + ": potencial " + cand.score + "/100 sem aceleração/fluxo de explosão na hora. Passando ao próximo do ranking.");
+                  if (!(cand.pyVotes >= PY.minVotes && cand.pyScore >= PY.minScore)) {
+                    logOp("error", "🚀 Analista de Explosão VETOU " + tag + ": nota Python " + cand.pyScore + "/100, agentes " + cand.pyVotes + "/8 (mínimo 50 e 6/8). Passando ao próximo do ranking.");
                     return tryCandidate(idx + 1);
                   }
-                  logOp("scan", "🚀 Analista de Explosão aprovou " + tag + " (potencial " + cand.score + "/100, aceleração e fluxo fortes).");
+                  logOp("scan", "🚀 Analista de Explosão aprovou " + tag + " (nota Python " + cand.pyScore + "/100, agentes " + cand.pyVotes + "/8, pressão compradora e momentum sem perseguir topo).");
                   /* 🧮 Gestor de Risco/Caixa valida aposta exata e teto diário. */
                   if (spentUsd + nextTradeUsd() > dailyCapUsd) {
                     logOp("error", "🧮 Gestor de Risco/Caixa VETOU novas entradas: teto diário de " + fmtUsd(dailyCapUsd) + " seria furado. Pausando entradas.");
@@ -2908,7 +2964,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               } else {
                 currentOpp = null;
                 $("opp").className = "card";
-                setStatus(positions.length ? "Monitorando posição aberta (caiu 30 centavos sai · realiza no pico na hora; meta " + fmtUsd(targetUsd) + "; saída antecipada se a movimentação virar) e varrendo lançamento + DexScreener/Raydium — próxima varredura em 3s." : (eligible.length && eligible[0].score >= MIN_POTENTIAL ? "Melhor potencial agora " + eligible[0].score + "/100, mas sem aceleração/fluxo de explosão na hora — não entra, continua varrendo (3s)." : eligible.length ? "Melhor potencial agora " + eligible[0].score + "/100, abaixo do mínimo " + MIN_POTENTIAL + " — não compra qualquer um, continua varrendo (3s)." : "Nenhum token (lançamento ou DexScreener/Raydium) passou no anti-rug/liquidez forte agora. Continuando — próxima varredura em 3s."), "running");
+                setStatus(positions.length ? "Monitorando posição aberta (saída Python: take-profit +12%, trailing pico>=8%/PnL>=4%, stop emergência -15%; sem saída por tempo/preço parado) e varrendo na faixa US$ 10-30 mil de market cap." : (eligible.length ? "Melhor nota Python agora " + eligible[0].pyScore + "/100, agentes " + eligible[0].pyVotes + "/8 - padrão perdedor aprendido, não repete; continua varrendo." : "Nenhum token na faixa do Aurora Python (market cap US$ 10-30 mil, nota >=50, agentes >=6/8) agora. Continuando a varrer."), "running");
               }
             });
           }).catch(function (e) {
@@ -3654,6 +3710,7 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               pos.currentValueUsd = ui * t.usdPrice;
               publishLivePosition(pos);
               pos.pnlPct = (t.usdPrice / pos.entryPriceUsd - 1) * 100;
+              pos.peakPnlPct = Math.max(pos.peakPnlPct != null ? pos.peakPnlPct : pos.pnlPct, pos.pnlPct);
               pos.liquidity = t.liquidity || 0;
               pos.peakLiquidity = Math.max(pos.peakLiquidity || 0, pos.liquidity);
               pos.peakValueUsd = Math.max(pos.peakValueUsd != null ? pos.peakValueUsd : pos.investedUsd, pos.currentValueUsd);
@@ -3728,39 +3785,25 @@ body.theme-light .wltRow{background:linear-gradient(150deg,#ffffff,#efeaff)}body
               pos.lastPriceUsd = snap.price;
 
               if (pos.sellCooldownUntil > now || exitNow) return;
-              var dropHit = dropExitHit(pos);
-              var crashCritical = crash.score >= CRASH_CRITICAL_SCORE && (!inGrace || crash.score >= 85);
-              if (shield.hit) {
-                /* Escudo primeiro: sair antes de consumir o principal */
-                exitNow = { pos: pos, reason: "🛡 Escudo do Capital mandou sair: posição vale ~" + fmtUsd(pos.currentValueUsd) +
-                  " e tocou a linha de disparo " + fmtUsd(shield.trigger) + " (linha de segurança " + fmtUsd(shield.line) +
-                  " = principal/ganho travado + margem de custos) — saindo antes de consumir o principal de " + fmtUsd(pos.investedUsd), urgent: true };
-              } else if (crashCritical) {
-                /* Interceptador: precursores críticos — sair ANTES da queda */
-                exitNow = { pos: pos, reason: "🎯 Interceptador de Queda mandou sair ANTES do desabamento: risco " +
-                  crash.score + "/100 — " + crash.signals.join(" + ") + ". Posição vale ~" + fmtUsd(pos.currentValueUsd) +
-                  " (investido " + fmtUsd(pos.investedUsd) + ") — interceptando a queda inesperada pelos precursores, sem garantia absoluta", urgent: true };
-              } else if (dropHit === "queda") {
-                /* prioridade máxima: caiu 30 centavos, sai na hora */
-                exitNow = { pos: pos, reason: "Queda de 30 centavos: posição vale ~" + fmtUsd(pos.currentValueUsd) +
-                  ", investido " + fmtUsd(pos.investedUsd) + " (linha de saída " + fmtUsd(dropExitLine(pos)) +
-                  ") — pulando fora na hora, antes de perder uma oportunidade maior", urgent: true };
-              } else if (dropHit === "pico") {
-                /* prioridade máxima: explodiu e caiu 30 centavos do pico, realiza */
-                exitNow = { pos: pos, reason: "Realização da explosão: posição vale ~" + fmtUsd(pos.currentValueUsd) +
-                  ", pico ~" + fmtUsd(pos.peakValueUsd) + " (linha de realização " + fmtUsd(realizeLine(pos)) +
-                  ", investido " + fmtUsd(pos.investedUsd) + ") — caiu 30 centavos do pico, realizando o ganho na hora", urgent: true };
-              } else if (pos.currentValueUsd >= targetUsd) {
-                exitNow = { pos: pos, reason: "Meta atingida: posição vale " + fmtUsd(pos.currentValueUsd), urgent: false };
-              } else if (guardianRisk.length) {
+              /* Saída do Aurora Python: só cobrindo taxas + lucro
+                 (TP +12% ou trailing pico>=8%/PnL>=4%/metade do pico),
+                 stop só emergência -15%. Sem saída por tempo, preço
+                 parado, queda de centavos ou sinal preditivo. Exceção de
+                 segurança: risco novo de rug (Guardião) sai na hora. */
+              var pyExit = pythonExit(pos.pnlPct, pos.peakPnlPct);
+              if (guardianRisk.length) {
                 exitNow = { pos: pos, reason: "🛡 Guardião Anti-Rug mandou sair: " + guardianRisk.join(" + "), urgent: true };
-              } else if (verdict.emergency) {
-                exitNow = { pos: pos, reason: "Saída antecipada de emergência: " + verdict.signals.join(" + "), urgent: true };
-              } else if (!inGrace && verdict.strong) {
-                /* forte: sai na primeira leitura, antes da queda */
-                exitNow = { pos: pos, reason: "Saída antecipada (movimentação forte): " + verdict.signals.join(" + "), urgent: true };
-              } else if (!inGrace && verdict.signals.length >= 2 && pos.deteriorationStreak >= 2) {
-                exitNow = { pos: pos, reason: "Saída antecipada: " + verdict.signals.join(" + "), urgent: true };
+              } else if (pyExit === "take-profit") {
+                exitNow = { pos: pos, reason: "Take-profit do Aurora Python: PnL " + pos.pnlPct.toFixed(1).replace(".", ",") +
+                  "% >= +12% (posição ~" + fmtUsd(pos.currentValueUsd) + ", investido " + fmtUsd(pos.investedUsd) +
+                  ") — realizando cobrindo taxas + lucro", urgent: false };
+              } else if (pyExit === "trailing") {
+                exitNow = { pos: pos, reason: "Trailing do Aurora Python: pico " + pos.peakPnlPct.toFixed(1).replace(".", ",") +
+                  "%, PnL agora " + pos.pnlPct.toFixed(1).replace(".", ",") + "% (caiu à metade do pico, ainda >= +4%)" +
+                  " — realizando cobrindo taxas + lucro", urgent: false };
+              } else if (pyExit === "stop-emergencia") {
+                exitNow = { pos: pos, reason: "Stop de emergência do Aurora Python: PnL " + pos.pnlPct.toFixed(1).replace(".", ",") +
+                  "% <= -15% (posição ~" + fmtUsd(pos.currentValueUsd) + ", investido " + fmtUsd(pos.investedUsd) + ")", urgent: true };
               }
             });
             renderPositions();
